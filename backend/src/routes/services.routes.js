@@ -6,14 +6,14 @@ import {
   listServices,
   updateService,
 } from '../controllers/services.controller.js'
-import { authorize, protect } from '../middleware/auth.js'
+import { authorize, protectCms } from '../middleware/auth.js'
 
 const router = Router()
 
 router.get('/', listServices)
 router.get('/:slug', getServiceBySlug)
-router.post('/', protect, authorize('admin', 'editor'), createService)
-router.put('/:id', protect, authorize('admin', 'editor'), updateService)
-router.delete('/:id', protect, authorize('admin'), deleteService)
+router.post('/', protectCms, authorize('admin', 'editor'), createService)
+router.put('/:id', protectCms, authorize('admin', 'editor'), updateService)
+router.delete('/:id', protectCms, authorize('admin', 'editor'), deleteService)
 
 export default router

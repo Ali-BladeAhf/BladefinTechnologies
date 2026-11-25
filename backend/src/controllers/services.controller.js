@@ -11,8 +11,14 @@ function mapService(doc) {
 export async function listServices(req, res, next) {
   try {
     const filter = {}
-    if (req.query.status) filter.status = req.query.status
-    else filter.status = 'published'
+    // CMS: ?status=all returns every service; public defaults to published
+    if (req.query.status === 'all') {
+      /* no status filter */
+    } else if (req.query.status) {
+      filter.status = req.query.status
+    } else {
+      filter.status = 'published'
+    }
     const services = await Service.find(filter).sort({ order: 1, title: 1 })
     const data = services.map(mapService)
     res.json({ success: true, count: data.length, data })
