@@ -1,7 +1,10 @@
 'use client'
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import Link from 'next/link'
 import AppIcon from '../../../components/AppIcon'
+import CareersRoleCard from '../../../components/CareersRoleCard'
 import { useAppDispatch, useAppSelector } from '../../../store/hooks'
 import {
   clearJobsError,
@@ -15,6 +18,7 @@ import {
   updateCmsJob,
 } from '../../../store/slices/jobsSlice'
 import JobLogoPicker from './JobLogoPicker'
+import { CLIP_STYLE_OPTIONS, resolveJobClipStyle } from '../../../content/clipPaths'
 import '../../styles/CmsHome.css'
 
 const GENDER_OPTIONS = ['Male', 'Female']
@@ -32,7 +36,9 @@ const EMPTY_JOB = {
   vacancies: '',
   gender: '',
   offset: false,
-  isOpen: true,
+  clipStyle: '',
+  /** New jobs stay CMS-only until published from the list */
+  isOpen: false,
   order: 0,
 }
 
@@ -84,11 +90,42 @@ function TextArea({ value, onChange, ...rest }) {
   )
 }
 
-function GenderSelect({ value, onChange }) {
+function FormSelect({
+  id,
+  label,
+  value,
+  onChange,
+  options,
+  placeholder = 'Select…',
+  getOptionLabel = (option) => String(option),
+  getOptionValue = (option) => option,
+  fieldClassName = '',
+  /** Prefer opening upward (e.g. Clip style near modal footer) */
+  preferDropUp = false,
+}) {
   const [open, setOpen] = useState(false)
+  const [dropUp, setDropUp] = useState(preferDropUp)
   const rootRef = useRef(null)
   const listId = useId()
-  const filled = Boolean(value)
+  const filled = value != null && value !== ''
+  const selectedLabel = filled
+    ? getOptionLabel(
+        options.find((option) => getOptionValue(option) === value) ?? value,
+      )
+    : placeholder
+
+  function measurePlacement() {
+    if (preferDropUp) {
+      setDropUp(true)
+      return
+    }
+    const node = rootRef.current
+    if (!node) return
+    const rect = node.getBoundingClientRect()
+    const spaceBelow = window.innerHeight - rect.bottom
+    const spaceAbove = rect.top
+    setDropUp(spaceBelow < 220 && spaceAbove > spaceBelow)
+  }
 
   useEffect(() => {
     function onPointerDown(event) {
@@ -107,26 +144,44 @@ function GenderSelect({ value, onChange }) {
     }
   }, [])
 
+  useEffect(() => {
+    if (!open) return undefined
+    measurePlacement()
+    window.addEventListener('resize', measurePlacement)
+    return () => window.removeEventListener('resize', measurePlacement)
+  }, [open, preferDropUp])
+
   return (
     <div
       ref={rootRef}
       className={`cms-home__field cms-home__field--select${
-        filled ? ' is-filled' : ''
-      }${open ? ' is-open' : ''}`}
+        fieldClassName ? ` ${fieldClassName}` : ''
+      }${filled ? ' is-filled' : ''}${open ? ' is-open' : ''}${
+        dropUp && open ? ' is-dropup' : ''
+      }`}
     >
       <button
-        id="roles-gender"
+        id={id}
         type="button"
-        className="cms-home__input cms-home__select-trigger"
+        className="cms-home__input cms-home__select-trigger cms-job-logo-picker__trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          if (open) {
+            setOpen(false)
+            return
+          }
+          measurePlacement()
+          setOpen(true)
+        }}
       >
-        <span
-          className={`cms-home__select-value${filled ? '' : ' is-placeholder'}`}
-        >
-          {value || 'Select gender'}
+        <span className="cms-job-logo-picker__trigger-main">
+          <span
+            className={`cms-home__select-value${filled ? '' : ' is-placeholder'}`}
+          >
+            {selectedLabel}
+          </span>
         </span>
         <AppIcon
           icon="lucide:chevron-down"
@@ -135,19 +190,20 @@ function GenderSelect({ value, onChange }) {
           strokeWidth={2.2}
         />
       </button>
-      <span className="cms-home__label">Gender</span>
+      <span className="cms-home__label">{label}</span>
 
       {open ? (
         <ul
           id={listId}
-          className="cms-home__select-menu"
+          className={`cms-home__select-menu${dropUp ? ' is-dropup' : ''}`}
           role="listbox"
-          aria-label="Gender"
+          aria-label={label}
         >
-          {GENDER_OPTIONS.map((option) => {
-            const selected = value === option
+          {options.map((option) => {
+            const optionValue = getOptionValue(option)
+            const selected = value === optionValue
             return (
-              <li key={option} role="presentation">
+              <li key={String(optionValue)} role="presentation">
                 <button
                   type="button"
                   role="option"
@@ -156,11 +212,11 @@ function GenderSelect({ value, onChange }) {
                     selected ? ' is-selected' : ''
                   }`}
                   onClick={() => {
-                    onChange(option)
+                    onChange(optionValue)
                     setOpen(false)
                   }}
                 >
-                  {option}
+                  {getOptionLabel(option)}
                 </button>
               </li>
             )
@@ -168,6 +224,42 @@ function GenderSelect({ value, onChange }) {
         </ul>
       ) : null}
     </div>
+  )
+}
+
+function GenderSelect({ value, onChange }) {
+  return (
+    <FormSelect
+      id="roles-gender"
+      label="Gender"
+      value={value}
+      onChange={onChange}
+      options={GENDER_OPTIONS}
+      placeholder="Select gender"
+    />
+  )
+}
+
+function ClipStyleSelect({ value, onChange }) {
+  const selected = CLIP_STYLE_OPTIONS.some(
+    (option) => option.value === Number(value),
+  )
+    ? Number(value)
+    : ''
+
+  return (
+    <FormSelect
+      id="roles-clip-style"
+      label="Clip style"
+      value={selected}
+      onChange={onChange}
+      options={CLIP_STYLE_OPTIONS}
+      placeholder="Select clip style"
+      getOptionLabel={(option) => option.label}
+      getOptionValue={(option) => option.value}
+      fieldClassName="cms-job-logo-picker__field"
+      preferDropUp
+    />
   )
 }
 
@@ -180,30 +272,65 @@ export default function RolesManager() {
 
   const [draft, setDraft] = useState(EMPTY_JOB)
   const [editingId, setEditingId] = useState(null)
+  const [formOpen, setFormOpen] = useState(false)
   const [message, setMessage] = useState('')
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   useEffect(() => {
     dispatch(fetchCmsJobs())
   }, [dispatch])
 
+  useEffect(() => {
+    if (!formOpen) return undefined
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    function onKeyDown(event) {
+      if (event.key === 'Escape') {
+        setFormOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [formOpen])
+
   const sortedJobs = useMemo(
     () =>
       [...(jobs || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
-    [jobs]
+    [jobs],
   )
+
+  function closeForm() {
+    setFormOpen(false)
+    setEditingId(null)
+    setDraft(EMPTY_JOB)
+    dispatch(clearJobsError())
+  }
 
   function startCreate() {
     setEditingId(null)
     setDraft({
       ...EMPTY_JOB,
       order: sortedJobs.length,
+      clipStyle: '',
     })
     setMessage('')
     dispatch(clearJobsError())
+    setFormOpen(true)
   }
 
   function startEdit(job) {
     setEditingId(job._id)
+    const savedClip = Number(job.clipStyle)
     setDraft({
       title: job.title || '',
       slug: job.slug || '',
@@ -216,12 +343,17 @@ export default function RolesManager() {
       experience: job.experience || '',
       vacancies: job.vacancies != null ? String(job.vacancies) : '',
       gender: GENDER_OPTIONS.includes(job.gender) ? job.gender : '',
-      offset: Boolean(job.offset),
+      offset: false,
+      clipStyle:
+        Number.isFinite(savedClip) && savedClip >= 1 && savedClip <= 6
+          ? savedClip
+          : '',
       isOpen: job.isOpen !== false,
       order: job.order ?? 0,
     })
     setMessage('')
     dispatch(clearJobsError())
+    setFormOpen(true)
   }
 
   function updateField(key, value) {
@@ -250,14 +382,20 @@ export default function RolesManager() {
       return
     }
 
+    const rawClip = Number(draft.clipStyle)
+    const clipStyle =
+      Number.isFinite(rawClip) && rawClip >= 1 && rawClip <= 6 ? rawClip : null
+
     const payload = {
       ...draft,
       slug,
       text: draft.text,
       description: draft.description || draft.text,
       vacancies: String(draft.vacancies || ''),
-      offset: Boolean(draft.offset),
-      isOpen: draft.isOpen !== false,
+      offset: false,
+      clipStyle,
+      // Create always hidden; edit keeps current live/hidden status
+      isOpen: editingId ? draft.isOpen !== false : false,
       order: Number(draft.order) || 0,
     }
 
@@ -269,8 +407,33 @@ export default function RolesManager() {
       createCmsJob.fulfilled.match(result) ||
       updateCmsJob.fulfilled.match(result)
     ) {
-      setMessage(editingId ? 'Job updated.' : 'Job created.')
-      if (!editingId) startCreate()
+      setMessage(
+        editingId
+          ? 'Job updated.'
+          : 'Job added to Open Roles. Use “Show on website” to publish it.',
+      )
+      setFormOpen(false)
+      setEditingId(null)
+      setDraft(EMPTY_JOB)
+    }
+  }
+
+  async function handleTogglePublic(job) {
+    const nextOpen = job.isOpen === false
+    setMessage('')
+    dispatch(clearJobsError())
+    const result = await dispatch(
+      updateCmsJob({
+        id: job._id,
+        data: { isOpen: nextOpen },
+      }),
+    )
+    if (updateCmsJob.fulfilled.match(result)) {
+      setMessage(
+        nextOpen
+          ? `"${job.title}" is now live on the Careers page.`
+          : `"${job.title}" was hidden from the public site.`,
+      )
     }
   }
 
@@ -283,9 +446,161 @@ export default function RolesManager() {
     const result = await dispatch(deleteCmsJob(id))
     if (deleteCmsJob.fulfilled.match(result)) {
       setMessage('Job deleted.')
-      if (editingId === id) startCreate()
+      if (editingId === id) closeForm()
     }
   }
+
+  const formModal =
+    mounted && formOpen
+      ? createPortal(
+          <div
+            className="cms-job-modal"
+            role="presentation"
+            onClick={closeForm}
+          >
+            <div
+              className="cms-job-modal__panel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="cms-job-modal-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                className="cms-job-modal__close"
+                aria-label="Close job form"
+                onClick={closeForm}
+              >
+                <AppIcon icon="lucide:x" size={18} strokeWidth={2.2} />
+              </button>
+
+              <div className="cms-job-modal__body">
+                <div className="cms-job-modal__head">
+                  <p className="cms-home__section-meta">Open Roles</p>
+                  <h3
+                    id="cms-job-modal-title"
+                    className="cms-job-modal__title"
+                  >
+                    {editingId ? 'Edit job' : 'New job'}
+                  </h3>
+                  <p className="cms-job-modal__lead">
+                    Fill in the card details for the public Careers page.
+                    Clip-path styles follow list order automatically.
+                  </p>
+                </div>
+
+                {(message || error) && formOpen ? (
+                  <p
+                    className={`cms-home__status${error ? ' is-error' : ''}`}
+                    style={{ marginBottom: '0.75rem' }}
+                  >
+                    {error || message}
+                  </p>
+                ) : null}
+
+                <div className="cms-home__grid">
+                  <Field label="Title">
+                    <TextInput
+                      value={draft.title}
+                      onChange={(v) => updateField('title', v)}
+                    />
+                  </Field>
+                  <Field label="Slug">
+                    <TextInput
+                      value={draft.slug}
+                      onChange={(v) => updateField('slug', v)}
+                    />
+                  </Field>
+                  <Field label="Department">
+                    <TextInput
+                      value={draft.department}
+                      onChange={(v) => updateField('department', v)}
+                    />
+                  </Field>
+                  <Field label="Location">
+                    <TextInput
+                      value={draft.location}
+                      onChange={(v) => updateField('location', v)}
+                    />
+                  </Field>
+                  <Field label="Experience">
+                    <TextInput
+                      value={draft.experience}
+                      onChange={(v) => updateField('experience', v)}
+                    />
+                  </Field>
+                  <Field label="Vacancies">
+                    <TextInput
+                      value={draft.vacancies}
+                      onChange={(v) => updateField('vacancies', v)}
+                    />
+                  </Field>
+                  <GenderSelect
+                    value={draft.gender}
+                    onChange={(v) => updateField('gender', v)}
+                  />
+                  <Field label="Order">
+                    <TextInput
+                      value={draft.order}
+                      onChange={(v) => updateField('order', v)}
+                    />
+                  </Field>
+                  <Field label="Card text" full>
+                    <TextArea
+                      value={draft.text}
+                      onChange={(v) => updateField('text', v)}
+                    />
+                  </Field>
+                </div>
+
+                <div className="cms-job-modal__visual-row">
+                  <JobLogoPicker
+                    value={draft.logo}
+                    onChange={(src) => updateField('logo', src)}
+                  />
+                  <div className="cms-job-logo-picker cms-job-modal__clip-field">
+                    <div className="cms-job-logo-picker__head">
+                      <h4 className="cms-home__tabpanel-title">Clip style</h4>
+                    </div>
+                    <ClipStyleSelect
+                      value={draft.clipStyle}
+                      onChange={(v) => updateField('clipStyle', v)}
+                    />
+                  </div>
+                </div>
+
+                <div className="cms-job-modal__actions">
+                  <button
+                    type="button"
+                    className="cms-home__ghost-btn"
+                    onClick={closeForm}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="cms-shell__btn cms-shell__btn--primary"
+                    onClick={handleSave}
+                    disabled={saveStatus === 'loading'}
+                  >
+                    <span>
+                      {saveStatus === 'loading'
+                        ? 'Saving…'
+                        : editingId
+                          ? 'Save job'
+                          : 'Create job'}
+                    </span>
+                    <span className="cms-shell__btn-icon" aria-hidden="true">
+                      <span className="cms-shell__btn-arrow">→</span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )
+      : null
 
   return (
     <div className="cms-home">
@@ -294,12 +609,19 @@ export default function RolesManager() {
           <div>
             <h2 className="cms-panel__title">Open Roles</h2>
             <p className="cms-home__intro">
-              Add and edit job cards for the public Careers page. Clip-path
-              styles rotate automatically by card position— no need to pick a
-              shape.
+              Preview uses the same Careers cards (3 per row on large screens).
+              Create a job, pick a clip style, then Show on website when ready.
             </p>
           </div>
           <div className="cms-home__actions">
+            <Link
+              href="/careers"
+              className="cms-home__ghost-btn"
+              target="_blank"
+              rel="noreferrer"
+            >
+              View Careers page
+            </Link>
             <button
               type="button"
               className="cms-shell__btn cms-shell__btn--primary"
@@ -312,168 +634,95 @@ export default function RolesManager() {
             </button>
           </div>
         </div>
-        {(message || error) && (
+        {(message || error) && !formOpen ? (
           <p className={`cms-home__status${error ? ' is-error' : ''}`}>
             {error || message}
           </p>
-        )}
+        ) : null}
       </div>
 
-      <div className="cms-home__list">
+      <div className="cms-roles-preview">
         {loadStatus === 'loading' && !sortedJobs.length ? (
           <p className="cms-home__status">Loading jobs…</p>
         ) : null}
 
-        {sortedJobs.map((job, index) => (
-          <div key={job._id} className="cms-home__card">
-            <div className="cms-home__card-head">
-              <h3 className="cms-home__card-title">
-                {job.title}{' '}
-                <span style={{ fontWeight: 500, opacity: 0.7 }}>
-                  · order {job.order ?? index}
-                  {job.isOpen === false ? ' · closed' : ''}
-                  {job.offset ? ' · offset' : ''}
-                </span>
-              </h3>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button
-                  type="button"
-                  className="cms-home__ghost-btn"
-                  onClick={() => startEdit(job)}
+        {sortedJobs.length ? (
+          <div
+            className="cms-roles-preview__grid"
+            role="list"
+            aria-label="Open roles card preview"
+          >
+            {sortedJobs.map((job, index) => {
+              const clipLabel = resolveJobClipStyle(job, index).label
+              return (
+                <div
+                  key={job._id}
+                  className="cms-roles-preview__item"
+                  role="listitem"
                 >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  className="cms-home__danger-btn"
-                  onClick={() => handleDelete(job._id)}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-            <p className="cms-panel__text" style={{ margin: 0 }}>
-              {job.text || job.description}
-            </p>
+                  <div className="cms-roles-preview__toolbar">
+                    <p className="cms-roles-preview__meta">
+                      <span className="cms-home__section-meta">{clipLabel}</span>
+                      <span className="cms-roles-preview__dot" aria-hidden="true" />
+                      <span className="cms-home__section-meta">
+                        order {job.order ?? index}
+                      </span>
+                      <span className="cms-roles-preview__dot" aria-hidden="true" />
+                      <span
+                        className={`cms-roles-preview__status${
+                          job.isOpen === false ? ' is-hidden' : ' is-live'
+                        }`}
+                      >
+                        {job.isOpen === false ? 'Not on website' : 'On website'}
+                      </span>
+                    </p>
+                    <div className="cms-roles-preview__actions">
+                      <button
+                        type="button"
+                        className="cms-home__ghost-btn"
+                        onClick={() => startEdit(job)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className={`cms-home__ghost-btn${
+                          job.isOpen !== false ? ' is-active-publish' : ''
+                        }`}
+                        onClick={() => handleTogglePublic(job)}
+                        disabled={saveStatus === 'loading'}
+                      >
+                        {job.isOpen === false
+                          ? 'Show on website'
+                          : 'Hide from website'}
+                      </button>
+                      <button
+                        type="button"
+                        className="cms-home__danger-btn"
+                        onClick={() => handleDelete(job._id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+
+                  <ul className="cms-roles-preview__card-list">
+                    <CareersRoleCard track={job} index={index} />
+                  </ul>
+                </div>
+              )
+            })}
           </div>
-        ))}
+        ) : null}
 
         {!sortedJobs.length && loadStatus === 'succeeded' ? (
-          <p className="cms-home__status">No jobs yet. Add one below.</p>
+          <p className="cms-home__status">
+            No jobs yet. Click Add job to create one.
+          </p>
         ) : null}
       </div>
 
-      <article className="cms-home__tabpanel cms-panel" style={{ marginTop: '1.25rem' }}>
-        <div className="cms-home__tabpanel-head">
-          <h3 className="cms-home__tabpanel-title">
-            {editingId ? 'Edit job' : 'New job'}
-          </h3>
-          <span className="cms-home__section-meta">
-            Public clip style follows list order
-          </span>
-        </div>
-
-        <div className="cms-home__grid">
-          <Field label="Title">
-            <TextInput
-              value={draft.title}
-              onChange={(v) => updateField('title', v)}
-            />
-          </Field>
-          <Field label="Slug">
-            <TextInput
-              value={draft.slug}
-              onChange={(v) => updateField('slug', v)}
-            />
-          </Field>
-          <Field label="Department">
-            <TextInput
-              value={draft.department}
-              onChange={(v) => updateField('department', v)}
-            />
-          </Field>
-          <Field label="Location">
-            <TextInput
-              value={draft.location}
-              onChange={(v) => updateField('location', v)}
-            />
-          </Field>
-          <Field label="Experience">
-            <TextInput
-              value={draft.experience}
-              onChange={(v) => updateField('experience', v)}
-            />
-          </Field>
-          <Field label="Vacancies">
-            <TextInput
-              value={draft.vacancies}
-              onChange={(v) => updateField('vacancies', v)}
-            />
-          </Field>
-          <GenderSelect
-            value={draft.gender}
-            onChange={(v) => updateField('gender', v)}
-          />
-          <Field label="Order">
-            <TextInput
-              value={draft.order}
-              onChange={(v) => updateField('order', v)}
-            />
-          </Field>
-          <Field label="Card text" full>
-            <TextArea
-              value={draft.text}
-              onChange={(v) => updateField('text', v)}
-            />
-          </Field>
-          <JobLogoPicker
-            value={draft.logo}
-            onChange={(src) => updateField('logo', src)}
-          />
-        </div>
-
-        <div
-          className="cms-home__grid"
-          style={{ marginTop: '0.85rem', alignItems: 'center' }}
-        >
-          <label className="cms-home__section-meta" style={{ display: 'flex', gap: '0.5rem' }}>
-            <input
-              type="checkbox"
-              checked={draft.isOpen !== false}
-              onChange={(e) => updateField('isOpen', e.target.checked)}
-            />
-            Open on public site
-          </label>
-          <label className="cms-home__section-meta" style={{ display: 'flex', gap: '0.5rem' }}>
-            <input
-              type="checkbox"
-              checked={Boolean(draft.offset)}
-              onChange={(e) => updateField('offset', e.target.checked)}
-            />
-            Offset card (stagger in 3-column grid)
-          </label>
-        </div>
-
-        <div className="cms-home__actions" style={{ marginTop: '1rem' }}>
-          <button
-            type="button"
-            className="cms-shell__btn cms-shell__btn--primary"
-            onClick={handleSave}
-            disabled={saveStatus === 'loading'}
-          >
-            <span>
-              {saveStatus === 'loading'
-                ? 'Saving…'
-                : editingId
-                  ? 'Save job'
-                  : 'Create job'}
-            </span>
-            <span className="cms-shell__btn-icon" aria-hidden="true">
-              <span className="cms-shell__btn-arrow">→</span>
-            </span>
-          </button>
-        </div>
-      </article>
+      {formModal}
     </div>
   )
 }
