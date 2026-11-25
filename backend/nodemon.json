@@ -1,0 +1,7 @@
+{
+  "watch": ["src"],
+  "ext": "js,json",
+  "ignore": ["node_modules", "uploads", "data"],
+  "delay": 300,
+  "exec": "node src/server.js"
+}
