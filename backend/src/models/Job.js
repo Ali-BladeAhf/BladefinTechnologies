@@ -19,6 +19,8 @@ const jobSchema = new mongoose.Schema(
     gender: { type: String, default: 'Open' },
     requirements: [String],
     offset: { type: Boolean, default: false },
+    /** Careers card clip-path style 1–6; null = unset (falls back by list order) */
+    clipStyle: { type: Number, min: 1, max: 6, default: null },
     isOpen: { type: Boolean, default: true },
     order: { type: Number, default: 0 },
   },
