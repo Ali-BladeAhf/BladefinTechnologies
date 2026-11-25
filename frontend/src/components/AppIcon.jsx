@@ -15,6 +15,15 @@ export default function AppIcon({
   'aria-hidden': ariaHidden = true,
   ...rest
 }) {
+  const strokeStyle =
+    strokeWidth != null
+      ? {
+          strokeWidth,
+          // Iconify SVGs need the var on the host for descendant paths
+          ['--icon-stroke']: String(strokeWidth),
+        }
+      : undefined
+
   return (
     <Icon
       icon={icon}
@@ -22,7 +31,7 @@ export default function AppIcon({
       height={size}
       className={className}
       aria-hidden={ariaHidden}
-      style={strokeWidth != null ? { strokeWidth } : undefined}
+      style={strokeStyle}
       {...rest}
     />
   )

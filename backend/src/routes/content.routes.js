@@ -7,12 +7,12 @@ import {
   upsertContent,
   upsertContentSection,
 } from '../controllers/content.controller.js'
-import { authorize, protectCms } from '../middleware/auth.js'
+import { authorize, optionalCmsAuth, protectCms } from '../middleware/auth.js'
 
 const router = Router()
 
-router.get('/', listContent)
-router.get('/:key', getContentByKey)
+router.get('/', optionalCmsAuth, listContent)
+router.get('/:key', optionalCmsAuth, getContentByKey)
 router.put('/:key', protectCms, authorize('admin', 'editor'), upsertContent)
 router.post('/', protectCms, authorize('admin', 'editor'), upsertContent)
 router.patch(

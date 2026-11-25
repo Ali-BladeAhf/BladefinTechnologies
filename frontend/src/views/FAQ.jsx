@@ -6,24 +6,11 @@ import AppIcon from '../components/AppIcon'
 import ParticlesBackground, {
   AppParticlesProvider,
 } from '../components/ParticlesBackground'
+import { resolveFaqIcon } from '../lib/faqIcons'
 import { useAppSelector } from '../store/hooks'
 import { selectContentData } from '../store/slices/contentSlice'
 import '../styles/LegalPage.css'
 import '../styles/FAQPage.css'
-
-/** Iconify icons per FAQ section id. */
-const FAQ_ICONS = {
-  'what-does-bladefin-do': 'lucide:briefcase-business',
-  'consult-or-implement': 'lucide:layers',
-  'platforms-and-technologies': 'lucide:layout-grid',
-  'microsoft-salesforce-partner': 'lucide:badge-check',
-  'location-and-delivery': 'lucide:map-pinned',
-  'us-enterprises': 'lucide:building-2',
-  pricing: 'lucide:circle-dollar-sign',
-  'stalled-project': 'lucide:refresh-cw',
-  'post-golive-support': 'lucide:headset',
-  'get-started': 'lucide:rocket',
-}
 
 /** Builds the FAQPage JSON-LD structured data object from the FAQ document. */
 function buildJsonLd(doc) {
@@ -46,7 +33,7 @@ function buildJsonLd(doc) {
 
 function FaqItem({ item, isOpen, onToggle }) {
   const answerId = `faq-answer-${item.id}`
-  const topicIcon = FAQ_ICONS[item.id] ?? 'lucide:circle-help'
+  const topicIcon = resolveFaqIcon(item.id, item.icon)
 
   return (
     <div className={`faq-item${isOpen ? ' faq-item--open' : ''}`}>
@@ -127,8 +114,10 @@ export default function FAQ() {
   }, [sections])
 
   useEffect(() => {
+    if (!faq) return undefined
     const prev = document.title
-    document.title = 'Frequently Asked Questions — Bladefin Technologies'
+    const pageTitle = faq.title || 'Frequently Asked Questions'
+    document.title = `${pageTitle} — Bladefin Technologies`
 
     let metaEl = document.querySelector('meta[name="description"]')
     const prevDesc = metaEl?.getAttribute('content') ?? null
@@ -139,14 +128,15 @@ export default function FAQ() {
     }
     metaEl.setAttribute(
       'content',
-      'Get answers to common questions about Bladefin Technologies, our services, delivery model and how to get started.'
+      faq.metaDescription ||
+        'Get answers to common questions about Bladefin Technologies, our services, delivery model and how to get started.'
     )
 
     return () => {
       document.title = prev
       if (metaEl && prevDesc !== null) metaEl.setAttribute('content', prevDesc)
     }
-  }, [])
+  }, [faq])
 
   useEffect(() => {
     if (!faq) return undefined
@@ -173,7 +163,9 @@ export default function FAQ() {
 
             <div className="legal-hero__inner">
               <p className="legal-hero__eyebrow">Support</p>
-              <h1 className="legal-hero__title">Frequently Asked Questions</h1>
+              <h1 className="legal-hero__title">
+                {faq.title || 'Frequently Asked Questions'}
+              </h1>
             </div>
           </header>
 

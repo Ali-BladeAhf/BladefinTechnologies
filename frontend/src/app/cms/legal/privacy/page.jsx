@@ -1,14 +1,9 @@
-import CmsStubPage from '../../../../cms/components/CmsStubPage'
+import LegalDocumentManager from '../../../../cms/components/legal/LegalDocumentManager'
 
 export const metadata = {
   title: 'Privacy',
 }
 
 export default function Page() {
-  return (
-    <CmsStubPage
-      title="Privacy"
-      description="Edit the privacy policy document."
-    />
-  )
+  return <LegalDocumentManager documentId="privacy" />
 }

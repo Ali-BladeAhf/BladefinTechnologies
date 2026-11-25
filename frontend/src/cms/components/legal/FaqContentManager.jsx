@@ -1,0 +1,370 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useAppDispatch, useAppSelector } from '../../../store/hooks'
+import {
+  clearCmsLegalError,
+  fetchCmsLegalDocument,
+  saveCmsLegalDocument,
+  selectCmsLegalDoc,
+  selectCmsLegalError,
+  selectCmsLegalSaveStatus,
+  selectCmsLegalStatus,
+} from '../../../store/slices/cms/cmsLegalSlice'
+import { getLegalDocument } from '../../config/legalDocuments'
+import '../../styles/CmsHome.css'
+import {
+  Field,
+  TextArea,
+  TextInput,
+  slugifyId,
+  uniqueSectionId,
+} from './cmsFieldHelpers'
+import FaqIconField from './FaqIconField'
+import SectionNavDropdown from './SectionNavDropdown'
+
+const DOC = getLegalDocument('faq')
+const CONTENT_KEY = DOC.key
+
+function emptyItem() {
+  return {
+    id: '',
+    heading: '',
+    icon: '',
+    body: [{ type: 'paragraph', text: '' }],
+  }
+}
+
+function normalizeDraft(doc) {
+  const data = structuredClone(doc?.data || {})
+  return {
+    title: doc?.title || DOC.titleDefault,
+    status: doc?.status || 'published',
+    data: {
+      slug: data.slug || 'faq',
+      title: data.title || DOC.titleDefault,
+      effectiveDate: data.effectiveDate ?? null,
+      version: data.version || '',
+      metaDescription: data.metaDescription || '',
+      sections: Array.isArray(data.sections)
+        ? data.sections.map((s) => ({
+            id: s.id || '',
+            heading: s.heading || '',
+            icon: s.icon || '',
+            body:
+              Array.isArray(s.body) && s.body.length
+                ? s.body
+                : [{ type: 'paragraph', text: '' }],
+          }))
+        : [],
+    },
+  }
+}
+
+export default function FaqContentManager() {
+  const dispatch = useAppDispatch()
+  const serverDoc = useAppSelector(selectCmsLegalDoc(CONTENT_KEY))
+  const loadStatus = useAppSelector(selectCmsLegalStatus(CONTENT_KEY))
+  const saveStatus = useAppSelector(selectCmsLegalSaveStatus)
+  const error = useAppSelector(selectCmsLegalError)
+
+  const [draft, setDraft] = useState(null)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    dispatch(fetchCmsLegalDocument(CONTENT_KEY))
+  }, [dispatch])
+
+  useEffect(() => {
+    if (serverDoc) {
+      setDraft(normalizeDraft(serverDoc))
+    }
+  }, [serverDoc])
+
+  function updateData(patch) {
+    setDraft((prev) => (prev ? { ...prev, data: { ...prev.data, ...patch } } : prev))
+  }
+
+  function updateSection(index, patch) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const sections = prev.data.sections.map((s, i) =>
+        i === index ? { ...s, ...patch } : s
+      )
+      return { ...prev, data: { ...prev.data, sections } }
+    })
+  }
+
+  function updateAnswer(index, text) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const sections = prev.data.sections.map((s, i) => {
+        if (i !== index) return s
+        const body = [...(s.body || [])]
+        const first = body[0] || { type: 'paragraph', text: '' }
+        body[0] = { ...first, type: 'paragraph', text }
+        return { ...s, body }
+      })
+      return { ...prev, data: { ...prev.data, sections } }
+    })
+  }
+
+  function addSection() {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const sections = [...prev.data.sections, emptyItem()]
+      return { ...prev, data: { ...prev.data, sections } }
+    })
+    setActiveIndex((prev) => (draft?.data?.sections?.length ?? 0))
+  }
+
+  function removeSection(index) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const sections = prev.data.sections.filter((_, i) => i !== index)
+      return { ...prev, data: { ...prev.data, sections } }
+    })
+    setActiveIndex((prev) => Math.max(0, Math.min(prev, (draft?.data?.sections?.length || 1) - 2)))
+  }
+
+  function moveSection(index, delta) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const next = index + delta
+      if (next < 0 || next >= prev.data.sections.length) return prev
+      const sections = [...prev.data.sections]
+      const [item] = sections.splice(index, 1)
+      sections.splice(next, 0, item)
+      return { ...prev, data: { ...prev.data, sections } }
+    })
+    setActiveIndex((prev) => prev + delta)
+  }
+
+  async function handleSave() {
+    if (!draft) return
+    setMessage('')
+    dispatch(clearCmsLegalError())
+
+    const sections = draft.data.sections.map((s, index) => {
+      const heading = s.heading?.trim() || `Question ${index + 1}`
+      const id = uniqueSectionId(
+        s.id?.trim() || slugifyId(heading, 'faq'),
+        draft.data.sections,
+        index
+      )
+      const answer = s.body?.[0]?.text ?? ''
+      return {
+        id,
+        heading,
+        ...(s.icon?.trim() ? { icon: s.icon.trim() } : {}),
+        body: [{ type: 'paragraph', text: answer }],
+      }
+    })
+
+    const payloadData = {
+      ...draft.data,
+      title: draft.data.title || DOC.titleDefault,
+      sections,
+    }
+
+    const result = await dispatch(
+      saveCmsLegalDocument({
+        key: CONTENT_KEY,
+        title: draft.title || DOC.titleDefault,
+        status: draft.status || 'published',
+        data: payloadData,
+      })
+    )
+
+    if (saveCmsLegalDocument.fulfilled.match(result)) {
+      setMessage('FAQ saved. Public /faq will show the updated questions.')
+    }
+  }
+
+  if (loadStatus === 'loading' && !draft) {
+    return <p className="cms-home__status">Loading FAQ content…</p>
+  }
+
+  if (!draft) {
+    return (
+      <p className="cms-home__status is-error">
+        {error || 'FAQ content is not available yet. Run the content import.'}
+      </p>
+    )
+  }
+
+  const sections = draft.data.sections
+  const active = sections[activeIndex] || null
+
+  return (
+    <div className="cms-home">
+      <div className="cms-home__header">
+        <div className="cms-home__toolbar">
+          <div>
+            <h2 className="cms-panel__title">FAQ page content</h2>
+            <p className="cms-home__intro">
+              Edit questions and answers shown on the public FAQ page. Changes
+              appear on /faq after you save.
+            </p>
+          </div>
+          <div className="cms-home__actions">
+            <button
+              type="button"
+              className="cms-home__ghost-btn"
+              onClick={addSection}
+            >
+              Add question
+            </button>
+            <button
+              type="button"
+              className="cms-shell__btn cms-shell__btn--primary"
+              onClick={handleSave}
+              disabled={saveStatus === 'loading'}
+            >
+              <span>{saveStatus === 'loading' ? 'Saving…' : 'Save all'}</span>
+              <span className="cms-shell__btn-icon" aria-hidden="true">
+                <span className="cms-shell__btn-arrow">→</span>
+              </span>
+            </button>
+          </div>
+        </div>
+        {(message || error) && (
+          <p className={`cms-home__status${error ? ' is-error' : ''}`}>
+            {error || message}
+          </p>
+        )}
+      </div>
+
+      <article className="cms-home__tabpanel cms-panel">
+        <div className="cms-home__tabpanel-head">
+          <h3 className="cms-home__tabpanel-title">Document</h3>
+          <span className="cms-home__section-meta">Page metadata</span>
+        </div>
+        <div className="cms-home__grid">
+          <Field label="Page title" full>
+            <TextInput
+              value={draft.data.title}
+              onChange={(v) => {
+                updateData({ title: v })
+                setDraft((prev) => (prev ? { ...prev, title: v } : prev))
+              }}
+            />
+          </Field>
+          <Field label="Version">
+            <TextInput
+              value={draft.data.version}
+              onChange={(v) => updateData({ version: v })}
+            />
+          </Field>
+          <Field label="Meta description" full>
+            <TextArea
+              value={draft.data.metaDescription}
+              onChange={(v) => updateData({ metaDescription: v })}
+            />
+          </Field>
+        </div>
+      </article>
+
+      <SectionNavDropdown
+        heading="Questions"
+        description="Choose a question to edit its answer, section id, and icon. Add or reorder questions with the actions above and in the editor panel."
+        label="Question"
+        ariaLabel="FAQ questions"
+        value={activeIndex}
+        onChange={setActiveIndex}
+        options={sections.map((section, index) => {
+          const heading =
+            section.heading?.trim() ||
+            section.id ||
+            `Question ${index + 1}`
+          return {
+            value: index,
+            label:
+              heading.length > 56 ? `${heading.slice(0, 56)}…` : heading,
+          }
+        })}
+      />
+
+      {active && (
+        <article className="cms-home__tabpanel cms-panel" role="tabpanel">
+          <div className="cms-home__tabpanel-head">
+            <h3 className="cms-home__tabpanel-title">
+              Question {activeIndex + 1}
+            </h3>
+            <div className="cms-home__actions">
+              <button
+                type="button"
+                className="cms-home__ghost-btn"
+                onClick={() => moveSection(activeIndex, -1)}
+                disabled={activeIndex === 0}
+              >
+                Move up
+              </button>
+              <button
+                type="button"
+                className="cms-home__ghost-btn"
+                onClick={() => moveSection(activeIndex, 1)}
+                disabled={activeIndex >= sections.length - 1}
+              >
+                Move down
+              </button>
+              <button
+                type="button"
+                className="cms-home__danger-btn"
+                onClick={() => removeSection(activeIndex)}
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+
+          <div className="cms-home__grid">
+            <Field label="Question" full>
+              <TextInput
+                value={active.heading}
+                onChange={(v) => updateSection(activeIndex, { heading: v })}
+                onBlur={() => {
+                  if (!active.id?.trim() && active.heading?.trim()) {
+                    updateSection(activeIndex, {
+                      id: uniqueSectionId(
+                        slugifyId(active.heading, 'faq'),
+                        sections,
+                        activeIndex
+                      ),
+                    })
+                  }
+                }}
+              />
+            </Field>
+            <div className="cms-faq-id-icon-row">
+              <Field label="Section id">
+                <TextInput
+                  value={active.id}
+                  onChange={(v) => updateSection(activeIndex, { id: v })}
+                />
+              </Field>
+              <FaqIconField
+                sectionId={active.id}
+                value={active.icon}
+                onChange={(v) => updateSection(activeIndex, { icon: v })}
+              />
+            </div>
+            <Field label="Answer" full>
+              <TextArea
+                value={active.body?.[0]?.text || ''}
+                onChange={(v) => updateAnswer(activeIndex, v)}
+              />
+            </Field>
+          </div>
+        </article>
+      )}
+
+      {!sections.length && (
+        <p className="cms-home__status">
+          No questions yet. Click Add question to create one.
+        </p>
+      )}
+    </div>
+  )
+}

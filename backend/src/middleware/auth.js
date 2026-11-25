@@ -46,3 +46,28 @@ export function protectCms(req, res, next) {
   }
   return protect(req, res, next)
 }
+
+/**
+ * If CMS key or Bearer JWT is present, attach req.user; otherwise continue as public.
+ * Used so CMS can read draft content documents without blocking anonymous GETs.
+ */
+export async function optionalCmsAuth(req, res, next) {
+  try {
+    const cmsKey = req.headers['x-cms-key']
+    if (cmsKey && env.cmsApiKey && cmsKey === env.cmsApiKey) {
+      req.user = { role: 'editor', via: 'cms-key' }
+      return next()
+    }
+
+    const header = req.headers.authorization || ''
+    const token = header.startsWith('Bearer ') ? header.slice(7) : null
+    if (!token) return next()
+
+    const decoded = jwt.verify(token, env.jwtSecret)
+    const user = await User.findById(decoded.id)
+    if (user && user.isActive) req.user = user
+  } catch {
+    // Public access continues without req.user
+  }
+  return next()
+}

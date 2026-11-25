@@ -1,0 +1,572 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useAppDispatch, useAppSelector } from '../../../store/hooks'
+import {
+  clearCmsLegalError,
+  fetchCmsLegalDocument,
+  saveCmsLegalDocument,
+  selectCmsLegalDoc,
+  selectCmsLegalError,
+  selectCmsLegalSaveStatus,
+  selectCmsLegalStatus,
+} from '../../../store/slices/cms/cmsLegalSlice'
+import { getLegalDocument } from '../../config/legalDocuments'
+import '../../styles/CmsHome.css'
+import {
+  Field,
+  TextArea,
+  TextInput,
+  slugifyId,
+  uniqueSectionId,
+} from './cmsFieldHelpers'
+import SectionNavDropdown from './SectionNavDropdown'
+
+function emptySection() {
+  return {
+    id: '',
+    heading: '',
+    body: [{ type: 'paragraph', text: '' }],
+  }
+}
+
+function emptyBlock(type = 'paragraph') {
+  if (type === 'list') return { type: 'list', items: [''] }
+  return { type: 'paragraph', text: '' }
+}
+
+function normalizeDraft(doc, meta) {
+  const data = structuredClone(doc?.data || {})
+  return {
+    title: doc?.title || meta.titleDefault,
+    status: doc?.status || 'published',
+    data: {
+      slug: data.slug || meta.id,
+      title: data.title || meta.titleDefault,
+      effectiveDate: data.effectiveDate ?? '',
+      version: data.version || '',
+      metaDescription: data.metaDescription || '',
+      sections: Array.isArray(data.sections)
+        ? data.sections.map((s) => ({
+            id: s.id || '',
+            heading: s.heading ?? '',
+            body:
+              Array.isArray(s.body) && s.body.length
+                ? s.body.map((b) =>
+                    b.type === 'list'
+                      ? { type: 'list', items: [...(b.items || [''])] }
+                      : { type: 'paragraph', text: b.text || '' }
+                  )
+                : [emptyBlock('paragraph')],
+          }))
+        : [],
+    },
+  }
+}
+
+/**
+ * Shared CMS editor for Privacy / Terms / Cookies documents.
+ * @param {{ documentId: 'privacy' | 'terms' | 'cookies' }} props
+ */
+export default function LegalDocumentManager({ documentId }) {
+  const meta = getLegalDocument(documentId)
+  const contentKey = meta.key
+  const dispatch = useAppDispatch()
+  const serverDoc = useAppSelector(selectCmsLegalDoc(contentKey))
+  const loadStatus = useAppSelector(selectCmsLegalStatus(contentKey))
+  const saveStatus = useAppSelector(selectCmsLegalSaveStatus)
+  const error = useAppSelector(selectCmsLegalError)
+
+  const [draft, setDraft] = useState(null)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    dispatch(fetchCmsLegalDocument(contentKey))
+  }, [dispatch, contentKey])
+
+  useEffect(() => {
+    if (serverDoc) {
+      setDraft(normalizeDraft(serverDoc, meta))
+    }
+  }, [serverDoc, meta])
+
+  function updateData(patch) {
+    setDraft((prev) => (prev ? { ...prev, data: { ...prev.data, ...patch } } : prev))
+  }
+
+  function updateSection(index, patch) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const sections = prev.data.sections.map((s, i) =>
+        i === index ? { ...s, ...patch } : s
+      )
+      return { ...prev, data: { ...prev.data, sections } }
+    })
+  }
+
+  function updateBlock(sectionIndex, blockIndex, patch) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const sections = prev.data.sections.map((s, i) => {
+        if (i !== sectionIndex) return s
+        const body = s.body.map((b, bi) =>
+          bi === blockIndex ? { ...b, ...patch } : b
+        )
+        return { ...s, body }
+      })
+      return { ...prev, data: { ...prev.data, sections } }
+    })
+  }
+
+  function updateListItem(sectionIndex, blockIndex, itemIndex, value) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const sections = prev.data.sections.map((s, i) => {
+        if (i !== sectionIndex) return s
+        const body = s.body.map((b, bi) => {
+          if (bi !== blockIndex) return b
+          const items = (b.items || []).map((item, ii) =>
+            ii === itemIndex ? value : item
+          )
+          return { ...b, items }
+        })
+        return { ...s, body }
+      })
+      return { ...prev, data: { ...prev.data, sections } }
+    })
+  }
+
+  function addBlock(sectionIndex, type) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const sections = prev.data.sections.map((s, i) => {
+        if (i !== sectionIndex) return s
+        return { ...s, body: [...s.body, emptyBlock(type)] }
+      })
+      return { ...prev, data: { ...prev.data, sections } }
+    })
+  }
+
+  function removeBlock(sectionIndex, blockIndex) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const sections = prev.data.sections.map((s, i) => {
+        if (i !== sectionIndex) return s
+        const body = s.body.filter((_, bi) => bi !== blockIndex)
+        return { ...s, body: body.length ? body : [emptyBlock('paragraph')] }
+      })
+      return { ...prev, data: { ...prev.data, sections } }
+    })
+  }
+
+  function addListItem(sectionIndex, blockIndex) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const sections = prev.data.sections.map((s, i) => {
+        if (i !== sectionIndex) return s
+        const body = s.body.map((b, bi) => {
+          if (bi !== blockIndex) return b
+          return { ...b, items: [...(b.items || []), ''] }
+        })
+        return { ...s, body }
+      })
+      return { ...prev, data: { ...prev.data, sections } }
+    })
+  }
+
+  function removeListItem(sectionIndex, blockIndex, itemIndex) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const sections = prev.data.sections.map((s, i) => {
+        if (i !== sectionIndex) return s
+        const body = s.body.map((b, bi) => {
+          if (bi !== blockIndex) return b
+          const items = (b.items || []).filter((_, ii) => ii !== itemIndex)
+          return { ...b, items: items.length ? items : [''] }
+        })
+        return { ...s, body }
+      })
+      return { ...prev, data: { ...prev.data, sections } }
+    })
+  }
+
+  function addSection() {
+    setDraft((prev) => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        data: { ...prev.data, sections: [...prev.data.sections, emptySection()] },
+      }
+    })
+    setActiveIndex((prev) => (draft?.data?.sections?.length ?? 0))
+  }
+
+  function removeSection(index) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        data: {
+          ...prev.data,
+          sections: prev.data.sections.filter((_, i) => i !== index),
+        },
+      }
+    })
+    setActiveIndex((prev) =>
+      Math.max(0, Math.min(prev, (draft?.data?.sections?.length || 1) - 2))
+    )
+  }
+
+  function moveSection(index, delta) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const next = index + delta
+      if (next < 0 || next >= prev.data.sections.length) return prev
+      const sections = [...prev.data.sections]
+      const [item] = sections.splice(index, 1)
+      sections.splice(next, 0, item)
+      return { ...prev, data: { ...prev.data, sections } }
+    })
+    setActiveIndex((prev) => prev + delta)
+  }
+
+  async function handleSave() {
+    if (!draft) return
+    setMessage('')
+    dispatch(clearCmsLegalError())
+
+    const sections = draft.data.sections.map((s, index) => {
+      const heading = s.heading ?? ''
+      const id = uniqueSectionId(
+        s.id?.trim() ||
+          (heading.trim() ? slugifyId(heading, meta.id) : `intro-${index + 1}`),
+        draft.data.sections,
+        index
+      )
+      const body = (s.body || []).map((b) => {
+        if (b.type === 'list') {
+          return {
+            type: 'list',
+            items: (b.items || []).map((item) => String(item)).filter((t) => t.trim()),
+          }
+        }
+        return { type: 'paragraph', text: b.text || '' }
+      })
+      return { id, heading, body }
+    })
+
+    const payloadData = {
+      ...draft.data,
+      title: draft.data.title || meta.titleDefault,
+      effectiveDate: draft.data.effectiveDate || null,
+      sections,
+    }
+
+    const result = await dispatch(
+      saveCmsLegalDocument({
+        key: contentKey,
+        title: draft.title || meta.titleDefault,
+        status: draft.status || 'published',
+        data: payloadData,
+      })
+    )
+
+    if (saveCmsLegalDocument.fulfilled.match(result)) {
+      setMessage(
+        `${meta.label} saved. Public ${meta.publicPath} will show the updated document.`
+      )
+    }
+  }
+
+  if (loadStatus === 'loading' && !draft) {
+    return (
+      <p className="cms-home__status">Loading {meta.label.toLowerCase()} content…</p>
+    )
+  }
+
+  if (!draft) {
+    return (
+      <p className="cms-home__status is-error">
+        {error ||
+          `${meta.label} content is not available yet. Run the content import.`}
+      </p>
+    )
+  }
+
+  const sections = draft.data.sections
+  const active = sections[activeIndex] || null
+  const cookiesNote = documentId === 'cookies'
+
+  return (
+    <div className="cms-home">
+      <div className="cms-home__header">
+        <div className="cms-home__toolbar">
+          <div>
+            <h2 className="cms-panel__title">{meta.label} page content</h2>
+            <p className="cms-home__intro">
+              Edit the {meta.label.toLowerCase()} document shown on{' '}
+              {meta.publicPath}. Structure matches the public legal page layout.
+              {cookiesNote
+                ? ' The live cookie registry table on the public page stays code-driven.'
+                : ''}
+            </p>
+          </div>
+          <div className="cms-home__actions">
+            <button
+              type="button"
+              className="cms-home__ghost-btn"
+              onClick={addSection}
+            >
+              Add section
+            </button>
+            <button
+              type="button"
+              className="cms-shell__btn cms-shell__btn--primary"
+              onClick={handleSave}
+              disabled={saveStatus === 'loading'}
+            >
+              <span>{saveStatus === 'loading' ? 'Saving…' : 'Save all'}</span>
+              <span className="cms-shell__btn-icon" aria-hidden="true">
+                <span className="cms-shell__btn-arrow">→</span>
+              </span>
+            </button>
+          </div>
+        </div>
+        {(message || error) && (
+          <p className={`cms-home__status${error ? ' is-error' : ''}`}>
+            {error || message}
+          </p>
+        )}
+      </div>
+
+      <article className="cms-home__tabpanel cms-panel">
+        <div className="cms-home__tabpanel-head">
+          <h3 className="cms-home__tabpanel-title">Document</h3>
+          <span className="cms-home__section-meta">Page metadata</span>
+        </div>
+        <div className="cms-home__grid">
+          <Field label="Page title" full>
+            <TextInput
+              value={draft.data.title}
+              onChange={(v) => {
+                updateData({ title: v })
+                setDraft((prev) => (prev ? { ...prev, title: v } : prev))
+              }}
+            />
+          </Field>
+          <Field label="Effective date">
+            <TextInput
+              value={draft.data.effectiveDate || ''}
+              onChange={(v) => updateData({ effectiveDate: v })}
+            />
+          </Field>
+          <Field label="Version">
+            <TextInput
+              value={draft.data.version}
+              onChange={(v) => updateData({ version: v })}
+            />
+          </Field>
+          <Field label="Slug">
+            <TextInput
+              value={draft.data.slug}
+              onChange={(v) => updateData({ slug: v })}
+            />
+          </Field>
+          <Field label="Meta description" full>
+            <TextArea
+              value={draft.data.metaDescription}
+              onChange={(v) => updateData({ metaDescription: v })}
+            />
+          </Field>
+        </div>
+      </article>
+
+      <SectionNavDropdown
+        heading="Sections"
+        description={`Choose a ${meta.label.toLowerCase()} section to edit its heading and body. Add, remove, or reorder sections from the editor panel.`}
+        label="Section"
+        ariaLabel={`${meta.label} sections`}
+        value={activeIndex}
+        onChange={setActiveIndex}
+        options={sections.map((section, index) => {
+          const heading =
+            section.heading?.trim() ||
+            (section.id === 'intro' || !section.heading
+              ? 'Intro'
+              : section.id) ||
+            `Section ${index + 1}`
+          return {
+            value: index,
+            label:
+              heading.length > 56 ? `${heading.slice(0, 56)}…` : heading,
+          }
+        })}
+      />
+
+      {active && (
+        <article className="cms-home__tabpanel cms-panel" role="tabpanel">
+          <div className="cms-home__tabpanel-head">
+            <h3 className="cms-home__tabpanel-title">
+              Section {activeIndex + 1}
+            </h3>
+            <div className="cms-home__actions">
+              <button
+                type="button"
+                className="cms-home__ghost-btn"
+                onClick={() => moveSection(activeIndex, -1)}
+                disabled={activeIndex === 0}
+              >
+                Move up
+              </button>
+              <button
+                type="button"
+                className="cms-home__ghost-btn"
+                onClick={() => moveSection(activeIndex, 1)}
+                disabled={activeIndex >= sections.length - 1}
+              >
+                Move down
+              </button>
+              <button
+                type="button"
+                className="cms-home__danger-btn"
+                onClick={() => removeSection(activeIndex)}
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+
+          <div className="cms-home__grid">
+            <Field label="Heading (leave blank for intro)" full>
+              <TextInput
+                value={active.heading}
+                onChange={(v) => updateSection(activeIndex, { heading: v })}
+                onBlur={() => {
+                  if (!active.id?.trim() && active.heading?.trim()) {
+                    updateSection(activeIndex, {
+                      id: uniqueSectionId(
+                        slugifyId(active.heading, meta.id),
+                        sections,
+                        activeIndex
+                      ),
+                    })
+                  }
+                }}
+              />
+            </Field>
+            <Field label="Section id">
+              <TextInput
+                value={active.id}
+                onChange={(v) => updateSection(activeIndex, { id: v })}
+              />
+            </Field>
+          </div>
+
+          <div className="cms-home__card-head" style={{ marginTop: '1rem' }}>
+            <h4 className="cms-home__card-title">Body blocks</h4>
+            <div className="cms-home__actions">
+              <button
+                type="button"
+                className="cms-home__ghost-btn"
+                onClick={() => addBlock(activeIndex, 'paragraph')}
+              >
+                Add paragraph
+              </button>
+              <button
+                type="button"
+                className="cms-home__ghost-btn"
+                onClick={() => addBlock(activeIndex, 'list')}
+              >
+                Add list
+              </button>
+            </div>
+          </div>
+
+          <div className="cms-home__list">
+            {active.body.map((block, blockIndex) => (
+              <div key={blockIndex} className="cms-home__card">
+                <div className="cms-home__card-head">
+                  <h4 className="cms-home__card-title">
+                    {block.type === 'list' ? 'List' : 'Paragraph'}{' '}
+                    {blockIndex + 1}
+                  </h4>
+                  <button
+                    type="button"
+                    className="cms-home__danger-btn"
+                    onClick={() => removeBlock(activeIndex, blockIndex)}
+                  >
+                    Remove block
+                  </button>
+                </div>
+
+                {block.type === 'list' ? (
+                  <>
+                    {(block.items || []).map((item, itemIndex) => (
+                      <div
+                        key={itemIndex}
+                        className="cms-home__grid"
+                        style={{ marginTop: itemIndex ? '0.5rem' : 0 }}
+                      >
+                        <Field label={`Item ${itemIndex + 1}`} full>
+                          <TextArea
+                            value={item}
+                            onChange={(v) =>
+                              updateListItem(
+                                activeIndex,
+                                blockIndex,
+                                itemIndex,
+                                v
+                              )
+                            }
+                          />
+                        </Field>
+                        <div className="cms-home__actions">
+                          <button
+                            type="button"
+                            className="cms-home__danger-btn"
+                            onClick={() =>
+                              removeListItem(activeIndex, blockIndex, itemIndex)
+                            }
+                          >
+                            Remove item
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                    <div className="cms-home__actions" style={{ marginTop: '0.5rem' }}>
+                      <button
+                        type="button"
+                        className="cms-home__ghost-btn"
+                        onClick={() => addListItem(activeIndex, blockIndex)}
+                      >
+                        Add list item
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="cms-home__grid">
+                    <Field label="Paragraph text" full>
+                      <TextArea
+                        value={block.text}
+                        onChange={(v) =>
+                          updateBlock(activeIndex, blockIndex, { text: v })
+                        }
+                      />
+                    </Field>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </article>
+      )}
+
+      {!sections.length && (
+        <p className="cms-home__status">
+          No sections yet. Click Add section to create one.
+        </p>
+      )}
+    </div>
+  )
+}
