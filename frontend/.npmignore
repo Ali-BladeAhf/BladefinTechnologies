@@ -1,0 +1,35 @@
+# Source control / IDE
+.git/
+.gitignore
+.idea/
+.vscode/
+*.md
+!README.md
+REVIEW_NOTES.md
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Next.js build / cache
+.next/
+out/
+node_modules/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# Logs / coverage
+logs/
+*.log
+coverage/
+.nyc_output/
+
+# Dev / scripts not needed in package
+scripts/
+eslint.config.mjs
+
+# OS
+.DS_Store
+Thumbs.db
