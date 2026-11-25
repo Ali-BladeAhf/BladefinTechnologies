@@ -45,6 +45,7 @@ export function createHomeSectionSlice(name, sectionKey) {
           state.status = 'succeeded'
           state.data = section
           state.enabled = Boolean(section && section.enabled !== false)
+          state.error = null
         })
         .addCase(fetchSection.rejected, (state, action) => {
           state.status = 'failed'

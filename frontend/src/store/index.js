@@ -2,6 +2,9 @@ import { configureStore } from '@reduxjs/toolkit'
 import servicesReducer from './slices/servicesSlice'
 import contentReducer from './slices/contentSlice'
 import cmsHomeReducer from './slices/cms/cmsHomeSlice'
+import cmsAboutReducer from './slices/cms/cmsAboutSlice'
+import cmsIndustriesReducer from './slices/cms/cmsIndustriesSlice'
+import cmsWorkReducer from './slices/cms/cmsWorkSlice'
 import homeMetaReducer from './slices/home/homeMetaSlice'
 import heroReducer from './slices/home/heroSlice'
 import whoWeAreReducer from './slices/home/whoWeAreSlice'
@@ -9,6 +12,20 @@ import whyChooseUsReducer from './slices/home/whyChooseUsSlice'
 import ourServicesReducer from './slices/home/ourServicesSlice'
 import platformsReducer from './slices/home/platformsSlice'
 import consultationReducer from './slices/home/consultationSlice'
+import aboutMetaReducer from './slices/about/aboutMetaSlice'
+import aboutHeroReducer from './slices/about/aboutHeroSlice'
+import whyTrustReducer from './slices/about/whyTrustSlice'
+import whatGuidesUsReducer from './slices/about/whatGuidesUsSlice'
+import ourCultureReducer from './slices/about/ourCultureSlice'
+import industriesMetaReducer from './slices/industries/industriesMetaSlice'
+import industriesHeroReducer from './slices/industries/industriesHeroSlice'
+import industriesServeReducer from './slices/industries/industriesServeSlice'
+import workMetaReducer from './slices/work/workMetaSlice'
+import workHeroReducer from './slices/work/workHeroSlice'
+import workIntroReducer from './slices/work/workIntroSlice'
+import workEngagementsReducer from './slices/work/workEngagementsSlice'
+import workTestimonialsReducer from './slices/work/workTestimonialsSlice'
+import workCtaReducer from './slices/work/workCtaSlice'
 
 export function makeStore() {
   return configureStore({
@@ -16,6 +33,9 @@ export function makeStore() {
       services: servicesReducer,
       content: contentReducer,
       cmsHome: cmsHomeReducer,
+      cmsAbout: cmsAboutReducer,
+      cmsIndustries: cmsIndustriesReducer,
+      cmsWork: cmsWorkReducer,
       homeMeta: homeMetaReducer,
       homeHero: heroReducer,
       homeWhoWeAre: whoWeAreReducer,
@@ -23,6 +43,20 @@ export function makeStore() {
       homeOurServices: ourServicesReducer,
       homePlatforms: platformsReducer,
       homeConsultation: consultationReducer,
+      aboutMeta: aboutMetaReducer,
+      aboutHero: aboutHeroReducer,
+      aboutWhyTrust: whyTrustReducer,
+      aboutWhatGuidesUs: whatGuidesUsReducer,
+      aboutOurCulture: ourCultureReducer,
+      industriesMeta: industriesMetaReducer,
+      industriesHero: industriesHeroReducer,
+      industriesServe: industriesServeReducer,
+      workMeta: workMetaReducer,
+      workHero: workHeroReducer,
+      workIntro: workIntroReducer,
+      workEngagements: workEngagementsReducer,
+      workTestimonials: workTestimonialsReducer,
+      workCta: workCtaReducer,
     },
     devTools: process.env.NODE_ENV !== 'production',
   })

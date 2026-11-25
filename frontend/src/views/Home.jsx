@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import { useMemo } from 'react'
 import Navbar from '../components/Navbar'
 import HomeHero from '../components/HomeHero'
 import WhoWeAre from '../components/WhoWeAre'
@@ -33,25 +33,50 @@ const SECTION_COMPONENTS = {
 export default function Home() {
   const order = useAppSelector(selectHomeOrder)
   const status = useAppSelector(selectHomeMetaStatus)
-  const enabledMap = {
-    hero: useAppSelector(selectHeroEnabled),
-    whoWeAre: useAppSelector(selectWhoWeAreEnabled),
-    whyChooseUs: useAppSelector(selectWhyChooseUsEnabled),
-    ourServices: useAppSelector(selectOurServicesEnabled),
-    platforms: useAppSelector(selectPlatformsEnabled),
-    consultation: useAppSelector(selectConsultationEnabled),
-  }
+  const heroEnabled = useAppSelector(selectHeroEnabled)
+  const whoWeAreEnabled = useAppSelector(selectWhoWeAreEnabled)
+  const whyChooseUsEnabled = useAppSelector(selectWhyChooseUsEnabled)
+  const ourServicesEnabled = useAppSelector(selectOurServicesEnabled)
+  const platformsEnabled = useAppSelector(selectPlatformsEnabled)
+  const consultationEnabled = useAppSelector(selectConsultationEnabled)
+
+  const sections = useMemo(() => {
+    if (status !== 'succeeded') return []
+    const enabledMap = {
+      hero: heroEnabled,
+      whoWeAre: whoWeAreEnabled,
+      whyChooseUs: whyChooseUsEnabled,
+      ourServices: ourServicesEnabled,
+      platforms: platformsEnabled,
+      consultation: consultationEnabled,
+    }
+    return order
+      .map((sectionId) => {
+        const Component = SECTION_COMPONENTS[sectionId]
+        if (!Component || !enabledMap[sectionId]) return null
+        return { sectionId, Component }
+      })
+      .filter(Boolean)
+  }, [
+    status,
+    order,
+    heroEnabled,
+    whoWeAreEnabled,
+    whyChooseUsEnabled,
+    ourServicesEnabled,
+    platformsEnabled,
+    consultationEnabled,
+  ])
 
   return (
     <AppParticlesProvider>
       <div className="home-page">
         <Navbar />
-        {status === 'succeeded' &&
-          order.map((sectionId) => {
-            const Component = SECTION_COMPONENTS[sectionId]
-            if (!Component || !enabledMap[sectionId]) return null
-            return <Component key={sectionId} />
-          })}
+        {sections.map(({ sectionId, Component }) => (
+          <div key={sectionId} className="home-page__section">
+            <Component />
+          </div>
+        ))}
       </div>
     </AppParticlesProvider>
   )

@@ -82,9 +82,13 @@ export default function ParticlesBackground({
   className = '',
   options = heroParticleOptions,
 }) {
+  // Mount only after client hydration — tsparticles mutates the DOM and can
+  // throw insertBefore NotFoundError if it runs during SSR/hydration races.
+  const [mounted, setMounted] = useState(false)
   const [allowMotion, setAllowMotion] = useState(true)
 
   useEffect(() => {
+    setMounted(true)
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
     const sync = () => setAllowMotion(!media.matches)
     sync()
@@ -92,7 +96,7 @@ export default function ParticlesBackground({
     return () => media.removeEventListener('change', sync)
   }, [])
 
-  if (!allowMotion) return null
+  if (!mounted || !allowMotion) return null
 
   return (
     <Particles
