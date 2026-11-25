@@ -6,14 +6,14 @@ import {
   listJobs,
   updateJob,
 } from '../controllers/jobs.controller.js'
-import { authorize, protect } from '../middleware/auth.js'
+import { authorize, protectCms } from '../middleware/auth.js'
 
 const router = Router()
 
 router.get('/', listJobs)
 router.get('/:id', getJob)
-router.post('/', protect, authorize('admin', 'editor'), createJob)
-router.put('/:id', protect, authorize('admin', 'editor'), updateJob)
-router.delete('/:id', protect, authorize('admin'), deleteJob)
+router.post('/', protectCms, authorize('admin', 'editor'), createJob)
+router.put('/:id', protectCms, authorize('admin', 'editor'), updateJob)
+router.delete('/:id', protectCms, authorize('admin', 'editor'), deleteJob)
 
 export default router
