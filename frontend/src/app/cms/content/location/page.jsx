@@ -1,14 +1,9 @@
-import CmsStubPage from '../../../../cms/components/CmsStubPage'
+import { redirect } from 'next/navigation'
 
 export const metadata = {
-  title: 'Contact / Location',
+  title: 'Contact',
 }
 
 export default function Page() {
-  return (
-    <CmsStubPage
-      title="Contact / Location"
-      description="Edit address, phone, email, and delivery wording."
-    />
-  )
+  redirect('/cms/content/contact')
 }
