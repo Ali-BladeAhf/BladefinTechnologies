@@ -15,7 +15,7 @@
   padding: 0;
   border: none;
   border-radius: 999px;
-  background: var(--gradient-cta);
+  background: var(--gradient-cta, linear-gradient(135deg, #0a8a8f, #003a3e));
   color: var(--color-surface, #fff);
   box-shadow: 0 8px 22px rgba(0, 58, 62, 0.22);
   cursor: pointer;
