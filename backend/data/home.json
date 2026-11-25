@@ -213,7 +213,7 @@
       ],
       "cta": {
         "label": "View Our Work",
-        "href": "#work"
+        "href": "/work"
       }
     },
     "ourServices": {

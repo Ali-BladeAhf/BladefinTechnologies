@@ -3,6 +3,12 @@
  * Home page sections are stored in separate collections:
  *   home_meta, home_hero, home_who_we_are, home_why_choose_us,
  *   home_our_services, home_platforms, home_consultation
+ * About page sections:
+ *   about_meta, about_hero, about_why_trust, about_what_guides_us, about_our_culture
+ * Industries page sections:
+ *   industries_meta, industries_hero, industries_serve
+ * Work page sections:
+ *   work_meta, work_hero, work_intro, work_engagements, work_testimonials, work_cta
  *
  * Usage: npm run import:content
  */
@@ -17,6 +23,21 @@ import {
   HomeMeta,
   HOME_SECTION_KEYS,
 } from '../models/home/index.js'
+import {
+  getSectionModel as getAboutSectionModel,
+  AboutMeta,
+  ABOUT_SECTION_KEYS,
+} from '../models/about/index.js'
+import {
+  getSectionModel as getIndustriesSectionModel,
+  IndustriesMeta,
+  INDUSTRIES_SECTION_KEYS,
+} from '../models/industries/index.js'
+import {
+  getSectionModel as getWorkSectionModel,
+  WorkMeta,
+  WORK_SECTION_KEYS,
+} from '../models/work/index.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dataDir = path.resolve(__dirname, '../../data')
@@ -82,6 +103,150 @@ async function importHomePage(home) {
   }
 }
 
+async function importAboutPage(about) {
+  const order = Array.isArray(about.order) ? about.order : [...ABOUT_SECTION_KEYS]
+  const sections = about.sections || {}
+
+  await AboutMeta.findOneAndUpdate(
+    { key: 'about' },
+    {
+      key: 'about',
+      title: 'About Page',
+      order,
+      status: 'published',
+    },
+    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+  )
+  console.log('✓ collection:about_meta')
+
+  for (const sectionKey of ABOUT_SECTION_KEYS) {
+    const section = sections[sectionKey]
+    if (!section) continue
+
+    const Model = getAboutSectionModel(sectionKey)
+    const { id, label, enabled, ...rest } = section
+    await Model.findOneAndUpdate(
+      { sectionKey },
+      {
+        sectionKey,
+        label: label || sectionKey,
+        enabled: enabled !== false,
+        status: 'published',
+        content: {
+          ...rest,
+          id: sectionKey,
+          label: label || sectionKey,
+          enabled: enabled !== false,
+        },
+      },
+      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+    )
+    console.log(`✓ about section:${sectionKey}`)
+  }
+
+  const removed = await Content.findOneAndDelete({ key: 'about' })
+  if (removed) {
+    console.log('✓ removed legacy content:about')
+  }
+}
+
+async function importIndustriesPage(industries) {
+  const order = Array.isArray(industries.order)
+    ? industries.order
+    : [...INDUSTRIES_SECTION_KEYS]
+  const sections = industries.sections || {}
+
+  await IndustriesMeta.findOneAndUpdate(
+    { key: 'industries' },
+    {
+      key: 'industries',
+      title: 'Industries Page',
+      order,
+      status: 'published',
+    },
+    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+  )
+  console.log('✓ collection:industries_meta')
+
+  for (const sectionKey of INDUSTRIES_SECTION_KEYS) {
+    const section = sections[sectionKey]
+    if (!section) continue
+
+    const Model = getIndustriesSectionModel(sectionKey)
+    const { id, label, enabled, ...rest } = section
+    await Model.findOneAndUpdate(
+      { sectionKey },
+      {
+        sectionKey,
+        label: label || sectionKey,
+        enabled: enabled !== false,
+        status: 'published',
+        content: {
+          ...rest,
+          id: sectionKey,
+          label: label || sectionKey,
+          enabled: enabled !== false,
+        },
+      },
+      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+    )
+    console.log(`✓ industries section:${sectionKey}`)
+  }
+
+  const removed = await Content.findOneAndDelete({ key: 'industries' })
+  if (removed) {
+    console.log('✓ removed legacy content:industries')
+  }
+}
+
+async function importWorkPage(work) {
+  const order = Array.isArray(work.order) ? work.order : [...WORK_SECTION_KEYS]
+  const sections = work.sections || {}
+
+  await WorkMeta.findOneAndUpdate(
+    { key: 'work' },
+    {
+      key: 'work',
+      title: 'Work Page',
+      order,
+      status: 'published',
+      seo: work.seo || {},
+    },
+    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+  )
+  console.log('✓ collection:work_meta')
+
+  for (const sectionKey of WORK_SECTION_KEYS) {
+    const section = sections[sectionKey]
+    if (!section) continue
+
+    const Model = getWorkSectionModel(sectionKey)
+    const { id, label, enabled, ...rest } = section
+    await Model.findOneAndUpdate(
+      { sectionKey },
+      {
+        sectionKey,
+        label: label || sectionKey,
+        enabled: enabled !== false,
+        status: 'published',
+        content: {
+          ...rest,
+          id: sectionKey,
+          label: label || sectionKey,
+          enabled: enabled !== false,
+        },
+      },
+      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+    )
+    console.log(`✓ work section:${sectionKey}`)
+  }
+
+  const removed = await Content.findOneAndDelete({ key: 'work' })
+  if (removed) {
+    console.log('✓ removed legacy content:work')
+  }
+}
+
 async function importServices(services) {
   for (let i = 0; i < services.length; i++) {
     const s = services[i]
@@ -118,7 +283,9 @@ async function main() {
 
   await upsertContent('location', 'Location & Contact', readJson('location.json'))
   await importHomePage(readJson('home.json'))
-  await upsertContent('work', 'Work Page', readJson('work.json'))
+  await importAboutPage(readJson('about.json'))
+  await importIndustriesPage(readJson('industries.json'))
+  await importWorkPage(readJson('work.json'))
   await upsertContent('careers', 'Careers / Open Roles', readJson('careers.json'))
   await upsertContent('legal-faq', 'FAQ', readJson('legal-faq.json'))
   await upsertContent('legal-privacy', 'Privacy Policy', readJson('legal-privacy.json'))

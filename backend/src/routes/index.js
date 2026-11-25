@@ -8,6 +8,9 @@ import settingsRoutes from './settings.routes.js'
 import leadsRoutes from './leads.routes.js'
 import contentRoutes from './content.routes.js'
 import homeRoutes from './home.routes.js'
+import aboutRoutes from './about.routes.js'
+import industriesRoutes from './industries.routes.js'
+import workRoutes from './work.routes.js'
 
 const router = Router()
 
@@ -23,6 +26,9 @@ router.use('/media', mediaRoutes)
 router.use('/settings', settingsRoutes)
 router.use('/leads', leadsRoutes)
 router.use('/home', homeRoutes)
+router.use('/about', aboutRoutes)
+router.use('/industries', industriesRoutes)
+router.use('/work', workRoutes)
 router.use('/content', contentRoutes)
 
 export default router

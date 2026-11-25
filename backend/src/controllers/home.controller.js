@@ -176,9 +176,7 @@ export async function getHomeSection(req, res, next) {
     }
     const Model = getSectionModel(sectionId)
     const doc = await Model.findOne({ sectionKey: sectionId })
-    if (!doc) {
-      return res.status(404).json({ success: false, message: 'Section not found' })
-    }
+    // Soft-empty when not seeded yet — avoids noisy 404s on public boot.
     res.json({ success: true, data: toSectionPayload(doc) })
   } catch (err) {
     next(err)
