@@ -4,54 +4,33 @@ import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import gsap from 'gsap'
 import ParticlesBackground from './ParticlesBackground'
+import { resolveMediaUrl } from '../lib/mediaUrl'
+import { useAppSelector } from '../store/hooks'
+import { selectIndustriesHeroSection } from '../store/slices/industries/industriesHeroSlice'
 import '../styles/IndustriesHero.css'
 
-const manufacturingImage =
-  'https://cdn.pixabay.com/photo/2015/06/24/15/45/hands-820272_1280.jpg'
-const distributionImage =
-  'https://cdn.pixabay.com/photo/2018/03/10/12/00/teamwork-3213924_1280.jpg'
-const financeImage =
-  'https://cdn.pixabay.com/photo/2016/06/03/13/57/digital-marketing-1433427_1280.jpg'
-
-const industryShots = [
-  {
-    className: 'industries-hero__shot--one',
-    src: manufacturingImage,
-    alt: 'Hands using a touchscreen tablet at a desk with a laptop',
-  },
-  {
-    className: 'industries-hero__shot--two',
-    src: distributionImage,
-    alt: 'Business team showing unity with a fist bump over an office desk',
-  },
-  {
-    className: 'industries-hero__shot--three',
-    src: financeImage,
-    alt: 'Tablet with analytics dashboard on a desk in a modern workspace',
-  },
-]
-
-const focusAreas = [
-  { label: 'Manufacturing', detail: 'Ops & ERP' },
-  { label: 'Distribution', detail: 'Supply chain' },
-  { label: 'Financial', detail: 'Secure CRM' },
-]
+const SHOT_CLASS = {
+  one: 'industries-hero__shot--one',
+  two: 'industries-hero__shot--two',
+  three: 'industries-hero__shot--three',
+}
 
 export default function IndustriesHero() {
+  const section = useAppSelector(selectIndustriesHeroSection)
   const sectionRef = useRef(null)
 
   useEffect(() => {
-    const section = sectionRef.current
-    if (!section) return
+    const root = sectionRef.current
+    if (!root || !section) return
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const copyBits = gsap.utils.toArray(
       '.industries-hero__eyebrow, .industries-hero__title, .industries-hero__text, .industries-hero__actions',
-      section,
+      root,
     )
     const mediaBits = gsap.utils.toArray(
       '.industries-hero__shot, .industries-hero__focus',
-      section,
+      root,
     )
 
     const ctx = gsap.context(() => {
@@ -77,10 +56,16 @@ export default function IndustriesHero() {
           },
           reduceMotion ? 0 : '-=0.28',
         )
-    }, section)
+    }, root)
 
     return () => ctx.revert()
-  }, [])
+  }, [section])
+
+  if (!section) return null
+
+  const shots = section.shots || []
+  const focusAreas = section.focusAreas || []
+  const cta = section.cta || {}
 
   return (
     <section
@@ -95,29 +80,26 @@ export default function IndustriesHero() {
         <div className="industries-hero__copy">
           <p className="industries-hero__eyebrow">
             <span className="industries-hero__eyebrow-line" aria-hidden="true" />
-            Industries
+            {section.eyebrow}
           </p>
 
           <h1 id="industries-hero-heading" className="industries-hero__title">
-            <span className="industries-hero__title-ink">Industries</span>
-            <span className="industries-hero__title-accent">We Serve</span>
+            <span className="industries-hero__title-ink">{section.titleInk}</span>
+            <span className="industries-hero__title-accent">{section.titleAccent}</span>
           </h1>
 
-          <p className="industries-hero__text">
-            Bladefin Technologies partners with manufacturing, distribution,
-            financial services, and professional services organizations that need
-            Dynamics 365, Salesforce, cloud, and AI delivered with enterprise
-            seriousness.
-          </p>
+          <p className="industries-hero__text">{section.text}</p>
 
-          <div className="industries-hero__actions">
-            <Link className="industries-hero__btn" href="/contact">
-              <span>Talk With Our Team</span>
-              <span className="industries-hero__btn-icon" aria-hidden="true">
-                <span className="industries-hero__btn-arrow">→</span>
-              </span>
-            </Link>
-          </div>
+          {cta.href && cta.label ? (
+            <div className="industries-hero__actions">
+              <Link className="industries-hero__btn" href={cta.href}>
+                <span>{cta.label}</span>
+                <span className="industries-hero__btn-icon" aria-hidden="true">
+                  <span className="industries-hero__btn-arrow">→</span>
+                </span>
+              </Link>
+            </div>
+          ) : null}
         </div>
 
         <div className="industries-hero__media" aria-label="Industry focus areas">
@@ -126,17 +108,19 @@ export default function IndustriesHero() {
             <span className="industries-hero__rail" aria-hidden="true" />
 
             <div className="industries-hero__stack">
-              {industryShots.map((shot) => (
+              {shots.map((shot, index) => (
                 <figure
-                  key={shot.className}
-                  className={`industries-hero__shot ${shot.className}`}
+                  key={shot.id || shot.src || index}
+                  className={`industries-hero__shot ${
+                    SHOT_CLASS[shot.variant] || SHOT_CLASS.one
+                  }`}
                 >
                   <span className="industries-hero__shot-border" aria-hidden="true" />
                   <div className="industries-hero__shot-frame">
                     <img
                       className="industries-hero__image"
-                      src={shot.src}
-                      alt={shot.alt}
+                      src={resolveMediaUrl(shot.src)}
+                      alt={shot.alt || ''}
                     />
                   </div>
                 </figure>
@@ -146,7 +130,7 @@ export default function IndustriesHero() {
 
           <ul className="industries-hero__focus" aria-label="Industry focus areas">
             {focusAreas.map((area) => (
-              <li key={area.label} className="industries-hero__focus-item">
+              <li key={area.id || area.label} className="industries-hero__focus-item">
                 <span className="industries-hero__focus-label">{area.label}</span>
                 <span className="industries-hero__focus-detail">{area.detail}</span>
               </li>

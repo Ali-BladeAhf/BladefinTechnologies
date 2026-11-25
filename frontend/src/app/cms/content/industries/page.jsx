@@ -1,14 +1,9 @@
-import CmsStubPage from '../../../../cms/components/CmsStubPage'
+import IndustriesContentManager from '../../../../cms/components/industries/IndustriesContentManager'
 
 export const metadata = {
   title: 'Industries Content',
 }
 
 export default function Page() {
-  return (
-    <CmsStubPage
-      title="Industries Content"
-      description="Edit industries page content."
-    />
-  )
+  return <IndustriesContentManager />
 }

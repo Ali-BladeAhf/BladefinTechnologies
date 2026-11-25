@@ -1,0 +1,475 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import { useAppDispatch, useAppSelector } from '../../../store/hooks'
+import {
+  clearCmsIndustriesError,
+  fetchCmsIndustries,
+  saveCmsIndustriesDocument,
+  saveCmsIndustriesSection,
+  selectCmsIndustriesData,
+  selectCmsIndustriesError,
+  selectCmsIndustriesSaveStatus,
+  selectCmsIndustriesStatus,
+} from '../../../store/slices/cms/cmsIndustriesSlice'
+import { INDUSTRIES_CMS_SECTIONS } from '../../config/industriesSections'
+import CmsImageField from '../CmsImageField'
+import '../../styles/CmsHome.css'
+
+const SECTION_META = INDUSTRIES_CMS_SECTIONS
+
+function Field({ label, children, full }) {
+  const filled =
+    children?.props?.value != null && String(children.props.value).length > 0
+
+  return (
+    <label
+      className={`cms-home__field${full ? ' cms-home__field--full' : ''}${
+        filled ? ' is-filled' : ''
+      }`}
+    >
+      {children}
+      <span className="cms-home__label">{label}</span>
+    </label>
+  )
+}
+
+function TextInput({ value, onChange, ...rest }) {
+  return (
+    <input
+      className="cms-home__input"
+      value={value ?? ''}
+      placeholder=" "
+      onChange={(e) => onChange(e.target.value)}
+      {...rest}
+    />
+  )
+}
+
+function TextArea({ value, onChange, ...rest }) {
+  return (
+    <textarea
+      className="cms-home__input cms-home__textarea"
+      value={value ?? ''}
+      placeholder=" "
+      onChange={(e) => onChange(e.target.value)}
+      {...rest}
+    />
+  )
+}
+
+export default function IndustriesContentManager() {
+  const dispatch = useAppDispatch()
+  const industries = useAppSelector(selectCmsIndustriesData)
+  const saveStatus = useAppSelector(selectCmsIndustriesSaveStatus)
+  const error = useAppSelector(selectCmsIndustriesError)
+  const loadStatus = useAppSelector(selectCmsIndustriesStatus)
+
+  const [draft, setDraft] = useState(null)
+  const [activeId, setActiveId] = useState('hero')
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    dispatch(fetchCmsIndustries())
+  }, [dispatch])
+
+  useEffect(() => {
+    if (industries) {
+      setDraft(structuredClone(industries))
+    }
+  }, [industries])
+
+  const order = useMemo(() => {
+    if (!draft?.order?.length) return SECTION_META.map((s) => s.id)
+    return draft.order
+  }, [draft])
+
+  function updateSection(sectionId, updater) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const current = prev.sections?.[sectionId] || { id: sectionId }
+      const nextSection =
+        typeof updater === 'function' ? updater(current) : { ...current, ...updater }
+      return {
+        ...prev,
+        sections: {
+          ...(prev.sections || {}),
+          [sectionId]: nextSection,
+        },
+      }
+    })
+  }
+
+  async function handleSaveAll() {
+    if (!draft) return
+    setMessage('')
+    dispatch(clearCmsIndustriesError())
+    const result = await dispatch(
+      saveCmsIndustriesDocument({
+        title: draft.title || 'Industries Page',
+        status: draft.status || 'published',
+        data: draft,
+      })
+    )
+    if (saveCmsIndustriesDocument.fulfilled.match(result)) {
+      setMessage('Industries page saved.')
+    }
+  }
+
+  async function handleSaveSection(sectionId) {
+    if (!draft?.sections?.[sectionId]) return
+    setMessage('')
+    dispatch(clearCmsIndustriesError())
+    const result = await dispatch(
+      saveCmsIndustriesSection({
+        sectionId,
+        section: draft.sections[sectionId],
+      })
+    )
+    if (saveCmsIndustriesSection.fulfilled.match(result)) {
+      setMessage(`${draft.sections[sectionId].label || sectionId} saved.`)
+    }
+  }
+
+  if (loadStatus === 'loading' && !draft) {
+    return <p className="cms-home__status">Loading industries content…</p>
+  }
+
+  if (!draft) {
+    return (
+      <p className="cms-home__status is-error">
+        {error || 'Industries content is not available yet. Run the content import.'}
+      </p>
+    )
+  }
+
+  return (
+    <div className="cms-home">
+      <div className="cms-home__header">
+        <div className="cms-home__toolbar">
+          <div>
+            <h2 className="cms-panel__title">Industries page content</h2>
+            <p className="cms-home__intro">
+              Edit text and images for each Industries page section. Structure is
+              fixed— you can update existing content, then save your changes.
+            </p>
+          </div>
+          <div className="cms-home__actions">
+            <button
+              type="button"
+              className="cms-shell__btn cms-shell__btn--primary"
+              onClick={handleSaveAll}
+              disabled={saveStatus === 'loading'}
+            >
+              <span>{saveStatus === 'loading' ? 'Saving…' : 'Save all'}</span>
+              <span className="cms-shell__btn-icon" aria-hidden="true">
+                <span className="cms-shell__btn-arrow">→</span>
+              </span>
+            </button>
+          </div>
+        </div>
+        {(message || error) && (
+          <p className={`cms-home__status${error ? ' is-error' : ''}`}>
+            {error || message}
+          </p>
+        )}
+      </div>
+
+      <div className="cms-home__tabs-bar">
+        <div
+          className="cms-home__btn-group"
+          role="tablist"
+          aria-label="Industries sections"
+        >
+          {order.map((sectionId) => {
+            const section = draft.sections?.[sectionId]
+            if (!section) return null
+            const meta = SECTION_META.find((s) => s.id === sectionId)
+            const label = section.label || meta?.label || sectionId
+            const isActive = activeId === sectionId
+
+            return (
+              <button
+                key={sectionId}
+                type="button"
+                role="tab"
+                id={`industries-tab-${sectionId}`}
+                aria-selected={isActive}
+                aria-controls={`industries-panel-${sectionId}`}
+                tabIndex={isActive ? 0 : -1}
+                className={`cms-home__btn-group-item${isActive ? ' is-active' : ''}`}
+                onClick={() => setActiveId(sectionId)}
+              >
+                <span className="cms-home__tab-label">{label}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {order.map((sectionId) => {
+        const section = draft.sections?.[sectionId]
+        if (!section || activeId !== sectionId) return null
+        const meta = SECTION_META.find((s) => s.id === sectionId)
+        const label = section.label || meta?.label || sectionId
+
+        return (
+          <article
+            key={sectionId}
+            className="cms-home__tabpanel cms-panel"
+            role="tabpanel"
+            id={`industries-panel-${sectionId}`}
+            aria-labelledby={`industries-tab-${sectionId}`}
+          >
+            <div className="cms-home__tabpanel-head">
+              <h3 className="cms-home__tabpanel-title">{label}</h3>
+              <span className="cms-home__section-meta">Edit content</span>
+            </div>
+
+            {sectionId === 'hero' && (
+              <HeroEditor
+                section={section}
+                onChange={(next) => updateSection('hero', next)}
+              />
+            )}
+            {sectionId === 'serve' && (
+              <ServeEditor
+                section={section}
+                onChange={(next) => updateSection('serve', next)}
+              />
+            )}
+
+            <div className="cms-home__actions" style={{ marginTop: '1rem' }}>
+              <button
+                type="button"
+                className="cms-shell__btn cms-shell__btn--primary"
+                onClick={() => handleSaveSection(sectionId)}
+                disabled={saveStatus === 'loading'}
+              >
+                <span>Save changes</span>
+                <span className="cms-shell__btn-icon" aria-hidden="true">
+                  <span className="cms-shell__btn-arrow">→</span>
+                </span>
+              </button>
+            </div>
+          </article>
+        )
+      })}
+    </div>
+  )
+}
+
+function HeroEditor({ section, onChange }) {
+  const shots = section.shots || []
+  const focusAreas = section.focusAreas || []
+
+  function updateShot(index, patch) {
+    const next = shots.map((item, i) => (i === index ? { ...item, ...patch } : item))
+    onChange({ ...section, shots: next })
+  }
+
+  function updateFocus(index, patch) {
+    const next = focusAreas.map((item, i) =>
+      i === index ? { ...item, ...patch } : item
+    )
+    onChange({ ...section, focusAreas: next })
+  }
+
+  return (
+    <>
+      <div className="cms-home__grid">
+        <Field label="Eyebrow">
+          <TextInput
+            value={section.eyebrow}
+            onChange={(v) => onChange({ ...section, eyebrow: v })}
+          />
+        </Field>
+        <Field label="CTA label">
+          <TextInput
+            value={section.cta?.label}
+            onChange={(v) =>
+              onChange({ ...section, cta: { ...section.cta, label: v } })
+            }
+          />
+        </Field>
+        <Field label="Title (ink)">
+          <TextInput
+            value={section.titleInk}
+            onChange={(v) => onChange({ ...section, titleInk: v })}
+          />
+        </Field>
+        <Field label="Title (accent)">
+          <TextInput
+            value={section.titleAccent}
+            onChange={(v) => onChange({ ...section, titleAccent: v })}
+          />
+        </Field>
+        <Field label="CTA href">
+          <TextInput
+            value={section.cta?.href}
+            onChange={(v) =>
+              onChange({ ...section, cta: { ...section.cta, href: v } })
+            }
+          />
+        </Field>
+        <Field label="Lead text" full>
+          <TextArea
+            value={section.text}
+            onChange={(v) => onChange({ ...section, text: v })}
+          />
+        </Field>
+      </div>
+
+      <h4 className="cms-home__tabpanel-title" style={{ marginTop: '1.25rem' }}>
+        Hero images
+      </h4>
+      {shots.map((shot, index) => (
+        <div key={shot.id || index} className="cms-home__grid" style={{ marginTop: '0.75rem' }}>
+          <CmsImageField
+            label={`Shot ${index + 1}`}
+            folder="industries"
+            value={shot.src}
+            altValue={shot.alt}
+            onChange={(src) => updateShot(index, { src })}
+            onAltChange={(alt) => updateShot(index, { alt })}
+          />
+          <Field label="Variant (one / two / three)">
+            <TextInput
+              value={shot.variant}
+              onChange={(v) => updateShot(index, { variant: v })}
+            />
+          </Field>
+        </div>
+      ))}
+
+      <h4 className="cms-home__tabpanel-title" style={{ marginTop: '1.25rem' }}>
+        Focus areas
+      </h4>
+      {focusAreas.map((area, index) => (
+        <div key={area.id || index} className="cms-home__grid" style={{ marginTop: '0.75rem' }}>
+          <Field label="Label">
+            <TextInput
+              value={area.label}
+              onChange={(v) => updateFocus(index, { label: v })}
+            />
+          </Field>
+          <Field label="Detail">
+            <TextInput
+              value={area.detail}
+              onChange={(v) => updateFocus(index, { detail: v })}
+            />
+          </Field>
+        </div>
+      ))}
+    </>
+  )
+}
+
+function ServeEditor({ section, onChange }) {
+  const leads = section.leads || []
+  const industries = section.industries || []
+
+  function updateLead(index, value) {
+    const next = leads.map((item, i) => (i === index ? value : item))
+    onChange({ ...section, leads: next })
+  }
+
+  function updateIndustry(index, patch) {
+    const next = industries.map((item, i) =>
+      i === index ? { ...item, ...patch } : item
+    )
+    onChange({ ...section, industries: next })
+  }
+
+  return (
+    <>
+      <div className="cms-home__grid">
+        <Field label="Eyebrow">
+          <TextInput
+            value={section.eyebrow}
+            onChange={(v) => onChange({ ...section, eyebrow: v })}
+          />
+        </Field>
+        <Field label="Title" full>
+          <TextInput
+            value={section.title}
+            onChange={(v) => onChange({ ...section, title: v })}
+          />
+        </Field>
+        {leads.map((lead, index) => (
+          <Field key={index} label={`Lead paragraph ${index + 1}`} full>
+            <TextArea value={lead} onChange={(v) => updateLead(index, v)} />
+          </Field>
+        ))}
+      </div>
+
+      <h4 className="cms-home__tabpanel-title" style={{ marginTop: '1.25rem' }}>
+        Industry cards
+      </h4>
+      {industries.map((item, index) => (
+        <div key={item.id || index} className="cms-home__grid" style={{ marginTop: '0.75rem' }}>
+          <Field label="Title">
+            <TextInput
+              value={item.title}
+              onChange={(v) => updateIndustry(index, { title: v })}
+            />
+          </Field>
+          <Field label="Ratio (a–l)">
+            <TextInput
+              value={item.ratio}
+              onChange={(v) => updateIndustry(index, { ratio: v })}
+            />
+          </Field>
+          <Field label="Text" full>
+            <TextArea
+              value={item.text}
+              onChange={(v) => updateIndustry(index, { text: v })}
+            />
+          </Field>
+          <CmsImageField
+            label="Card image"
+            folder="industries"
+            value={item.image}
+            altValue={item.alt}
+            onChange={(image) => updateIndustry(index, { image })}
+            onAltChange={(alt) => updateIndustry(index, { alt })}
+          />
+        </div>
+      ))}
+
+      <h4 className="cms-home__tabpanel-title" style={{ marginTop: '1.25rem' }}>
+        Footer
+      </h4>
+      <div className="cms-home__grid">
+        <Field label="Footer text" full>
+          <TextArea
+            value={section.footerText}
+            onChange={(v) => onChange({ ...section, footerText: v })}
+          />
+        </Field>
+        <Field label="Footer note" full>
+          <TextArea
+            value={section.footerNote}
+            onChange={(v) => onChange({ ...section, footerNote: v })}
+          />
+        </Field>
+        <Field label="CTA label">
+          <TextInput
+            value={section.cta?.label}
+            onChange={(v) =>
+              onChange({ ...section, cta: { ...section.cta, label: v } })
+            }
+          />
+        </Field>
+        <Field label="CTA href">
+          <TextInput
+            value={section.cta?.href}
+            onChange={(v) =>
+              onChange({ ...section, cta: { ...section.cta, href: v } })
+            }
+          />
+        </Field>
+      </div>
+    </>
+  )
+}
