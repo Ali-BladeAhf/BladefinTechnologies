@@ -4,73 +4,30 @@ import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import AppIcon from './AppIcon'
+import { resolveMediaUrl } from '../lib/mediaUrl'
+import { useAppSelector } from '../store/hooks'
+import { selectWhyTrustSection } from '../store/slices/about/whyTrustSlice'
 import '../styles/WhyTrustBladefin.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const leadCopy =
-  'Helps IT, operations, finance, and transformation leaders take enterprise platforms from strategy to production. Advise on Dynamics 365, Salesforce, Power Platform, Azure, Copilot, and applied AI. Implement, integrate, and support so the systems last.'
-
-const gallery = [
-  {
-    src: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=1000&q=80',
-    alt: 'Enterprise team in a strategy workshop',
-  },
-  {
-    src: 'https://images.unsplash.com/photo-1573164713714-d95e436ab8d6?auto=format&fit=crop&w=900&q=80',
-    alt: 'Technology leader presenting platform outcomes',
-  },
-]
-
-const reasons = [
-  {
-    title: 'Advise and build',
-    text: 'Strategy and advisory through design, build, deployment, integration, and ongoing support.',
-    icon: 'lucide:compass',
-  },
-  {
-    title: 'Platform depth',
-    text: 'Specialists in Microsoft Dynamics 365, Power Platform, Salesforce, cloud, and AI.',
-    icon: 'lucide:layers',
-  },
-  {
-    title: 'US enterprise focus',
-    text: 'Headquartered at 25216 135th Ave SE, Kent, WA 98042-3422, USA. We serve US clients onshore and offshore.',
-    icon: 'lucide:building-2',
-  },
-  {
-    title: 'Outcome language',
-    text: 'Faster close, cleaner data, higher adoption, and measurable results, not jargon.',
-    icon: 'lucide:target',
-  },
-  {
-    title: 'Durable craft',
-    text: 'Built to last, not just to ship, platforms designed for production use and long-term support.',
-    icon: 'lucide:hammer',
-  },
-  {
-    title: 'Global delivery',
-    text: 'Offshore delivery teams in Pakistan and Dubai, scaled under US leadership and accountability.',
-    icon: 'lucide:globe-2',
-  },
-]
-
 export default function WhyTrustBladefin() {
+  const section = useAppSelector(selectWhyTrustSection)
   const sectionRef = useRef(null)
 
   useEffect(() => {
-    const section = sectionRef.current
-    if (!section) return
+    const root = sectionRef.current
+    if (!root || !section) return
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const introBits = gsap.utils.toArray(
       '.why-trust__eyebrow, .why-trust__title, .why-trust__lead',
-      section,
+      root,
     )
-    const shots = gsap.utils.toArray('.why-trust__shot', section)
-    const frames = gsap.utils.toArray('.why-trust__shot-frame', section)
-    const images = gsap.utils.toArray('.why-trust__image', section)
-    const items = gsap.utils.toArray('.why-trust__item', section)
+    const shots = gsap.utils.toArray('.why-trust__shot', root)
+    const frames = gsap.utils.toArray('.why-trust__shot-frame', root)
+    const images = gsap.utils.toArray('.why-trust__image', root)
+    const items = gsap.utils.toArray('.why-trust__item', root)
 
     const ctx = gsap.context(() => {
       gsap.set(introBits, { autoAlpha: 0, y: reduceMotion ? 0 : 28 })
@@ -81,7 +38,7 @@ export default function WhyTrustBladefin() {
       gsap
         .timeline({
           scrollTrigger: {
-            trigger: section,
+            trigger: root,
             start: 'top 78%',
             once: true,
           },
@@ -149,10 +106,15 @@ export default function WhyTrustBladefin() {
           )
         })
       }
-    }, section)
+    }, root)
 
     return () => ctx.revert()
-  }, [])
+  }, [section])
+
+  if (!section) return null
+
+  const gallery = section.gallery || []
+  const reasons = section.reasons || []
 
   return (
     <section
@@ -163,24 +125,24 @@ export default function WhyTrustBladefin() {
     >
       <div className="why-trust__inner">
         <header className="why-trust__intro">
-          <p className="why-trust__eyebrow">Trust</p>
+          <p className="why-trust__eyebrow">{section.eyebrow}</p>
           <h2 id="why-trust-heading" className="why-trust__title">
-            Why Clients Trust Bladefin
+            {section.title}
           </h2>
-          <p className="why-trust__lead">{leadCopy}</p>
+          <p className="why-trust__lead">{section.lead}</p>
 
           <div className="why-trust__gallery" aria-label="Team and delivery moments">
             {gallery.map((photo, index) => (
               <figure
-                key={photo.src}
+                key={photo.id || photo.src || index}
                 className={`why-trust__shot why-trust__shot--${index + 1}`}
               >
                 <span className="why-trust__shot-border" aria-hidden="true" />
                 <div className="why-trust__shot-frame">
                   <img
                     className="why-trust__image"
-                    src={photo.src}
-                    alt={photo.alt}
+                    src={resolveMediaUrl(photo.src)}
+                    alt={photo.alt || ''}
                     loading="lazy"
                   />
                 </div>
@@ -190,8 +152,8 @@ export default function WhyTrustBladefin() {
         </header>
 
         <ul className="why-trust__list">
-          {reasons.map(({ title, text, icon }) => (
-            <li key={title} className="why-trust__item">
+          {reasons.map(({ id, title, text, icon }) => (
+            <li key={id || title} className="why-trust__item">
               <span className="why-trust__mark" aria-hidden="true">
                 <AppIcon icon={icon} size={15} strokeWidth={2.2} />
               </span>

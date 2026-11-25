@@ -3,27 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useAppSelector } from '../store/hooks'
+import { selectWhatGuidesUsSection } from '../store/slices/about/whatGuidesUsSlice'
 import '../styles/WhatGuidesUs.css'
 
 gsap.registerPlugin(ScrollTrigger)
-
-const guides = [
-  {
-    id: 'vision',
-    label: 'Vision',
-    text: 'To be the enterprise partner known for platforms that last, Dynamics 365, Salesforce, cloud, and AI delivered with craft, clarity, and measurable outcomes.',
-  },
-  {
-    id: 'mission',
-    label: 'Mission',
-    text: 'To take clients from advisory through full implementation and support across Microsoft Dynamics 365, Salesforce, Power Platform, Azure, Copilot, and applied machine learning.',
-  },
-  {
-    id: 'values',
-    label: 'Values',
-    text: 'Durability over hype, outcomes over jargon, integrity in every engagement, and a client partnership that treats consulting and implementation as one continuous commitment.',
-  },
-]
 
 function GuideBody({ guide, alignEnd }) {
   return (
@@ -88,13 +72,15 @@ function GapConnector({ direction, leftX, rightX, width, height = 64 }) {
 }
 
 export default function WhatGuidesUs() {
+  const section = useAppSelector(selectWhatGuidesUsSection)
   const sectionRef = useRef(null)
   const timelineRef = useRef(null)
   const [rails, setRails] = useState({ leftX: 0, rightX: 0, width: 0 })
+  const guides = section?.guides || []
 
   useEffect(() => {
     const root = timelineRef.current
-    if (!root) return undefined
+    if (!root || !section) return undefined
 
     const measure = () => {
       const rootBox = root.getBoundingClientRect()
@@ -132,18 +118,18 @@ export default function WhatGuidesUs() {
       window.removeEventListener('resize', measure)
       window.clearTimeout(t)
     }
-  }, [])
+  }, [section, guides.length])
 
   useEffect(() => {
-    const section = sectionRef.current
-    if (!section) return
+    const root = sectionRef.current
+    if (!root || !section) return
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const introBits = gsap.utils.toArray(
       '.guides__eyebrow, .guides__title, .guides__lead',
-      section,
+      root,
     )
-    const steps = gsap.utils.toArray('.guides-tl__step-wrap', section)
+    const steps = gsap.utils.toArray('.guides-tl__step-wrap', root)
 
     const ctx = gsap.context(() => {
       gsap.set(introBits, { autoAlpha: 0, y: reduceMotion ? 0 : 24 })
@@ -152,7 +138,7 @@ export default function WhatGuidesUs() {
       gsap
         .timeline({
           scrollTrigger: {
-            trigger: section,
+            trigger: root,
             start: 'top 78%',
             once: true,
           },
@@ -178,10 +164,12 @@ export default function WhatGuidesUs() {
           },
         })
       })
-    }, section)
+    }, root)
 
     return () => ctx.revert()
-  }, [])
+  }, [section])
+
+  if (!section) return null
 
   return (
     <section
@@ -194,15 +182,11 @@ export default function WhatGuidesUs() {
 
       <div className="guides__inner">
         <header className="guides__intro">
-          <p className="guides__eyebrow">Direction</p>
+          <p className="guides__eyebrow">{section.eyebrow}</p>
           <h2 id="guides-heading" className="guides__title">
-            What Guides Us
+            {section.title}
           </h2>
-          <p className="guides__lead">
-            Our vision sets the horizon, our mission defines how we deliver, and
-            our values shape every partnership, from discovery and build to launch
-            and beyond.
-          </p>
+          <p className="guides__lead">{section.lead}</p>
         </header>
 
         <div className="guides-timeline" ref={timelineRef}>
@@ -219,7 +203,7 @@ export default function WhatGuidesUs() {
               .join(' ')
 
             return (
-              <div key={guide.id} className="guides-tl__step-wrap">
+              <div key={guide.id || index} className="guides-tl__step-wrap">
                 {isLeft ? (
                   <div className="guides-tl__step" id={guide.id}>
                     <div className={railClass}>

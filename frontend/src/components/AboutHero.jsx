@@ -1,24 +1,24 @@
 'use client'
 
 import ParticlesBackground from './ParticlesBackground'
+import { resolveCopy } from '../lib/homeContent'
+import { resolveMediaUrl } from '../lib/mediaUrl'
 import { useAppSelector } from '../store/hooks'
 import { selectContentData } from '../store/slices/contentSlice'
+import { selectAboutHeroSection } from '../store/slices/about/aboutHeroSlice'
 import '../styles/AboutHero.css'
-
-const primaryImage =
-  'https://images.unsplash.com/photo-1600880292089-90a7e086ee0c?auto=format&fit=crop&w=1200&q=80'
-const secondaryImage =
-  'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80'
-
-const facts = [
-  { label: 'Purpose', detail: 'Built to last' },
-  { label: 'Craft', detail: 'Done with care' },
-  { label: 'Trust', detail: 'Earned in production' },
-]
 
 export default function AboutHero() {
   const location = useAppSelector(selectContentData('location')) || {}
-  const LOCATION_DELIVERY = location.delivery || ''
+  const section = useAppSelector(selectAboutHeroSection)
+  if (!section) return null
+
+  const vars = { LOCATION_DELIVERY: location.delivery || '' }
+  const facts = section.facts || []
+  const primaryImage = section.primaryImage || {}
+  const secondaryImage = section.secondaryImage || {}
+  const cta = section.cta || {}
+
   return (
     <section className="about-hero" id="about-hero" aria-labelledby="about-hero-heading">
       <ParticlesBackground id="about-hero-particles" />
@@ -27,28 +27,26 @@ export default function AboutHero() {
         <div className="about-hero__copy">
           <p className="about-hero__eyebrow">
             <span className="about-hero__eyebrow-line" aria-hidden="true" />
-            About Bladefin
+            {section.eyebrow}
           </p>
 
           <h1 id="about-hero-heading" className="about-hero__title">
-            <span className="about-hero__title-ink">Built to Last,</span>
-            <span className="about-hero__title-accent">Not Just to Ship</span>
+            <span className="about-hero__title-ink">{section.titleInk}</span>
+            <span className="about-hero__title-accent">{section.titleAccent}</span>
           </h1>
 
-          <p className="about-hero__text">
-            Bladefin Technologies is a consulting and implementation partner for
-            Microsoft Dynamics 365, Salesforce, Cloud, Copilot, and AI.{' '}
-            {LOCATION_DELIVERY}
-          </p>
+          <p className="about-hero__text">{resolveCopy(section.text, vars)}</p>
 
-          <div className="about-hero__actions">
-            <a className="about-hero__btn about-hero__btn--primary" href="/#services">
-              <span>View Our Work</span>
-              <span className="about-hero__btn-icon" aria-hidden="true">
-                <span className="about-hero__btn-arrow">→</span>
-              </span>
-            </a>
-          </div>
+          {cta.href && cta.label ? (
+            <div className="about-hero__actions">
+              <a className="about-hero__btn about-hero__btn--primary" href={cta.href}>
+                <span>{cta.label}</span>
+                <span className="about-hero__btn-icon" aria-hidden="true">
+                  <span className="about-hero__btn-arrow">→</span>
+                </span>
+              </a>
+            </div>
+          ) : null}
         </div>
 
         <div className="about-hero__media">
@@ -62,8 +60,8 @@ export default function AboutHero() {
             <div className="about-hero__shot-frame">
               <img
                 className="about-hero__image"
-                src={primaryImage}
-                alt="Enterprise consulting team collaborating in a modern workspace"
+                src={resolveMediaUrl(primaryImage.src)}
+                alt={primaryImage.alt || ''}
               />
             </div>
           </figure>
@@ -73,15 +71,15 @@ export default function AboutHero() {
             <div className="about-hero__shot-frame">
               <img
                 className="about-hero__image"
-                src={secondaryImage}
-                alt="Cross-functional delivery team working together"
+                src={resolveMediaUrl(secondaryImage.src)}
+                alt={secondaryImage.alt || ''}
               />
             </div>
           </figure>
 
           <ul className="about-hero__facts" aria-label="How we work">
-            {facts.map(({ label, detail }) => (
-              <li key={label} className="about-hero__fact">
+            {facts.map(({ id, label, detail }) => (
+              <li key={id || label} className="about-hero__fact">
                 <span className="about-hero__fact-label">{label}</span>
                 <span className="about-hero__fact-detail">{detail}</span>
               </li>
