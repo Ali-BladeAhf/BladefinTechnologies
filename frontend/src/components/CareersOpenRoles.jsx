@@ -3,26 +3,14 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { CLIP_PATHS, CLIP_PATHS_ALT } from '../content/clipPaths'
 import CareersApplyModal from './CareersApplyModal'
-import { resolveMediaUrl } from '../lib/mediaUrl'
+import CareersRoleCard from './CareersRoleCard'
 import { useAppSelector } from '../store/hooks'
 import { selectCareersOpenRolesSection } from '../store/slices/careers/careersOpenRolesSlice'
 import { selectOpenJobs, selectJobsStatus } from '../store/slices/jobsSlice'
 import '../styles/CareersOpenRoles.css'
 
 gsap.registerPlugin(ScrollTrigger)
-
-const OVERLAY_CLASS = [
-  'careers-roles__card-overlay--low',
-  'careers-roles__card-overlay--high',
-  'careers-roles__card-overlay--low',
-]
-
-function clipPathForIndex(index) {
-  const styleIndex = index % 3
-  return index < 3 ? CLIP_PATHS[styleIndex] : CLIP_PATHS_ALT[styleIndex]
-}
 
 export default function CareersOpenRoles() {
   const sectionRef = useRef(null)
@@ -155,86 +143,25 @@ export default function CareersOpenRoles() {
         </aside>
 
         <ul className="careers-roles__grid" aria-label="Career tracks">
-          {careerTracks.map((track, index) => {
-            const styleIndex = index % 3
-            const clipPath = clipPathForIndex(index)
-            const useOffset =
-              typeof track.offset === 'boolean'
-                ? track.offset
-                : index % 3 === 1
-
-            return (
-              <li
-                key={track._id || track.slug || track.id || index}
-                className={`careers-roles__card${
-                  useOffset ? ' careers-roles__card--offset' : ''
-                }`}
-                style={{ clipPath }}
-              >
-                <div className="careers-roles__card-shell" style={{ clipPath }}>
-                  <div className="careers-roles__card-logo-wrap" aria-hidden="true">
-                    {track.logo ? (
-                      <img
-                        className="careers-roles__card-logo"
-                        src={resolveMediaUrl(track.logo)}
-                        alt=""
-                        loading="lazy"
-                      />
-                    ) : null}
-                  </div>
-
-                  <dl className="careers-roles__meta">
-                    <div className="careers-roles__meta-item">
-                      <dt>Experience</dt>
-                      <dd>{track.experience}</dd>
-                    </div>
-                    <div className="careers-roles__meta-item">
-                      <dt>Vacancies</dt>
-                      <dd>{track.vacancies}</dd>
-                    </div>
-                    <div className="careers-roles__meta-item">
-                      <dt>Gender</dt>
-                      <dd>{track.gender}</dd>
-                    </div>
-                    <div className="careers-roles__meta-item">
-                      <dt>Location</dt>
-                      <dd>{track.location}</dd>
-                    </div>
-                  </dl>
-
-                  <div
-                    className={`careers-roles__card-overlay ${OVERLAY_CLASS[styleIndex]}`}
-                  >
-                    <p className="careers-roles__card-title">
-                      <span
-                        className="careers-roles__card-title-back"
-                        aria-hidden="true"
-                      >
-                        {track.title}
-                      </span>
-                      <span className="careers-roles__card-title-front">
-                        {track.title}
-                      </span>
-                    </p>
-                    <p className="careers-roles__card-text">
-                      {track.text || track.description}
-                    </p>
-
-                    <button
-                      type="button"
-                      className="careers-roles__btn"
-                      onClick={() => openApply(track)}
-                    >
-                      <span>Apply Now</span>
-                      <span className="careers-roles__btn-icon" aria-hidden="true">
-                        <span className="careers-roles__btn-arrow">→</span>
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              </li>
-            )
-          })}
+          {careerTracks.map((track, index) => (
+            <CareersRoleCard
+              key={track._id || track.slug || track.id || index}
+              track={track}
+              index={index}
+              action={
+                <button
+                  type="button"
+                  className="careers-roles__btn"
+                  onClick={() => openApply(track)}
+                >
+                  <span>Apply Now</span>
+                  <span className="careers-roles__btn-icon" aria-hidden="true">
+                    <span className="careers-roles__btn-arrow">→</span>
+                  </span>
+                </button>
+              }
+            />
+          ))}
         </ul>
 
         {jobsStatus === 'succeeded' && !careerTracks.length ? (
