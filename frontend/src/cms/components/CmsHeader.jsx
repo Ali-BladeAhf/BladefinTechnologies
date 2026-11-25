@@ -22,16 +22,16 @@ export default function CmsHeader({ onMenuClick }) {
         </button>
 
         <nav className="cms-shell__breadcrumbs" aria-label="Breadcrumb">
-          <span className="cms-shell__breadcrumb-bullet" aria-hidden="true" />
           <ol className="cms-shell__breadcrumb-list">
             {breadcrumbs.map((crumb, index) => {
               const isLast = index === breadcrumbs.length - 1
               return (
                 <li key={`${crumb.label}-${index}`} className="cms-shell__breadcrumb-item">
                   {index > 0 ? (
-                    <span className="cms-shell__breadcrumb-sep" aria-hidden="true">
-                      /
-                    </span>
+                    <span
+                      className="cms-shell__breadcrumb-bullet cms-shell__breadcrumb-bullet--sep"
+                      aria-hidden="true"
+                    />
                   ) : null}
                   {crumb.href && !isLast ? (
                     <Link href={crumb.href} className="cms-shell__breadcrumb-link">

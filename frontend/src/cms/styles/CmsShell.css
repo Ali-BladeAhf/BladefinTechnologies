@@ -441,17 +441,14 @@
   min-width: 0;
 }
 
-.cms-shell__breadcrumb-sep {
-  margin: 0 0.4rem;
-  color: var(--color-muted);
-  font-size: 0.8rem;
-  font-weight: 500;
-  opacity: 0.65;
+.cms-shell__breadcrumb-bullet--sep {
+  margin: 0 0.55rem;
 }
 
 .cms-shell__breadcrumb-link {
-  font-size: 0.8rem;
-  font-weight: 500;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
   color: var(--color-muted);
   text-decoration: none;
   white-space: nowrap;
@@ -465,8 +462,9 @@
 }
 
 .cms-shell__breadcrumb-current {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
+  letter-spacing: 0.01em;
   color: var(--color-brand);
   white-space: nowrap;
   overflow: hidden;
