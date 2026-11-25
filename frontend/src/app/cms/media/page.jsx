@@ -1,14 +1,9 @@
-import CmsStubPage from '../../../cms/components/CmsStubPage'
+import MediaLibraryManager from '../../../cms/components/media/MediaLibraryManager'
 
 export const metadata = {
   title: 'Media Library',
 }
 
 export default function Page() {
-  return (
-    <CmsStubPage
-      title="Media Library"
-      description="Upload and manage images and files."
-    />
-  )
+  return <MediaLibraryManager />
 }
