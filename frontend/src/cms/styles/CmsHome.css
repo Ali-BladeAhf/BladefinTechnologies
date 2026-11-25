@@ -1,0 +1,395 @@
+.cms-home {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.cms-home__header {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.cms-home__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.cms-home__intro {
+  margin: 0;
+  max-width: 40rem;
+  color: var(--color-muted);
+  font-size: var(--cms-font-body, 0.875rem);
+  line-height: 1.5;
+}
+
+.cms-home__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cms-home__status {
+  margin: 0;
+  font-size: var(--cms-font-cta, 0.8rem);
+  font-weight: 600;
+  color: var(--color-accent-mid);
+}
+
+.cms-home__status.is-error {
+  color: #b42318;
+}
+
+.cms-home__tabs-bar {
+  display: block;
+  width: 100%;
+  padding: 0.15rem 0 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.cms-home__btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-accent);
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.cms-home__btn-group-item {
+  appearance: none;
+  position: relative;
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 -1px;
+  min-width: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.45rem 0.45rem 0 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: center;
+  font: inherit;
+  color: var(--color-muted);
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.cms-home__btn-group-item:hover,
+.cms-home__btn-group-item:focus-visible {
+  color: var(--color-accent-mid);
+  background: transparent;
+  border-color: transparent;
+  outline: none;
+}
+
+.cms-home__btn-group-item.is-active {
+  z-index: 1;
+  color: var(--color-brand);
+  background: transparent;
+  border-color: var(--color-accent);
+  border-bottom-color: transparent;
+}
+
+.cms-home__btn-group-item.is-active:hover,
+.cms-home__btn-group-item.is-active:focus-visible {
+  color: var(--color-brand);
+  background: transparent;
+  border-color: var(--color-accent);
+  border-bottom-color: transparent;
+}
+
+.cms-home__btn-group-item.is-active .cms-home__tab-label {
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+.cms-home__tab-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: inherit;
+}
+
+.cms-home__tab-status {
+  display: none;
+}
+
+.cms-home__tabpanel {
+  min-width: 0;
+}
+
+.cms-home__tabpanel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.cms-home__tabpanel-title {
+  margin: 0;
+  font-size: var(--cms-font-panel, 0.95rem);
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+.cms-home__section-meta {
+  font-size: var(--cms-font-label, 0.72rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.cms-home__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+  /* Room for floated labels sitting on the top border */
+  padding-top: 0.45rem;
+  overflow: visible;
+}
+
+.cms-home__field {
+  --field-h: 2.75rem;
+  --field-radius: 6px;
+  --field-pad-x: 0.95rem;
+  --field-surface: #ffffff;
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+
+.cms-home__field--full {
+  grid-column: 1 / -1;
+}
+
+.cms-home__label {
+  position: absolute;
+  left: calc(var(--field-pad-x) - 0.2rem);
+  top: 50%;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  max-width: calc(100% - 1.6rem);
+  margin: 0;
+  /* Extra block padding so descenders (g, y, p) clear the border mask */
+  padding: 0.28em 0.4rem;
+  transform: translateY(-50%);
+  background: transparent;
+  color: rgba(26, 31, 32, 0.5);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.45;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: visible;
+  letter-spacing: normal;
+  text-transform: none;
+  transition:
+    top 0.18s ease,
+    transform 0.18s ease,
+    font-size 0.18s ease,
+    color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.cms-home__input,
+.cms-home__select {
+  display: block;
+  width: 100%;
+  height: var(--field-h);
+  box-sizing: border-box;
+  padding: 0.95rem var(--field-pad-x) 0.35rem;
+  border: 1.5px solid rgba(0, 58, 62, 0.18);
+  border-radius: var(--field-radius);
+  background: var(--field-surface);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.3;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.cms-home__input::placeholder {
+  color: transparent;
+  font-size: 0.8rem;
+  transition: color 0.15s ease;
+}
+
+.cms-home__input:focus::placeholder {
+  color: rgba(107, 124, 126, 0.7);
+}
+
+.cms-home__input:hover,
+.cms-home__select:hover {
+  border-color: rgba(0, 58, 62, 0.28);
+  background: #ffffff;
+}
+
+.cms-home__input:focus,
+.cms-home__select:focus {
+  border-color: var(--color-accent);
+  background: #ffffff;
+  box-shadow: none;
+  outline: none;
+}
+
+.cms-home__input:focus + .cms-home__label,
+.cms-home__field.is-filled .cms-home__label,
+.cms-home__input:not(:placeholder-shown) + .cms-home__label {
+  top: 0;
+  transform: translateY(-50%);
+  background: var(--field-surface);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--color-accent);
+}
+
+.cms-home__textarea {
+  height: auto;
+  min-height: 9rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  resize: none;
+  line-height: 1.55;
+  padding-top: 1.25rem;
+  padding-bottom: 0.7rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cms-home__field--full .cms-home__label {
+  top: 1.15rem;
+}
+
+.cms-home__field--full .cms-home__input:focus + .cms-home__label,
+.cms-home__field--full.is-filled .cms-home__label,
+.cms-home__field--full .cms-home__input:not(:placeholder-shown) + .cms-home__label {
+  top: 0;
+}
+
+/* Match public form single-line control size */
+.cms-home__input:not(.cms-home__textarea),
+.cms-home__select {
+  height: var(--field-h);
+  min-height: var(--field-h);
+  max-height: var(--field-h);
+}
+
+.cms-home__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--cms-font-body, 0.95rem);
+  font-weight: 600;
+  color: var(--color-brand);
+}
+
+.cms-home__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.cms-home__card {
+  border: 1px solid rgba(0, 58, 62, 0.12);
+  border-radius: 0.65rem;
+  padding: 0.85rem;
+  background: #ffffff;
+  overflow: visible;
+}
+
+.cms-home__card .cms-home__field {
+  --field-surface: #ffffff;
+}
+
+.cms-home__card .cms-home__input {
+  background: #ffffff;
+}
+
+.cms-home__card .cms-home__input:hover,
+.cms-home__card .cms-home__input:focus {
+  background: #ffffff;
+}
+
+.cms-home__card .cms-home__input:focus + .cms-home__label,
+.cms-home__card .cms-home__field.is-filled .cms-home__label,
+.cms-home__card .cms-home__input:not(:placeholder-shown) + .cms-home__label {
+  background: #ffffff;
+}
+
+.cms-home__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.cms-home__card-title {
+  margin: 0;
+  font-size: var(--cms-font-nav, 0.875rem);
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+.cms-home__ghost-btn,
+.cms-home__danger-btn {
+  appearance: none;
+  border: 1px solid rgba(0, 58, 62, 0.14);
+  background: #fff;
+  color: var(--color-brand);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font: inherit;
+  font-size: var(--cms-font-cta, 0.8rem);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cms-home__danger-btn {
+  border-color: rgba(180, 35, 24, 0.25);
+  color: #b42318;
+}
+
+.cms-home__ghost-btn:hover {
+  background: var(--color-accent-soft);
+}
+
+.cms-home__danger-btn:hover {
+  background: rgba(180, 35, 24, 0.06);
+}
+
+.cms-home__hint {
+  margin: 0.65rem 0 0;
+  font-size: var(--cms-font-cta, 0.8rem);
+  color: var(--color-muted);
+  line-height: 1.45;
+}
