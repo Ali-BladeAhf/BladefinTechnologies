@@ -82,7 +82,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0;
+  gap: 0.4rem;
   margin: 0;
   min-width: 0;
   padding: 0.5rem 0.95rem;
@@ -144,6 +144,17 @@
 .cms-home__btn-group-item.is-active .cms-home__tab-label {
   font-weight: 700;
   color: var(--color-surface);
+}
+
+.cms-home__tab-icon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  opacity: 0.9;
 }
 
 .cms-home__tab-label {
@@ -459,6 +470,208 @@
   line-height: 1.45;
 }
 
+/* Services CMS — page section tabs under shared heading copy */
+.cms-services-sections {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0.15rem 0 0.95rem;
+}
+
+.cms-services-sections__head {
+  width: 100%;
+  max-width: 40rem;
+}
+
+.cms-services-sections__head .cms-home__tabpanel-title {
+  margin: 0 0 0.25rem;
+}
+
+.cms-services-sections__desc {
+  margin: 0;
+  max-width: 36rem;
+}
+
+.cms-services-sections .cms-home__tabs-bar {
+  justify-content: flex-start;
+  width: auto;
+}
+
+.cms-services-sections .cms-home__btn-group {
+  margin: 0;
+  justify-content: flex-start;
+}
+
+/* Legal CMS — left-aligned section/question dropdown (replaces tab strips) */
+.cms-section-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin: 0.35rem 0 0.95rem;
+}
+
+.cms-section-nav__head {
+  width: 100%;
+  max-width: 40rem;
+}
+
+.cms-section-nav__head .cms-home__tabpanel-title {
+  margin: 0 0 0.25rem;
+}
+
+.cms-section-nav__desc {
+  margin: 0;
+  max-width: 36rem;
+}
+
+.cms-section-nav__field {
+  width: min(100%, 28rem);
+  max-width: 28rem;
+  z-index: 4;
+}
+
+.cms-section-nav__field.is-open {
+  z-index: 12;
+}
+
+.cms-section-nav__trigger-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.cms-section-nav__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: rgba(10, 138, 143, 0.1);
+  color: var(--color-accent-mid, #0a8a8f);
+}
+
+.cms-section-nav__trigger .cms-home__select-value {
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.cms-section-nav__menu {
+  max-height: min(20rem, 55vh);
+  padding: 0.55rem;
+  gap: 0.4rem;
+}
+
+.cms-section-nav__option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.cms-section-nav__option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* FAQ — Section id + Icon: equal width, lighter selected trigger */
+.cms-faq-id-icon-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin-bottom: 0.15rem;
+}
+
+.cms-faq-id-icon-row .cms-home__field,
+.cms-faq-id-icon-row .cms-faq-icon-field {
+  margin: 0;
+  width: 100%;
+  max-width: none;
+}
+
+.cms-faq-id-icon-row .cms-job-logo-picker__field {
+  max-width: none;
+}
+
+/* Selected value in Icon input — not bold, smaller type */
+.cms-faq-icon-field .cms-home__select-trigger {
+  font-weight: 500;
+}
+
+.cms-faq-icon-field .cms-home__select-value {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* Soft pill behind the selected icon — sized to match small trigger text */
+.cms-faq-icon-field .cms-job-logo-picker__trigger-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(10, 138, 143, 0.1);
+  color: var(--color-accent-mid, #0a8a8f);
+}
+
+.cms-faq-icon-field .cms-job-logo-picker__trigger-main {
+  gap: 0.45rem;
+}
+
+/* Mega grid tiles — regular weight, not bold */
+.cms-faq-icon-field .cms-job-logo-picker__label {
+  font-weight: 500;
+}
+
+.cms-faq-icon-field .cms-job-logo-picker__item {
+  font-weight: 500;
+}
+
+/* Force light outline strokes (Iconify SVGs ignore host strokeWidth alone) */
+.cms-faq-light-icon,
+.cms-faq-icon-field .iconify,
+.cms-home__tab-icon .cms-faq-light-icon {
+  --icon-stroke: 1.25;
+}
+
+.cms-faq-light-icon svg,
+.cms-faq-icon-field svg,
+.cms-home__tab-icon .cms-faq-light-icon svg {
+  stroke-width: var(--icon-stroke, 1.25) !important;
+}
+
+.cms-faq-light-icon svg path,
+.cms-faq-light-icon svg line,
+.cms-faq-light-icon svg polyline,
+.cms-faq-light-icon svg circle,
+.cms-faq-light-icon svg rect,
+.cms-faq-light-icon svg ellipse,
+.cms-faq-icon-field svg path,
+.cms-faq-icon-field svg line,
+.cms-faq-icon-field svg polyline,
+.cms-faq-icon-field svg circle,
+.cms-faq-icon-field svg rect,
+.cms-faq-icon-field svg ellipse {
+  stroke-width: var(--icon-stroke, 1.25) !important;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (max-width: 720px) {
+  .cms-faq-id-icon-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Custom select — mirrors public Contact form dropdown */
 .cms-home__field--select {
   z-index: 2;
@@ -478,7 +691,7 @@
   text-align: left;
   cursor: pointer;
   font-family: inherit;
-  font-size: inherit;
+  font-size: 0.84rem;
   font-weight: 500;
   line-height: 1.3;
 }
@@ -519,12 +732,15 @@
 
 .cms-home__select-menu {
   position: absolute;
-  top: calc(100% + 0.4rem);
+  top: calc(100% + 0.45rem);
   left: 0;
   right: 0;
   z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
   margin: 0;
-  padding: 0.4rem;
+  padding: 0.5rem;
   list-style: none;
   border: 1.5px solid rgba(0, 58, 62, 0.14);
   border-radius: 0.75rem;
@@ -534,9 +750,15 @@
   overflow-y: auto;
 }
 
+.cms-home__select-menu > li {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .cms-home__select-menu.is-dropup {
   top: auto;
-  bottom: calc(100% + 0.4rem);
+  bottom: calc(100% + 0.45rem);
   box-shadow: 0 -12px 32px rgba(0, 58, 62, 0.12);
 }
 
@@ -548,13 +770,13 @@
   display: block;
   width: 100%;
   margin: 0;
-  padding: 0.7rem 0.8rem;
+  padding: 0.75rem 0.9rem;
   border: none;
-  border-radius: 0.5rem;
+  border-radius: 0.55rem;
   background: transparent;
   color: var(--color-ink, #0f1c1d);
   font-family: inherit;
-  font-size: var(--cms-font-body, 0.9rem);
+  font-size: 0.84rem;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -573,7 +795,7 @@
 .cms-home__select-option.is-selected {
   background: rgba(10, 138, 143, 0.14);
   color: var(--color-accent, #0a8a8f);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 /* Job icon picker — searchable mega dropdown for Open Roles */
@@ -744,7 +966,7 @@
 }
 
 .cms-job-logo-picker__group {
-  margin-bottom: 1rem;
+  margin-bottom: 1.15rem;
 }
 
 .cms-job-logo-picker__group-label {
@@ -759,7 +981,7 @@
 .cms-job-logo-picker__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
-  gap: 0.55rem;
+  gap: 0.65rem;
 }
 
 .cms-job-logo-picker__item {
