@@ -1,0 +1,49 @@
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Editor
+.idea/
+.vscode/
+*.sublime-*
+*.code-workspace
+
+# Env / secrets (never commit)
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Coverage / test
+coverage/
+.nyc_output/
+
+# Build / cache
+dist/
+build/
+out/
+.tmp/
+.cache/
+*.tsbuildinfo
+
+# Backend uploads (keep folder via .gitkeep)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Frontend Next.js
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
