@@ -9,6 +9,8 @@
  *   industries_meta, industries_hero, industries_serve
  * Work page sections:
  *   work_meta, work_hero, work_intro, work_engagements, work_testimonials, work_cta
+ * Contact page sections:
+ *   contact_meta, contact_hero, contact_offices, contact_details
  *
  * Usage: npm run import:content
  */
@@ -38,6 +40,11 @@ import {
   WorkMeta,
   WORK_SECTION_KEYS,
 } from '../models/work/index.js'
+import {
+  getSectionModel as getContactSectionModel,
+  ContactMeta,
+  CONTACT_SECTION_KEYS,
+} from '../models/contact/index.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dataDir = path.resolve(__dirname, '../../data')
@@ -247,6 +254,63 @@ async function importWorkPage(work) {
   }
 }
 
+async function importContactPage(contact) {
+  const order = Array.isArray(contact.order)
+    ? contact.order
+    : [...CONTACT_SECTION_KEYS]
+  const sections = contact.sections || {}
+
+  await ContactMeta.findOneAndUpdate(
+    { key: 'contact' },
+    {
+      key: 'contact',
+      title: 'Contact Page',
+      order,
+      status: 'published',
+    },
+    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+  )
+  console.log('✓ collection:contact_meta')
+
+  for (const sectionKey of CONTACT_SECTION_KEYS) {
+    const section = sections[sectionKey]
+    if (!section) continue
+
+    const Model = getContactSectionModel(sectionKey)
+    const { id, label, enabled, ...rest } = section
+    await Model.findOneAndUpdate(
+      { sectionKey },
+      {
+        sectionKey,
+        label: label || sectionKey,
+        enabled: enabled !== false,
+        status: 'published',
+        content: {
+          ...rest,
+          id: sectionKey,
+          label: label || sectionKey,
+          enabled: enabled !== false,
+        },
+      },
+      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+    )
+    console.log(`✓ contact section:${sectionKey}`)
+  }
+
+  const details = sections.details
+  if (details) {
+    await upsertContent('location', 'Location & Contact', {
+      address: details.address || '',
+      mapsUrl: details.mapsUrl || '',
+      email: details.email || '',
+      phone: details.phone || '',
+      phoneTel: details.phoneTel || '',
+      delivery: details.delivery || '',
+      meta: details.meta || '',
+    })
+  }
+}
+
 async function importServices(services) {
   for (let i = 0; i < services.length; i++) {
     const s = services[i]
@@ -286,6 +350,7 @@ async function main() {
   await importAboutPage(readJson('about.json'))
   await importIndustriesPage(readJson('industries.json'))
   await importWorkPage(readJson('work.json'))
+  await importContactPage(readJson('contact.json'))
   await upsertContent('careers', 'Careers / Open Roles', readJson('careers.json'))
   await upsertContent('legal-faq', 'FAQ', readJson('legal-faq.json'))
   await upsertContent('legal-privacy', 'Privacy Policy', readJson('legal-privacy.json'))
