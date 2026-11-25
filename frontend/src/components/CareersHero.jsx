@@ -4,47 +4,33 @@ import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import gsap from 'gsap'
 import ParticlesBackground from './ParticlesBackground'
+import { resolveMediaUrl } from '../lib/mediaUrl'
+import { useAppSelector } from '../store/hooks'
+import { selectCareersHeroSection } from '../store/slices/careers/careersHeroSlice'
 import '../styles/CareersHero.css'
 
-const careerShots = [
-  {
-    className: 'careers-hero__shot--one',
-    src: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80',
-    alt: 'Consultants collaborating around a shared project plan',
-  },
-  {
-    className: 'careers-hero__shot--two',
-    src: 'https://images.unsplash.com/photo-1600880292089-90a7e086ee0c?auto=format&fit=crop&w=900&q=80',
-    alt: 'Delivery leads reviewing platform work in a bright studio',
-  },
-  {
-    className: 'careers-hero__shot--three',
-    src: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=1000&q=80',
-    alt: 'Team mentoring session during an implementation sprint',
-  },
-]
-
-const signals = [
-  { label: 'Advisory', detail: 'Through delivery' },
-  { label: 'Platforms', detail: 'D365 & Salesforce' },
-  { label: 'Ownership', detail: 'End to end' },
-]
+const SHOT_CLASS = {
+  one: 'careers-hero__shot--one',
+  two: 'careers-hero__shot--two',
+  three: 'careers-hero__shot--three',
+}
 
 export default function CareersHero() {
+  const section = useAppSelector(selectCareersHeroSection)
   const sectionRef = useRef(null)
 
   useEffect(() => {
-    const section = sectionRef.current
-    if (!section) return
+    const root = sectionRef.current
+    if (!root || !section) return
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const copyBits = gsap.utils.toArray(
       '.careers-hero__eyebrow, .careers-hero__title, .careers-hero__text, .careers-hero__actions',
-      section,
+      root,
     )
     const mediaBits = gsap.utils.toArray(
       '.careers-hero__shot, .careers-hero__signals',
-      section,
+      root,
     )
 
     const ctx = gsap.context(() => {
@@ -70,10 +56,18 @@ export default function CareersHero() {
           },
           reduceMotion ? 0 : '-=0.28',
         )
-    }, section)
+    }, root)
 
     return () => ctx.revert()
-  }, [])
+  }, [section])
+
+  if (!section) return null
+
+  const shots = section.shots || []
+  const signals = section.signals || []
+  const cta = section.cta || {}
+  const href = cta.href || '#open-roles'
+  const isHash = href.startsWith('#')
 
   return (
     <section
@@ -88,27 +82,32 @@ export default function CareersHero() {
         <div className="careers-hero__copy">
           <p className="careers-hero__eyebrow">
             <span className="careers-hero__eyebrow-line" aria-hidden="true" />
-            Careers
+            {section.eyebrow}
           </p>
 
           <h1 id="careers-hero-heading" className="careers-hero__title">
-            <span className="careers-hero__title-ink">Careers at</span>
-            <span className="careers-hero__title-accent">Bladefin</span>
+            <span className="careers-hero__title-ink">{section.titleInk}</span>
+            <span className="careers-hero__title-accent">{section.titleAccent}</span>
           </h1>
 
-          <p className="careers-hero__text">
-            Join a consulting and implementation team building durable platforms on
-            Dynamics 365, Salesforce, cloud, and AI, with ownership that spans advisory
-            through delivery.
-          </p>
+          <p className="careers-hero__text">{section.text}</p>
 
           <div className="careers-hero__actions">
-            <Link className="careers-hero__btn" href="/contact">
-              <span>Explore Jobs</span>
-              <span className="careers-hero__btn-icon" aria-hidden="true">
-                <span className="careers-hero__btn-arrow">→</span>
-              </span>
-            </Link>
+            {isHash ? (
+              <a className="careers-hero__btn" href={href}>
+                <span>{cta.label || 'Explore Jobs'}</span>
+                <span className="careers-hero__btn-icon" aria-hidden="true">
+                  <span className="careers-hero__btn-arrow">→</span>
+                </span>
+              </a>
+            ) : (
+              <Link className="careers-hero__btn" href={href}>
+                <span>{cta.label || 'Explore Jobs'}</span>
+                <span className="careers-hero__btn-icon" aria-hidden="true">
+                  <span className="careers-hero__btn-arrow">→</span>
+                </span>
+              </Link>
+            )}
           </div>
         </div>
 
@@ -117,26 +116,30 @@ export default function CareersHero() {
             <span className="careers-hero__glow" aria-hidden="true" />
             <span className="careers-hero__rail" aria-hidden="true" />
 
-            {careerShots.map((shot) => (
-              <figure
-                key={shot.className}
-                className={`careers-hero__shot ${shot.className}`}
-              >
-                <span className="careers-hero__shot-border" aria-hidden="true" />
-                <div className="careers-hero__shot-frame">
-                  <img
-                    className="careers-hero__image"
-                    src={shot.src}
-                    alt={shot.alt}
-                  />
-                </div>
-              </figure>
-            ))}
+            {shots.map((shot, index) => {
+              const variant = shot.variant || ['one', 'two', 'three'][index]
+              const className = SHOT_CLASS[variant] || SHOT_CLASS.one
+              return (
+                <figure
+                  key={shot.id || index}
+                  className={`careers-hero__shot ${className}`}
+                >
+                  <span className="careers-hero__shot-border" aria-hidden="true" />
+                  <div className="careers-hero__shot-frame">
+                    <img
+                      className="careers-hero__image"
+                      src={resolveMediaUrl(shot.src)}
+                      alt={shot.alt || ''}
+                    />
+                  </div>
+                </figure>
+              )
+            })}
           </div>
 
           <ul className="careers-hero__signals" aria-label="Career focus areas">
             {signals.map((signal) => (
-              <li key={signal.label} className="careers-hero__signal">
+              <li key={signal.id || signal.label} className="careers-hero__signal">
                 <span className="careers-hero__signal-label">{signal.label}</span>
                 <span className="careers-hero__signal-detail">{signal.detail}</span>
               </li>

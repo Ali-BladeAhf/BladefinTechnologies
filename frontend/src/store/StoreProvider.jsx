@@ -10,6 +10,8 @@ import { fetchAboutPage } from './slices/about/fetchAboutPage'
 import { fetchIndustriesPage } from './slices/industries/fetchIndustriesPage'
 import { fetchWorkPage } from './slices/work/fetchWorkPage'
 import { fetchContactPage } from './slices/contact/fetchContactPage'
+import { fetchCareersPage } from './slices/careers/fetchCareersPage'
+import { fetchOpenJobs } from './slices/jobsSlice'
 
 export default function StoreProvider({ children }) {
   const storeRef = useRef(null)
@@ -24,6 +26,8 @@ export default function StoreProvider({ children }) {
     storeRef.current.dispatch(fetchIndustriesPage())
     storeRef.current.dispatch(fetchWorkPage())
     storeRef.current.dispatch(fetchContactPage())
+    storeRef.current.dispatch(fetchCareersPage())
+    storeRef.current.dispatch(fetchOpenJobs())
   }
 
   return <Provider store={storeRef.current}>{children}</Provider>

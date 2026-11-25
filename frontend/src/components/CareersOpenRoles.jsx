@@ -5,8 +5,10 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { CLIP_PATHS, CLIP_PATHS_ALT } from '../content/clipPaths'
 import CareersApplyModal from './CareersApplyModal'
+import { resolveMediaUrl } from '../lib/mediaUrl'
 import { useAppSelector } from '../store/hooks'
-import { selectContentData } from '../store/slices/contentSlice'
+import { selectCareersOpenRolesSection } from '../store/slices/careers/careersOpenRolesSlice'
+import { selectOpenJobs, selectJobsStatus } from '../store/slices/jobsSlice'
 import '../styles/CareersOpenRoles.css'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -17,17 +19,23 @@ const OVERLAY_CLASS = [
   'careers-roles__card-overlay--low',
 ]
 
+function clipPathForIndex(index) {
+  const styleIndex = index % 3
+  return index < 3 ? CLIP_PATHS[styleIndex] : CLIP_PATHS_ALT[styleIndex]
+}
+
 export default function CareersOpenRoles() {
   const sectionRef = useRef(null)
   const [applyOpen, setApplyOpen] = useState(false)
   const [activeRole, setActiveRole] = useState({ title: '', location: '' })
-  const careers = useAppSelector(selectContentData('careers')) || {}
-  const careerTracks = careers.tracks || []
+  const section = useAppSelector(selectCareersOpenRolesSection)
+  const jobs = useAppSelector(selectOpenJobs)
+  const jobsStatus = useAppSelector(selectJobsStatus)
 
-  const openApply = (track) => {
+  const openApply = (job) => {
     setActiveRole({
-      title: track.title,
-      location: track.location,
+      title: job.title,
+      location: job.location,
     })
     setApplyOpen(true)
   }
@@ -37,21 +45,20 @@ export default function CareersOpenRoles() {
   }
 
   useEffect(() => {
-    const section = sectionRef.current
-    if (!section) return
+    const root = sectionRef.current
+    if (!root || !section) return
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const introBits = gsap.utils.toArray(
       '.careers-roles__intro, .careers-roles__panel',
-      section,
+      root,
     )
-    const cards = gsap.utils.toArray('.careers-roles__card', section)
+    const cards = gsap.utils.toArray('.careers-roles__card', root)
 
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia()
 
       mm.add('(max-width: 980px)', () => {
-        // Keep cards always visible on small screens — avoids stuck autoAlpha: 0
         gsap.set(cards, { autoAlpha: 1, y: 0, clearProps: 'transform' })
         gsap.set(introBits, { autoAlpha: 0, y: reduceMotion ? 0 : 20 })
 
@@ -62,7 +69,7 @@ export default function CareersOpenRoles() {
           stagger: reduceMotion ? 0 : 0.08,
           ease: 'power3.out',
           scrollTrigger: {
-            trigger: section,
+            trigger: root,
             start: 'top 90%',
             once: true,
             invalidateOnRefresh: true,
@@ -77,7 +84,7 @@ export default function CareersOpenRoles() {
         gsap
           .timeline({
             scrollTrigger: {
-              trigger: section,
+              trigger: root,
               start: 'top 78%',
               once: true,
               invalidateOnRefresh: true,
@@ -105,10 +112,14 @@ export default function CareersOpenRoles() {
       })
 
       return () => mm.revert()
-    }, section)
+    }, root)
 
     return () => ctx.revert()
-  }, [])
+  }, [section, jobs])
+
+  if (!section) return null
+
+  const careerTracks = jobs || []
 
   return (
     <section
@@ -123,22 +134,22 @@ export default function CareersOpenRoles() {
         <div className="careers-roles__intro">
           <div className="careers-roles__eyebrow">
             <span className="careers-roles__eyebrow-text">
-              {careers.eyebrow || 'Open Roles'}
+              {section.eyebrow || 'Open Roles'}
             </span>
             <span className="careers-roles__eyebrow-line" aria-hidden="true" />
           </div>
 
           <h2 id="careers-roles-heading" className="careers-roles__title">
-            {careers.title || 'Where specialists grow with the work'}
+            {section.title || 'Take your career to the next level'}
           </h2>
         </div>
 
         <aside className="careers-roles__panel">
           <p className="careers-roles__track-label">
-            {careers.panelLabel || 'Career Tracks'}
+            {section.panelLabel || 'Career Tracks'}
           </p>
           <p className="careers-roles__text">
-            {careers.panelText ||
+            {section.panelText ||
               'Six practice tracks spanning Dynamics 365, Salesforce, Power Platform, Azure, CRM, and architecture.'}
           </p>
         </aside>
@@ -146,23 +157,30 @@ export default function CareersOpenRoles() {
         <ul className="careers-roles__grid" aria-label="Career tracks">
           {careerTracks.map((track, index) => {
             const styleIndex = index % 3
-            const clipPath =
-              index < 3 ? CLIP_PATHS[styleIndex] : CLIP_PATHS_ALT[styleIndex]
+            const clipPath = clipPathForIndex(index)
+            const useOffset =
+              typeof track.offset === 'boolean'
+                ? track.offset
+                : index % 3 === 1
 
             return (
               <li
-                key={track.id}
-                className={`careers-roles__card${track.offset ? ' careers-roles__card--offset' : ''}`}
+                key={track._id || track.slug || track.id || index}
+                className={`careers-roles__card${
+                  useOffset ? ' careers-roles__card--offset' : ''
+                }`}
                 style={{ clipPath }}
               >
                 <div className="careers-roles__card-shell" style={{ clipPath }}>
                   <div className="careers-roles__card-logo-wrap" aria-hidden="true">
-                    <img
-                      className="careers-roles__card-logo"
-                      src={track.logo}
-                      alt=""
-                      loading="lazy"
-                    />
+                    {track.logo ? (
+                      <img
+                        className="careers-roles__card-logo"
+                        src={resolveMediaUrl(track.logo)}
+                        alt=""
+                        loading="lazy"
+                      />
+                    ) : null}
                   </div>
 
                   <dl className="careers-roles__meta">
@@ -198,7 +216,9 @@ export default function CareersOpenRoles() {
                         {track.title}
                       </span>
                     </p>
-                    <p className="careers-roles__card-text">{track.text}</p>
+                    <p className="careers-roles__card-text">
+                      {track.text || track.description}
+                    </p>
 
                     <button
                       type="button"
@@ -216,6 +236,12 @@ export default function CareersOpenRoles() {
             )
           })}
         </ul>
+
+        {jobsStatus === 'succeeded' && !careerTracks.length ? (
+          <p className="careers-roles__text" style={{ marginTop: '1.5rem' }}>
+            No open roles right now. Check back soon.
+          </p>
+        ) : null}
       </div>
 
       <CareersApplyModal

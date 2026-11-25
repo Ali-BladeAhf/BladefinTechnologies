@@ -21,7 +21,6 @@ export const fetchSiteContent = createAsyncThunk(
     try {
       const keys = [
         'location',
-        'careers',
         'legal-faq',
         'legal-privacy',
         'legal-terms',
