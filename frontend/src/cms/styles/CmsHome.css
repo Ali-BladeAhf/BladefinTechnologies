@@ -1006,6 +1006,154 @@
   background: rgba(10, 138, 143, 0.08);
 }
 
+/* Open Roles page — same section bg as public Careers open roles */
+.cms-roles-page {
+  position: relative;
+  /* Bleed into cms-shell__content padding so the wash fills this page only */
+  margin: -1.25rem calc(-1 * clamp(1rem, 2.5vw, 1.75rem)) -2rem;
+  padding: 1.25rem clamp(1rem, 2.5vw, 1.75rem) 2.5rem;
+  min-height: calc(100vh - var(--cms-header-h, 4rem));
+  background: #f7fafa;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.cms-roles-page__atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 48% 55% at 4% 18%, rgba(10, 138, 143, 0.08), transparent 68%),
+    radial-gradient(ellipse 42% 48% at 96% 86%, rgba(0, 58, 62, 0.05), transparent 70%);
+}
+
+.cms-roles-page__inner {
+  position: relative;
+  z-index: 1;
+}
+
+/* Open Roles — white filter panel + small (not xs) fields */
+.cms-roles-filters-panel {
+  margin: 0.15rem 0 1rem;
+  padding: 0.95rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(0, 58, 62, 0.08);
+  background: #ffffff;
+  box-shadow: 0 8px 22px rgba(0, 40, 43, 0.04);
+}
+
+.cms-roles-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(11rem, 1.35fr)
+    repeat(2, minmax(9.5rem, 1fr))
+    auto;
+  gap: 0.7rem 0.75rem;
+  align-items: end;
+  justify-content: start;
+}
+
+.cms-roles-filters .cms-home__field {
+  --field-h: 2.35rem;
+  --field-pad-x: 0.8rem;
+  margin: 0;
+}
+
+.cms-roles-filters__search-field {
+  position: relative;
+  min-width: 0;
+}
+
+.cms-roles-filters__search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  color: var(--color-muted, #6b7c7e);
+  pointer-events: none;
+}
+
+.cms-roles-filters__search-field .cms-home__field {
+  --field-pad-x: 2.15rem;
+}
+
+.cms-roles-filters__search-field .cms-home__label {
+  left: calc(var(--field-pad-x) - 0.15rem);
+}
+
+.cms-roles-filters__search-field .cms-home__field.is-filled .cms-home__label,
+.cms-roles-filters__search-field
+  .cms-home__input:focus
+  + .cms-home__label,
+.cms-roles-filters__search-field
+  .cms-home__input:not(:placeholder-shown)
+  + .cms-home__label {
+  left: 0.65rem;
+}
+
+.cms-roles-filters .cms-home__label {
+  font-size: 0.8rem;
+}
+
+.cms-roles-filters .cms-home__input:focus + .cms-home__label,
+.cms-roles-filters .cms-home__field.is-filled .cms-home__label,
+.cms-roles-filters .cms-home__field--select.is-open .cms-home__label,
+.cms-roles-filters
+  .cms-home__input:not(.cms-home__select-trigger):not(:placeholder-shown)
+  + .cms-home__label {
+  font-size: 0.64rem;
+}
+
+.cms-roles-filters .cms-home__input:not(.cms-home__textarea),
+.cms-roles-filters .cms-home__select-trigger {
+  font-size: 0.84rem;
+}
+
+.cms-roles-filters__select-field {
+  width: 100%;
+}
+
+.cms-roles-filters__clear {
+  height: 2.35rem;
+  min-height: 2.35rem;
+  padding-inline: 0.95rem;
+  align-self: end;
+  white-space: nowrap;
+}
+
+.cms-roles-filters__clear:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .cms-roles-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cms-roles-filters__search-field {
+    grid-column: 1 / -1;
+  }
+
+  .cms-roles-filters__clear {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 560px) {
+  .cms-roles-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cms-roles-filters__clear {
+    width: 100%;
+  }
+}
+
 /* Open Roles — public Careers card preview grid */
 .cms-roles-preview {
   margin-top: 0.35rem;
@@ -1021,22 +1169,24 @@
 
 .cms-roles-preview__item {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
 }
 
 .cms-roles-preview__toolbar {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.55rem;
-  padding: 0.15rem 0.1rem 0;
+  width: 100%;
+  text-align: left;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(0, 58, 62, 0.12);
 }
 
 .cms-roles-preview__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-start;
   gap: 0.35rem 0.45rem;
   margin: 0;
 }
@@ -1066,6 +1216,7 @@
 .cms-roles-preview__actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-start;
   gap: 0.45rem;
 }
 
@@ -1077,6 +1228,21 @@
 
 .cms-roles-preview__card-list .careers-roles__card {
   width: 100%;
+}
+
+/* Left-align CMS controls in the card footer (replaces Apply CTA slot) */
+.cms-roles-preview__card-list .careers-roles__card-footer {
+  margin-left: 1.25rem;
+  margin-right: 1.25rem;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.cms-roles-preview__card-list
+  .careers-roles__card-footer.careers-roles__card-overlay--high {
+  margin-left: 2.85rem;
+  margin-right: 1.25rem;
+  margin-bottom: 1.5rem;
 }
 
 @media (max-width: 1100px) {
@@ -1093,6 +1259,24 @@
   .cms-roles-preview__grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.cms-job-modal__card-text {
+  grid-column: 1 / -1;
+  position: relative;
+}
+
+.cms-job-modal__char-count {
+  margin: 0.35rem 0 0;
+  text-align: right;
+  font-size: var(--cms-font-cta, 0.72rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-muted, #6b7c7e);
+}
+
+.cms-job-modal__char-count.is-max {
+  color: var(--color-accent, #0a8a8f);
 }
 
 .cms-job-modal__visual-row {
