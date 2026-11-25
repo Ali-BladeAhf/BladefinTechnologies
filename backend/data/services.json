@@ -1,0 +1,708 @@
+[
+  {
+    "id": "service-dynamics-365-erp",
+    "slug": "dynamics-365-erp",
+    "path": "/services/dynamics-365-erp",
+    "title": "Dynamics 365 ERP",
+    "eyebrow": "Services",
+    "titleInk": "Dynamics 365",
+    "titleAccent": "ERP",
+    "summary": "Finance & Operations, Business Central, and GP, advisory through implementation, migration, and support.",
+    "text": "Finance & Operations, Business Central, and GP \u2014 advisory through implementation, migration, and support built for lasting operations.",
+    "ctaLabel": "Get in touch",
+    "signals": [
+      {
+        "label": "Finance & Ops",
+        "detail": "Core ERP"
+      },
+      {
+        "label": "Business Central",
+        "detail": "Mid-market"
+      },
+      {
+        "label": "Migration",
+        "detail": "GP & upgrades"
+      }
+    ],
+    "logo": {
+      "src": "https://api.iconify.design/simple-icons/dynamics365.svg?height=256&color=%23002050",
+      "alt": "Microsoft Dynamics 365 logo"
+    },
+    "overview": {
+      "eyebrow": "Practice focus",
+      "title": "Operations built to close clean and scale",
+      "paragraphs": [
+        "We shape Finance & Operations, Business Central, and GP programs around how your finance and supply chain teams actually work.",
+        "From advisory and design through cutover, data migration, and hypercare, every phase stays tied to measurable operational outcomes.",
+        "The result is an ERP estate that supports faster close, clearer inventory, and durable support long after go-live."
+      ],
+      "gallery": "d365"
+    },
+    "delivery": {
+      "eyebrow": "How we deliver",
+      "title": "From blueprint to steady-state support",
+      "paragraphs": [
+        "Discovery and solution design set the operating model, chart of accounts, and process scope before configuration begins.",
+        "Build, testing, and cutover are sequenced with finance and supply chain owners so go-live risk stays visible and controlled.",
+        "Post-go-live support and optimization keep the platform stable while your teams deepen adoption quarter by quarter."
+      ],
+      "gallery": "power"
+    },
+    "approach": {
+      "eyebrow": "Our approach",
+      "title": "ERP programs shaped around how work actually happens",
+      "text": "We connect finance, supply chain, and operations leaders so Dynamics 365 delivers cleaner closes, clearer inventory, and durable day-to-day use.",
+      "ctaLabel": "Get in touch",
+      "closing": [
+        "Making ERP easier for your operations",
+        "through advancement"
+      ],
+      "deliveryLabel": "ERP Delivery",
+      "items": [
+        {
+          "title": "Process-first design",
+          "text": "Map close, procure-to-pay, and inventory flows before configuration so the system mirrors how your teams already operate."
+        },
+        {
+          "title": "Fit-to-standard with intent",
+          "text": "Prefer standard Dynamics 365 patterns, then extend only where the business case and ownership are clear."
+        },
+        {
+          "title": "Data you can close on",
+          "text": "Migration, chart of accounts, and master data are treated as program workstreams, not late-stage cleanup."
+        },
+        {
+          "title": "Cutover with control",
+          "text": "Rehearse go-live with finance and operations owners so risk stays visible and decisions stay fast."
+        },
+        {
+          "title": "Adoption after launch",
+          "text": "Hypercare, training, and optimization keep the platform stable while teams deepen use quarter by quarter."
+        },
+        {
+          "title": "Support that lasts",
+          "text": "Hand off with clear runbooks, backlog ownership, and a support model built for production\u2014not a one-time project exit."
+        }
+      ],
+      "next": {
+        "eyebrow": "What comes next",
+        "title": "Partnership that moves from strategy to production",
+        "paragraphs": [
+          "Bladefin Technologies works alongside your IT, operations, and transformation leaders to design, implement, and support Dynamics 365 ERP with the same seriousness we bring to every enterprise engagement \u2014 clear ownership, measurable outcomes, and platforms built to last.",
+          "Whether you are modernizing a live estate, migrating from legacy systems, or standing up a new practice area, we keep advisory, delivery, and support aligned so the work ships and stays useful."
+        ]
+      }
+    },
+    "panelImage": "https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1200&q=80"
+  },
+  {
+    "id": "service-dynamics-365-crm",
+    "slug": "dynamics-365-crm",
+    "path": "/services/dynamics-365-crm",
+    "title": "Dynamics 365 CRM",
+    "eyebrow": "Services",
+    "titleInk": "Dynamics 365",
+    "titleAccent": "CRM",
+    "summary": "Sales, Customer Service, Field Service, and Contact Center, designed, built, and integrated end to end.",
+    "text": "Sales, Customer Service, Field Service, and Contact Center \u2014 designed, built, and integrated end to end for measurable adoption.",
+    "ctaLabel": "Get in touch",
+    "signals": [
+      {
+        "label": "Sales",
+        "detail": "Pipeline clarity"
+      },
+      {
+        "label": "Service",
+        "detail": "Customer care"
+      },
+      {
+        "label": "Field",
+        "detail": "On-site delivery"
+      }
+    ],
+    "logo": {
+      "src": "https://api.iconify.design/thesvg-color/microsoft-dynamics-365.svg?height=256",
+      "alt": "Microsoft Dynamics 365 logo"
+    },
+    "overview": {
+      "eyebrow": "Practice focus",
+      "title": "Customer journeys that teams actually adopt",
+      "paragraphs": [
+        "Sales, Customer Service, Field Service, and Contact Center are designed as one connected CRM practice, not disconnected modules.",
+        "We align process design, configuration, and integrations so pipeline, cases, and field work share clean data and clear ownership.",
+        "Delivery stays focused on adoption, response quality, and revenue visibility your leaders can trust."
+      ],
+      "gallery": "d365"
+    },
+    "delivery": {
+      "eyebrow": "How we deliver",
+      "title": "CRM programs built for day-one adoption",
+      "paragraphs": [
+        "We map selling and service journeys first, then configure Dynamics 365 so roles, stages, and SLAs match real work.",
+        "Integrations with ERP, telephony, and marketing stay governed so customer data stays consistent across channels.",
+        "Enablement, dashboards, and hypercare make sure managers and frontline teams use the system from day one."
+      ],
+      "gallery": "power"
+    },
+    "approach": {
+      "eyebrow": "Our approach",
+      "title": "CRM that sales and service teams actually use",
+      "text": "We design Dynamics 365 around pipeline, cases, and field work so customer data stays clean and adoption sticks after go-live.",
+      "ctaLabel": "Get in touch",
+      "closing": [
+        "Making CRM easier for sales and service",
+        "through advancement"
+      ],
+      "deliveryLabel": "CRM Delivery",
+      "items": [
+        {
+          "title": "Journey mapping",
+          "text": "Define selling and service journeys first so stages, SLAs, and ownership match how teams work today."
+        },
+        {
+          "title": "One customer record",
+          "text": "Align Sales, Customer Service, and Field Service so pipeline and cases share consistent data."
+        },
+        {
+          "title": "Governed integrations",
+          "text": "Connect ERP, telephony, and marketing with clear contracts so customer history stays trustworthy."
+        },
+        {
+          "title": "Role-based enablement",
+          "text": "Train managers and frontline users on the screens and workflows they will live in day one."
+        },
+        {
+          "title": "Visible outcomes",
+          "text": "Dashboards and coaching views make pipeline quality and response times measurable for leadership."
+        },
+        {
+          "title": "Steady-state support",
+          "text": "Hypercare and backlog triage keep the CRM useful after launch instead of drifting into unused fields."
+        }
+      ],
+      "cycle": [
+        {
+          "title": "Journey mapping",
+          "text": "Define selling and service journeys first so stages, SLAs, and ownership match how teams work today.",
+          "slist": [
+            "#14b8be",
+            "#0a8a8f"
+          ]
+        },
+        {
+          "title": "One customer record",
+          "text": "Align Sales, Customer Service, and Field Service so pipeline and cases share consistent data.",
+          "slist": [
+            "#A1CE53",
+            "#43B992"
+          ]
+        },
+        {
+          "title": "Governed integrations",
+          "text": "Connect ERP, telephony, and marketing with clear contracts so customer history stays trustworthy.",
+          "slist": [
+            "#0a8a8f",
+            "#003a3e"
+          ]
+        },
+        {
+          "title": "Role-based enablement",
+          "text": "Train managers and frontline users on the screens and workflows they will live in day one.",
+          "slist": [
+            "#72C372",
+            "#0a8a8f"
+          ]
+        },
+        {
+          "title": "Visible outcomes",
+          "text": "Dashboards and coaching views make pipeline quality and response times measurable for leadership.",
+          "slist": [
+            "#12b5bb",
+            "#0a5a5f"
+          ]
+        }
+      ],
+      "next": {
+        "eyebrow": "What comes next",
+        "title": "CRM programs that stick after go-live",
+        "paragraphs": [
+          "Bladefin Technologies partners with your sales, service, and digital leaders to design, implement, and support Dynamics 365 CRM \u2014 connecting pipeline, cases, and field work under one customer record with clear ownership and measurable adoption.",
+          "Whether you are unifying Sales and Customer Service, rolling out Field Service, or modernizing Contact Center, we keep journey design, integration, and enablement aligned so the CRM ships and stays useful."
+        ]
+      }
+    },
+    "panelImage": "https://images.pexels.com/photos/7688336/pexels-photo-7688336.jpeg?auto=compress&cs=tinysrgb&w=1200"
+  },
+  {
+    "id": "service-power-platform",
+    "slug": "microsoft-power-platform",
+    "path": "/services/microsoft-power-platform",
+    "title": "Microsoft Power Platform",
+    "eyebrow": "Services",
+    "titleInk": "Microsoft",
+    "titleAccent": "Power Platform",
+    "summary": "Power Apps, Power Automate, Power BI, and Copilot Studio for apps, automation, analytics, and agents.",
+    "text": "Power Apps, Power Automate, Power BI, and Copilot Studio for governed apps, automation, analytics, and agents that land in production.",
+    "ctaLabel": "Get in touch",
+    "signals": [
+      {
+        "label": "Power Apps",
+        "detail": "Business apps"
+      },
+      {
+        "label": "Automate",
+        "detail": "Workflows"
+      },
+      {
+        "label": "Power BI",
+        "detail": "Analytics"
+      }
+    ],
+    "logo": {
+      "src": "https://api.iconify.design/simple-icons/powerapps.svg?color=%23744800",
+      "alt": "Microsoft Power Platform logo"
+    },
+    "overview": {
+      "eyebrow": "Practice focus",
+      "title": "Apps, automation, and insight under governance",
+      "paragraphs": [
+        "Power Apps, Power Automate, Power BI, and Copilot Studio are delivered as a governed platform, not one-off citizen builds.",
+        "We help you prioritize use cases, establish ALM and security patterns, and ship solutions that survive audit and scale.",
+        "Every build is aimed at production adoption \u2014 clearer workflows, trusted analytics, and agents that stay maintainable."
+      ],
+      "gallery": "power"
+    },
+    "delivery": {
+      "eyebrow": "How we deliver",
+      "title": "Governed builds that land in production",
+      "paragraphs": [
+        "Use-case intake and architecture reviews decide what belongs in Power Platform versus core ERP or CRM.",
+        "Environments, ALM, and security roles are set early so apps and flows can move cleanly from sandbox to production.",
+        "We leave your team with documentation, monitoring, and a backlog model that keeps the platform healthy after launch."
+      ],
+      "gallery": "cloud"
+    },
+    "approach": {
+      "eyebrow": "Our approach",
+      "title": "Power Platform with governance that scales",
+      "text": "We help you prioritize use cases, set ALM and security patterns, and ship apps, automation, and insight that survive audit.",
+      "ctaLabel": "Get in touch",
+      "closing": [
+        "Making Power Platform easier to ship",
+        "through advancement"
+      ],
+      "deliveryLabel": "Platform Delivery",
+      "items": [
+        {
+          "title": "Use-case intake",
+          "text": "Decide what belongs in Power Platform versus core ERP or CRM before teams invent one-off apps."
+        },
+        {
+          "title": "Environment strategy",
+          "text": "Establish sandboxes, ALM, and security roles so solutions move cleanly into production."
+        },
+        {
+          "title": "Reusable components",
+          "text": "Build apps and flows on shared patterns so the platform stays maintainable as demand grows."
+        },
+        {
+          "title": "Trusted analytics",
+          "text": "Ground Power BI in governed data so leaders make decisions on numbers they can defend."
+        },
+        {
+          "title": "Agents with boundaries",
+          "text": "Scope Copilot Studio assistants to real workflows and permissions\u2014not open-ended demos."
+        },
+        {
+          "title": "Operating model",
+          "text": "Leave documentation, monitoring, and backlog ownership so the platform stays healthy after launch."
+        }
+      ],
+      "steps": [
+        {
+          "title": "Develop",
+          "text": "Build apps, flows, and analytics on shared patterns so the platform stays maintainable as demand grows."
+        },
+        {
+          "title": "Engage",
+          "text": "Enable citizen developers and IT together with clear ownership, security roles, and shared standards."
+        },
+        {
+          "title": "Deliver",
+          "text": "Move solutions from sandbox to production with ALM, environments, and release discipline that survive audit."
+        },
+        {
+          "title": "Plan",
+          "text": "Decide what belongs in Power Platform versus core ERP or CRM before teams invent one-off apps."
+        },
+        {
+          "title": "Educate",
+          "text": "Leave documentation, monitoring, and backlog ownership so the platform stays healthy after launch."
+        }
+      ],
+      "next": {
+        "eyebrow": "What comes next",
+        "title": "Governed builds that land in production",
+        "paragraphs": [
+          "Bladefin Technologies works with your IT, citizen-developer, and transformation leaders to design, implement, and support Microsoft Power Platform \u2014 apps, automation, analytics, and agents with ALM, security, and ownership that survive audit.",
+          "Whether you are standing up a center of excellence, cleaning up sprawl, or shipping your first production apps, we keep intake, architecture, and support aligned so solutions ship and stay maintainable."
+        ]
+      }
+    },
+    "panelImage": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80"
+  },
+  {
+    "id": "service-salesforce",
+    "slug": "salesforce",
+    "path": "/services/salesforce",
+    "title": "Salesforce",
+    "eyebrow": "Services",
+    "titleInk": "Salesforce",
+    "titleAccent": "CRM & CX",
+    "summary": "Sales Cloud, Service Cloud, and Experience Cloud, implementation, customization, and system integration.",
+    "text": "Sales Cloud, Service Cloud, and Experience Cloud \u2014 implementation, customization, and system integration with a focus on adoption.",
+    "ctaLabel": "Get in touch",
+    "signals": [
+      {
+        "label": "Sales Cloud",
+        "detail": "Revenue"
+      },
+      {
+        "label": "Service Cloud",
+        "detail": "Support"
+      },
+      {
+        "label": "Experience",
+        "detail": "Portals"
+      }
+    ],
+    "logo": {
+      "src": "https://api.iconify.design/logos/salesforce.svg?height=256",
+      "alt": "Salesforce logo"
+    },
+    "overview": {
+      "eyebrow": "Practice focus",
+      "title": "Salesforce that supports revenue and service",
+      "paragraphs": [
+        "Sales Cloud, Service Cloud, and Experience Cloud programs are shaped around your go-to-market and support model.",
+        "Implementation, customization, and system integration stay aligned so reps, agents, and partners work from one customer record.",
+        "We emphasize adoption, clean reporting, and a CRM foundation that leadership can run the business on."
+      ],
+      "gallery": "power"
+    },
+    "delivery": {
+      "eyebrow": "How we deliver",
+      "title": "Implementation with adoption built in",
+      "paragraphs": [
+        "Discovery covers pipeline stages, case handling, and partner portals before configuration and customization begin.",
+        "Integrations and data migration are planned against a single customer record so reporting stays trustworthy.",
+        "Training, change management, and post-go-live tuning keep revenue and service teams productive on Salesforce."
+      ],
+      "gallery": "d365"
+    },
+    "approach": {
+      "eyebrow": "Our approach",
+      "title": "Salesforce built for revenue and service outcomes",
+      "text": "We implement Sales, Service, and Experience Cloud with adoption in mind so reps, agents, and partners work from one customer story.",
+      "ctaLabel": "Get in touch",
+      "closing": [
+        "Making Salesforce easier for revenue teams",
+        "through advancement"
+      ],
+      "deliveryLabel": "Salesforce Delivery",
+      "items": [
+        {
+          "title": "Go-to-market alignment",
+          "text": "Shape pipeline stages and service models around how your revenue and support teams already sell and serve."
+        },
+        {
+          "title": "Clean customization",
+          "text": "Configure and extend Salesforce with clear ownership so complexity does not outrun adoption."
+        },
+        {
+          "title": "Integrated customer data",
+          "text": "Plan integrations and migration against a single customer record leadership can trust."
+        },
+        {
+          "title": "Experience for partners",
+          "text": "Design Experience Cloud portals that keep partners and customers connected without shadow systems."
+        },
+        {
+          "title": "Enablement that sticks",
+          "text": "Train the people who live in Salesforce daily, then reinforce with coaching views and playbooks."
+        },
+        {
+          "title": "Post-go-live tuning",
+          "text": "Refine reports, automation, and backlog items so the CRM stays useful after the project ends."
+        }
+      ],
+      "path": [
+        {
+          "title": "Discover",
+          "text": "Map pipeline stages, case handling, and partner journeys before configuration begins."
+        },
+        {
+          "title": "Design",
+          "text": "Shape Sales, Service, and Experience Cloud around how revenue and support teams already work."
+        },
+        {
+          "title": "Connect",
+          "text": "Integrate and migrate against one customer record so reporting stays trustworthy."
+        },
+        {
+          "title": "Enable",
+          "text": "Train reps and agents on the screens they live in, with coaching views and playbooks that stick."
+        },
+        {
+          "title": "Adopt",
+          "text": "Tune reports, automation, and backlog after go-live so Salesforce stays useful in production."
+        }
+      ],
+      "next": {
+        "eyebrow": "What comes next",
+        "title": "Salesforce that revenue and service can run on",
+        "paragraphs": [
+          "Bladefin Technologies works with your sales, service, and IT leaders to implement, customize, and integrate Salesforce \u2014 Sales Cloud, Service Cloud, and Experience Cloud with adoption, clean reporting, and a customer record leadership can trust.",
+          "Whether you are consolidating CRM estates, launching partner portals, or deepening Service Cloud, we keep discovery, build, and enablement aligned so Salesforce ships and stays useful."
+        ]
+      }
+    },
+    "panelImage": "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=1200&q=80"
+  },
+  {
+    "id": "service-cloud-copilot",
+    "slug": "cloud-microsoft-copilot",
+    "path": "/services/cloud-microsoft-copilot",
+    "title": "Cloud & Microsoft Copilot",
+    "eyebrow": "Services",
+    "titleInk": "Cloud &",
+    "titleAccent": "Microsoft Copilot",
+    "summary": "Azure migration and modernization, system integration, and Copilot assistants across the Microsoft stack.",
+    "text": "Azure migration and modernization, system integration, and Copilot assistants across the Microsoft stack \u2014 ready for production.",
+    "ctaLabel": "Get in touch",
+    "signals": [
+      {
+        "label": "Azure",
+        "detail": "Modernization"
+      },
+      {
+        "label": "Copilot",
+        "detail": "Assistants"
+      },
+      {
+        "label": "Integration",
+        "detail": "Connected systems"
+      }
+    ],
+    "logo": {
+      "src": "https://api.iconify.design/thesvg-color/microsoft-copilot.svg?height=256",
+      "alt": "Microsoft Copilot logo"
+    },
+    "overview": {
+      "eyebrow": "Practice focus",
+      "title": "Cloud and Copilot ready for production",
+      "paragraphs": [
+        "Azure migration and modernization programs are planned with security, identity, and integration as first-class requirements.",
+        "Copilot assistants are designed against real workflows across Dynamics, Power Platform, and Microsoft 365 \u2014 not demos.",
+        "We connect systems carefully so cloud and AI investments show up as reliable day-to-day capability."
+      ],
+      "gallery": "cloud"
+    },
+    "delivery": {
+      "eyebrow": "How we deliver",
+      "title": "Modernization with secure, useful assistants",
+      "paragraphs": [
+        "Landing zones, identity, and networking are established before workloads move so Azure stays operable and secure.",
+        "Copilot use cases are scoped to the systems and permissions your people already trust in production.",
+        "Integration and monitoring keep cloud services and assistants observable after cutover."
+      ],
+      "gallery": "power"
+    },
+    "approach": {
+      "eyebrow": "Our approach",
+      "title": "Cloud and Copilot that hold up in production",
+      "text": "We modernize on Azure with security and identity first, then design Copilot assistants against workflows your teams already trust.",
+      "ctaLabel": "Get in touch",
+      "closing": [
+        "Making cloud and Copilot easier to run",
+        "through advancement"
+      ],
+      "deliveryLabel": "Cloud Delivery",
+      "items": [
+        {
+          "title": "Landing zone first",
+          "text": "Establish identity, networking, and security baselines before workloads move to Azure."
+        },
+        {
+          "title": "Workload modernization",
+          "text": "Migrate and refactor systems with operability, cost, and integration as first-class requirements."
+        },
+        {
+          "title": "Connected platforms",
+          "text": "Integrate Dynamics, Power Platform, and Microsoft 365 so cloud services share clean data paths."
+        },
+        {
+          "title": "Useful Copilot scopes",
+          "text": "Ground assistants in real permissions and processes\u2014not open demos that never reach production."
+        },
+        {
+          "title": "Observable operations",
+          "text": "Add monitoring and runbooks so cloud and Copilot stay visible after cutover."
+        },
+        {
+          "title": "Secure by default",
+          "text": "Keep identity, access, and data boundaries explicit as assistants and services expand."
+        }
+      ],
+      "panels": [
+        {
+          "title": "Secure",
+          "text": "Establish landing zones, identity, and networking before workloads move to Azure."
+        },
+        {
+          "title": "Modernize",
+          "text": "Migrate and refactor systems with operability, cost, and integration as first-class requirements."
+        },
+        {
+          "title": "Connect",
+          "text": "Integrate Dynamics, Power Platform, and Microsoft 365 so cloud services share clean data paths."
+        },
+        {
+          "title": "Assist",
+          "text": "Scope Copilot assistants to real workflows and permissions\u2014not demos that never reach production."
+        },
+        {
+          "title": "Operate",
+          "text": "Add monitoring and runbooks so cloud and Copilot stay visible and secure after cutover."
+        },
+        {
+          "title": "Guard",
+          "text": "Keep identity, access, and data boundaries explicit as assistants and services expand."
+        }
+      ],
+      "next": {
+        "eyebrow": "What comes next",
+        "title": "Cloud and Copilot ready for real work",
+        "paragraphs": [
+          "Bladefin Technologies partners with your cloud, security, and digital leaders to modernize on Azure and design Microsoft Copilot assistants against real workflows \u2014 with identity, integration, and observability treated as first-class requirements.",
+          "Whether you are migrating workloads, connecting Microsoft platforms, or scoping production Copilot use cases, we keep landing zones, delivery, and operations aligned so cloud and AI investments stay useful."
+        ]
+      }
+    },
+    "panelImage": "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80"
+  },
+  {
+    "id": "service-ai-ml",
+    "slug": "ai-machine-learning",
+    "path": "/services/ai-machine-learning",
+    "title": "AI & Machine Learning",
+    "eyebrow": "Services",
+    "titleInk": "AI & Machine",
+    "titleAccent": "Learning",
+    "summary": "Predictive analytics, intelligent automation, and data engineering built on your enterprise platforms.",
+    "text": "Predictive analytics, intelligent automation, and data engineering built on your enterprise platforms \u2014 designed to ship and stay in production.",
+    "ctaLabel": "Get in touch",
+    "signals": [
+      {
+        "label": "Predictive",
+        "detail": "Analytics"
+      },
+      {
+        "label": "Automation",
+        "detail": "Intelligent ops"
+      },
+      {
+        "label": "Data Eng",
+        "detail": "Platform ready"
+      }
+    ],
+    "logo": {
+      "src": "https://api.iconify.design/devicon/tensorflow.svg?height=256",
+      "alt": "TensorFlow logo"
+    },
+    "overview": {
+      "eyebrow": "Practice focus",
+      "title": "Applied AI that ships and stays useful",
+      "paragraphs": [
+        "Predictive analytics, intelligent automation, and data engineering are grounded in the platforms your teams already run.",
+        "We define the use case, data readiness, and operating model before models and pipelines move into production.",
+        "Delivery favors measurable outcomes \u2014 forecasting, exception handling, and decisions your operators can trust."
+      ],
+      "gallery": "cloud"
+    },
+    "delivery": {
+      "eyebrow": "How we deliver",
+      "title": "From data readiness to production models",
+      "paragraphs": [
+        "We assess data quality, feature pipelines, and ownership before any model work starts in earnest.",
+        "Models and automation are validated with business stakeholders against clear success metrics.",
+        "MLOps patterns, monitoring, and handoff keep solutions maintainable once they leave the lab."
+      ],
+      "gallery": "d365"
+    },
+    "approach": {
+      "eyebrow": "Our approach",
+      "title": "Applied AI grounded in your platforms",
+      "text": "We define the use case, data readiness, and operating model before models ship\u2014so forecasting and automation stay useful in production.",
+      "ctaLabel": "Get in touch",
+      "closing": [
+        "Making applied AI easier to trust",
+        "through advancement"
+      ],
+      "deliveryLabel": "AI Delivery",
+      "items": [
+        {
+          "title": "Outcome definition",
+          "text": "Agree on the business decision or exception the model must improve before any build starts."
+        },
+        {
+          "title": "Data readiness",
+          "text": "Assess quality, ownership, and feature pipelines so models are not built on fragile inputs."
+        },
+        {
+          "title": "Platform fit",
+          "text": "Ground AI on the enterprise systems your operators already run day to day."
+        },
+        {
+          "title": "Stakeholder validation",
+          "text": "Test predictions and automation with the people who will trust\u2014or reject\u2014the results."
+        },
+        {
+          "title": "MLOps discipline",
+          "text": "Monitor drift, retrain paths, and handoff so solutions survive beyond the pilot."
+        },
+        {
+          "title": "Responsible use",
+          "text": "Keep permissions, auditability, and human review where decisions affect customers or finance."
+        }
+      ],
+      "bands": [
+        {
+          "title": "Discover",
+          "text": "Agree on the business decision or exception the model must improve before any build starts."
+        },
+        {
+          "title": "Design",
+          "text": "Assess data quality, ownership, and feature pipelines so models are not built on fragile inputs."
+        },
+        {
+          "title": "Develop",
+          "text": "Test predictions and automation with the people who will trust\u2014or reject\u2014the results."
+        },
+        {
+          "title": "Deploy",
+          "text": "Monitor drift, retrain paths, and handoff so solutions survive beyond the pilot."
+        }
+      ],
+      "next": {
+        "eyebrow": "What comes next",
+        "title": "Applied AI that ships and stays useful",
+        "paragraphs": [
+          "Bladefin Technologies works with your data, operations, and product leaders to deliver predictive analytics, intelligent automation, and data engineering on the platforms you already run \u2014 with clear outcomes, ownership, and MLOps from day one.",
+          "Whether you are validating a first use case, hardening a pilot for production, or building an operating model for ongoing models, we keep advisory, delivery, and support aligned so AI work ships and stays useful."
+        ]
+      }
+    },
+    "panelImage": "https://images.pexels.com/photos/8386440/pexels-photo-8386440.jpeg?auto=compress&cs=tinysrgb&w=1200"
+  }
+]

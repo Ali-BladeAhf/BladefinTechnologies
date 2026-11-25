@@ -1,0 +1,252 @@
+{
+  "order": [
+    "hero",
+    "whoWeAre",
+    "whyChooseUs",
+    "ourServices",
+    "platforms",
+    "consultation"
+  ],
+  "sections": {
+    "hero": {
+      "id": "hero",
+      "label": "Hero",
+      "enabled": true,
+      "primaryCta": {
+        "label": "Book a Consultation",
+        "href": "#contact"
+      },
+      "secondaryCta": {
+        "label": "Our Services",
+        "href": "#services"
+      },
+      "slides": [
+        {
+          "id": "slide-d365",
+          "eyebrow": "Dynamics 365 ERP & CRM",
+          "titleInk": "Dynamics 365 ERP & CRM,",
+          "titleAccent": "implemented end to end",
+          "text": "Advisory through implementation for Finance & Operations, Business Central, Sales, Customer Service, and Field Service, built for adoption and lasting outcomes.",
+          "images": [
+            {
+              "alt": "Enterprise team collaborating on ERP and CRM delivery",
+              "src": "/images/hero/d365-01.jpg"
+            },
+            {
+              "alt": "Business analytics dashboard for Dynamics 365 operations",
+              "src": "/images/hero/d365-02.jpg"
+            },
+            {
+              "alt": "Workshop session planning CRM and finance processes",
+              "src": "/images/hero/d365-03.jpg"
+            }
+          ]
+        },
+        {
+          "id": "slide-power",
+          "eyebrow": "Power Platform & Salesforce",
+          "titleInk": "Power & Salesforce,",
+          "titleAccent": "connected",
+          "text": "Power Apps, Power Automate, Power BI, Copilot Studio, plus Sales Cloud, Service Cloud, and Experience Cloud, designed, integrated, and supported end to end.",
+          "images": [
+            {
+              "alt": "Power BI style analytics and data visualization screens",
+              "src": "/images/hero/power-01.jpg"
+            },
+            {
+              "alt": "Product team designing connected apps and workflows",
+              "src": "/images/hero/power-02.jpg"
+            },
+            {
+              "alt": "Sales and service teams collaborating on CRM outcomes",
+              "src": "/images/hero/power-03.jpg"
+            }
+          ]
+        },
+        {
+          "id": "slide-cloud",
+          "eyebrow": "Cloud, Copilot & AI",
+          "titleInk": "Cloud, Copilot & AI,",
+          "titleAccent": "ready for production",
+          "text": "Cloud migration, system integration, Microsoft Copilot, and applied AI for predictive analytics, automation, and data engineering on your enterprise platforms.",
+          "images": [
+            {
+              "alt": "Global cloud infrastructure and network connectivity",
+              "src": "/images/hero/cloud-01.jpg"
+            },
+            {
+              "alt": "Applied AI and machine learning interface concepts",
+              "src": "/images/hero/cloud-02.jpg"
+            },
+            {
+              "alt": "Automation and intelligent systems in production",
+              "src": "/images/hero/cloud-03.jpg"
+            }
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "id": "hl-d365",
+          "icon": "heroicons:building-office-2",
+          "title": "Dynamics 365",
+          "subtitle": "ERP & CRM"
+        },
+        {
+          "id": "hl-cloud",
+          "icon": "heroicons:cloud",
+          "title": "Cloud & Copilot",
+          "subtitle": "Azure Ready"
+        },
+        {
+          "id": "hl-ai",
+          "icon": "heroicons:bolt",
+          "title": "AI Delivery",
+          "subtitle": "Production"
+        },
+        {
+          "id": "hl-support",
+          "icon": "heroicons:headphones",
+          "title": "Ongoing Support",
+          "subtitle": "End to End"
+        }
+      ]
+    },
+    "whoWeAre": {
+      "id": "whoWeAre",
+      "label": "Who We Are",
+      "enabled": true,
+      "title": "Who We Are",
+      "image": {
+        "src": "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80",
+        "alt": "Consulting team collaborating around laptops in a modern office"
+      },
+      "highlights": [
+        {
+          "id": "wwa-1",
+          "label": "Advise & Build",
+          "icon": "heroicons:light-bulb"
+        },
+        {
+          "id": "wwa-2",
+          "label": "Microsoft & Salesforce",
+          "icon": "heroicons:cloud"
+        },
+        {
+          "id": "wwa-3",
+          "label": "US Enterprise Focus",
+          "icon": "heroicons:globe-alt"
+        }
+      ],
+      "lead": "Bladefin Technologies is a technology consulting and implementation firm. {LOCATION_DELIVERY} We help US and international enterprises modernize on Microsoft Dynamics 365, Salesforce, cloud, and AI, from strategy through production support.",
+      "more": "We are built to last, not just to ship. Every engagement is framed end to end: we assess and advise, then design, implement, integrate, and support so platforms deliver cleaner data, higher adoption, and measurable business results.",
+      "facts": [
+        {
+          "id": "fact-1",
+          "value": "Kent, WA",
+          "label": "25216 135th Ave SE"
+        },
+        {
+          "id": "fact-2",
+          "value": "US clients",
+          "label": "Onshore & offshore"
+        },
+        {
+          "id": "fact-3",
+          "value": "Pakistan & Dubai",
+          "label": "Offshore delivery"
+        }
+      ],
+      "cta": {
+        "label": "Work With Us",
+        "href": "#contact"
+      }
+    },
+    "whyChooseUs": {
+      "id": "whyChooseUs",
+      "label": "Why Choose Us",
+      "enabled": true,
+      "title": "Why Choose Us",
+      "intro": "Bladefin Technologies partners with IT, operations, finance, and transformation leaders who need a firm that can both advise and deliver \u2014 durable platforms, not shelfware.",
+      "image": {
+        "src": "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=1200&q=80",
+        "alt": "Professional team collaborating in a bright office workspace"
+      },
+      "highlights": [
+        {
+          "id": "wcu-1",
+          "label": "Advise and Build",
+          "icon": "heroicons:wrench-screwdriver"
+        },
+        {
+          "id": "wcu-2",
+          "label": "Enterprise Credibility",
+          "icon": "heroicons:shield-check"
+        },
+        {
+          "id": "wcu-3",
+          "label": "Platform Specialists",
+          "icon": "heroicons:cpu-chip"
+        }
+      ],
+      "reasons": [
+        {
+          "id": "reason-1",
+          "title": "Consulting Plus Implementation",
+          "text": "One partner from advisory and design through build, deployment, integration, and ongoing support."
+        },
+        {
+          "id": "reason-2",
+          "title": "Microsoft & Salesforce Depth",
+          "text": "Deep expertise across Dynamics 365, Power Platform, Salesforce, Azure, Copilot, and applied AI."
+        },
+        {
+          "id": "reason-3",
+          "title": "US Enterprise Focus",
+          "text": "{LOCATION_DELIVERY}"
+        },
+        {
+          "id": "reason-4",
+          "title": "Outcomes Over Jargon",
+          "text": "We lead with what we deliver \u2014 faster close, cleaner data, higher adoption, and systems that last."
+        }
+      ],
+      "cta": {
+        "label": "View Our Work",
+        "href": "#work"
+      }
+    },
+    "ourServices": {
+      "id": "ourServices",
+      "label": "Our Services",
+      "enabled": true,
+      "watermark": "Our Services",
+      "heading": "Consulting and Implementation Across the Stack",
+      "lead": "Six practice areas spanning Microsoft, Salesforce, cloud, and AI, from advisory through build and ongoing support."
+    },
+    "platforms": {
+      "id": "platforms",
+      "label": "Platforms / Expertise",
+      "enabled": true,
+      "watermark": "Our Expertise",
+      "lead": "Microsoft Dynamics 365, Power Platform, Power BI, Azure, Azure DevOps, Microsoft Copilot, .NET, Salesforce, and Python, plus the Python data and AI stack we use to design, build, and support enterprise platforms end to end."
+    },
+    "consultation": {
+      "id": "consultation",
+      "label": "Consultation CTA",
+      "enabled": true,
+      "title": "Ready to Move from Strategy to Delivery?",
+      "text": "Book a consultation with Bladefin Technologies, we will map your Dynamics 365, Salesforce, cloud, or AI priorities and the path to production.",
+      "image": {
+        "src": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=80",
+        "alt": ""
+      },
+      "badge": "Consultation",
+      "cardTitle": "Book a working session",
+      "cardText": "Share your work email and we will follow up with next steps.",
+      "submitLabel": "Book Consultation",
+      "emailPlaceholder": "you@organisation.com",
+      "emailLabel": "Work email"
+    }
+  }
+}

@@ -1,0 +1,179 @@
+{
+  "seo": {
+    "title": "Case Studies and Client Outcomes | Bladefin Technologies",
+    "description": "See how Bladefin Technologies delivers durable Dynamics 365, Salesforce, Azure and AI systems for enterprise clients. Real projects, lasting results."
+  },
+  "hero": {
+    "eyebrow": "Work",
+    "titleInk": "Systems we have",
+    "titleAccent": "built to last",
+    "text": "Proof, not promises. A look at the platforms we have delivered and the outcomes they produced.",
+    "ctaLabel": "Start a conversation"
+  },
+  "intro": {
+    "eyebrow": "Introduction",
+    "title": "Built to last, not just to ship",
+    "text": "We are judged by how our work holds up, not by how it looked on launch day. The engagements below show how we take enterprise clients from strategy through implementation and support across Dynamics 365, Salesforce, Azure and AI, and what changed for the business once the system was live."
+  },
+  "common": {
+    "eyebrow": "Approach",
+    "title": "What our work has in common",
+    "items": [
+      {
+        "title": "One partner from advisory to support",
+        "text": "Every engagement is shaped end to end, from the first assessment through build, integration and ongoing care."
+      },
+      {
+        "title": "Clean data as the foundation",
+        "text": "We fix the data model first, so reporting and automation can be trusted."
+      },
+      {
+        "title": "Adoption by design",
+        "text": "A platform only counts if people use it, so we build for the way teams actually work."
+      },
+      {
+        "title": "Built to maintain",
+        "text": "Documented, tested and handed over so the system keeps serving the business for years."
+      }
+    ]
+  },
+  "engagements": {
+    "eyebrow": "Selected engagements",
+    "title": "Work that holds up after go-live",
+    "lead": "Launch with the strongest few. Concrete delivery stories across Dynamics 365, Salesforce, and integration — named only where we have permission to do so.",
+    "items": [
+      {
+        "id": "bc-crm",
+        "client": "Client name withheld by request",
+        "focus": "Dynamics 365 Business Central and CRM",
+        "tag": "Delivery for end clients",
+        "image": {
+          "src": "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1000&q=80",
+          "alt": "Finance and operations team reviewing ERP delivery work"
+        },
+        "note": "Keep this entry at the level shown unless you have permission to name the end clients.",
+        "fields": [
+          {
+            "label": "Engagement",
+            "text": "Through a focused, embedded delivery engagement, Bladefin delivered Dynamics 365 Business Central and Dynamics 365 CRM work for enterprise end clients, an engagement that continues today."
+          },
+          {
+            "label": "Scope",
+            "text": "Implementation, configuration and support across Dynamics 365 Business Central on the ERP side and Dynamics 365 Customer Engagement on the CRM side, delivered for the end clients."
+          }
+        ]
+      },
+      {
+        "id": "concentrix",
+        "client": "Concentrix",
+        "focus": "Dynamics 365 marketing migration",
+        "tag": "Real-time Journeys",
+        "image": {
+          "src": "https://images.unsplash.com/photo-1533750349088-cd871a92f312?auto=format&fit=crop&w=1000&q=80",
+          "alt": "Marketing and customer journey planning on a digital workspace"
+        },
+        "fields": [
+          {
+            "label": "Engagement",
+            "text": "Bladefin delivered a Dynamics 365 marketing modernization with Concentrix, migrating from the legacy Outbound Marketing to Real-time Journeys."
+          },
+          {
+            "label": "Scope",
+            "text": "Planned and executed the move from Outbound Marketing to Real-time Journeys in Dynamics 365 Customer Insights, carrying over segments, customer journeys, email assets and triggers to the real-time model, and validating delivery before cutover."
+          }
+        ]
+      },
+      {
+        "id": "manufacturer",
+        "client": "Representative engagement",
+        "focus": "Dynamics 365 ERP for a manufacturer",
+        "tag": "Illustrative",
+        "image": {
+          "src": "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1000&q=80",
+          "alt": "Manufacturing operations floor supported by modern ERP systems"
+        },
+        "note": "Representative engagement, shown to illustrate how we work. Replace with a named client only with permission and true figures, or keep it clearly labeled as representative.",
+        "fields": [
+          {
+            "label": "The challenge",
+            "text": "A manufacturer had outgrown legacy accounting and spreadsheet driven inventory, and the monthly close was slow and error prone."
+          },
+          {
+            "label": "What we did",
+            "text": "Advisory through full implementation of Dynamics 365, covering finance, inventory and operations, with migration off the legacy system and training for the team."
+          },
+          {
+            "label": "The outcome",
+            "text": "A faster, more reliable close, one source of truth across finance and operations, and a system documented for easy maintenance."
+          }
+        ]
+      },
+      {
+        "id": "sf-dynamics",
+        "client": "Representative engagement",
+        "focus": "Salesforce and Dynamics integration",
+        "tag": "Illustrative",
+        "image": {
+          "src": "https://images.unsplash.com/photo-1553877522-43269d4ea984?auto=format&fit=crop&w=1000&q=80",
+          "alt": "Sales and operations teams aligning on shared customer data"
+        },
+        "note": "Representative engagement, shown to illustrate how we work. Replace with a named client only with permission and true figures, or keep it clearly labeled as representative.",
+        "fields": [
+          {
+            "label": "The challenge",
+            "text": "Sales ran in Salesforce and operations ran in Dynamics 365, with no shared customer record, so teams worked from conflicting data."
+          },
+          {
+            "label": "What we did",
+            "text": "Designed and built a clean integration between Salesforce and Dynamics 365, with a single customer and order view and dashboards for both teams."
+          },
+          {
+            "label": "The outcome",
+            "text": "Duplicate records removed, hours of manual reconciliation saved each week, and sales and operations working from the same data."
+          }
+        ]
+      }
+    ]
+  },
+  "testimonials": {
+    "eyebrow": "Client voices",
+    "title": "What partners say about working with us",
+    "items": [
+      {
+        "id": "edward",
+        "quote": "Responsive support, clear ownership, and a delivery rhythm that never left us guessing. I would not take a major platform program anywhere else after this.",
+        "name": "Edward Alexander",
+        "role": "COO, blackstar.com"
+      },
+      {
+        "id": "diana",
+        "quote": "Professional delivery, thoughtful communication, and a final product that matched what we set out to build. I would work with this team again without hesitation.",
+        "name": "Diana Johnston",
+        "role": "Founder, craftstudio.co"
+      },
+      {
+        "id": "marcus",
+        "quote": "Exceptional communication, a ship-ready mindset, and a partnership that felt like an embedded team. Vendor relationships rarely feel this aligned end to end.",
+        "name": "Marcus Chen",
+        "role": "CTO, riverstack.dev"
+      },
+      {
+        "id": "priya",
+        "quote": "We shipped a polished product on a tight schedule without sacrificing quality. Design and engineering stayed aligned from day one through the final handoff.",
+        "name": "Priya Nair",
+        "role": "Head of Design, northline.io"
+      },
+      {
+        "id": "james",
+        "quote": "Clean data, clear ownership, and a handoff that actually stuck after go-live. Months later the platform is still the system of record our teams trust daily.",
+        "name": "James Ortega",
+        "role": "VP Operations, fieldspan.com"
+      }
+    ]
+  },
+  "cta": {
+    "title": "Could your project be the next case study?",
+    "text": "Let us deliver the outcome first. Book a consultation and tell us what you are trying to achieve.",
+    "ctaLabel": "Start a conversation"
+  }
+}

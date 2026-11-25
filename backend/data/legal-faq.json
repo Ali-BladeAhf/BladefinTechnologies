@@ -1,0 +1,108 @@
+{
+  "slug": "faq",
+  "title": "Frequently Asked Questions",
+  "effectiveDate": null,
+  "version": "2026-11-20",
+  "sections": [
+    {
+      "id": "what-does-bladefin-do",
+      "heading": "What does Bladefin Technologies do?",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "We are a technology consulting and implementation partner. We advise on the right approach and then build, deliver and support the solution, end to end, across Microsoft Dynamics 365, Salesforce, Azure and AI."
+        }
+      ]
+    },
+    {
+      "id": "consult-or-implement",
+      "heading": "Do you only consult, or do you implement as well?",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "Both, and we weight them equally. We take clients from strategy and advisory through full implementation, integration and ongoing support. We do not stop at recommendations."
+        }
+      ]
+    },
+    {
+      "id": "platforms-and-technologies",
+      "heading": "Which platforms and technologies do you work with?",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "Microsoft Dynamics 365 ERP, which includes Finance and Operations and Business Central, Dynamics 365 CRM and Customer Engagement, Salesforce, Microsoft Azure and Azure DevOps, Microsoft Copilot, the Power Platform, and artificial intelligence and machine learning."
+        }
+      ]
+    },
+    {
+      "id": "microsoft-salesforce-partner",
+      "heading": "Are you a Microsoft and Salesforce partner?",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "Our team works deeply across the Microsoft and Salesforce ecosystems. We hold Salesforce credentials and have extensive hands on experience designing, implementing and supporting Dynamics 365 and Salesforce for enterprise clients."
+        }
+      ]
+    },
+    {
+      "id": "location-and-delivery",
+      "heading": "Where are you based and how do you deliver?",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "We are headquartered in Kent, Washington in the United States. We serve US clients both onshore and offshore, with offshore delivery teams in Pakistan and Dubai."
+        }
+      ]
+    },
+    {
+      "id": "us-enterprises",
+      "heading": "Do you work with enterprises in the United States?",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "Yes. Our focus is enterprise and mid market organisations in the United States that run, or want to run, their business on Microsoft Dynamics 365 and Salesforce."
+        }
+      ]
+    },
+    {
+      "id": "pricing",
+      "heading": "How do you price your engagements?",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "Pricing depends on the scope and the platform. We offer both fixed scope and time and materials engagements. The best next step is a short consultation, where we understand your needs and give you a clear proposal."
+        }
+      ]
+    },
+    {
+      "id": "stalled-project",
+      "heading": "Can you take over a project that has stalled?",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "Yes. We run a health check, stabilise the build and bring it to a successful go live. Rescue and recovery work is a core part of what we do."
+        }
+      ]
+    },
+    {
+      "id": "post-golive-support",
+      "heading": "Do you provide support after go live?",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "Yes. We offer hypercare and ongoing managed support, so your system keeps improving rather than drifting after launch."
+        }
+      ]
+    },
+    {
+      "id": "get-started",
+      "heading": "How do we get started?",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "Book a consultation through the contact page or email us. We will arrange a discovery call, understand where you are and where you want to be, and map out the path from there."
+        }
+      ]
+    }
+  ]
+}

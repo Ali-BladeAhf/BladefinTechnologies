@@ -1,0 +1,99 @@
+{
+  "slug": "terms",
+  "title": "Terms of Use",
+  "effectiveDate": "20 November 2026",
+  "version": "2026-11-20",
+  "metaDescription": "Review the Terms of Use that govern your use of the Bladefin Technologies website.",
+  "sections": [
+    {
+      "id": "intro",
+      "heading": "",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "These Terms of Use govern your use of the Bladefin Technologies website. By using the site, you agree to these terms. If you do not agree, please do not use the site."
+        }
+      ]
+    },
+    {
+      "id": "use-of-site",
+      "heading": "Use of the site",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "You may use this website for lawful purposes only. You agree not to misuse the site, interfere with its operation, attempt to gain unauthorised access, or use it in any way that could harm Bladefin Technologies or others."
+        }
+      ]
+    },
+    {
+      "id": "intellectual-property",
+      "heading": "Intellectual property",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "All content on this website, including text, graphics, logos and design, is the property of Bladefin Technologies or its licensors and is protected by applicable laws. You may not copy, reproduce or distribute it without our written permission. Microsoft, Dynamics 365, Azure, Salesforce and other product names are trademarks of their respective owners, used here for descriptive purposes only."
+        }
+      ]
+    },
+    {
+      "id": "no-warranties",
+      "heading": "No warranties",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "This website and its content are provided on an as is and as available basis, without warranties of any kind, whether express or implied. We do not warrant that the site will be uninterrupted, error free or free of harmful components, or that the information on it is complete or current."
+        }
+      ]
+    },
+    {
+      "id": "limitation-of-liability",
+      "heading": "Limitation of liability",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "To the fullest extent permitted by law, Bladefin Technologies will not be liable for any indirect, incidental or consequential damages arising from your use of, or inability to use, this website."
+        }
+      ]
+    },
+    {
+      "id": "external-links",
+      "heading": "External links",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "Our website may link to third party sites. We are not responsible for the content or practices of those sites, and a link does not imply endorsement."
+        }
+      ]
+    },
+    {
+      "id": "governing-law",
+      "heading": "Governing law",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "These terms are governed by the laws of the State of Washington, United States, without regard to its conflict of law rules."
+        }
+      ]
+    },
+    {
+      "id": "changes",
+      "heading": "Changes to these terms",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "We may update these terms from time to time. Continued use of the site after changes means you accept the updated terms."
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "heading": "Contact",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "Questions about these terms can be sent to hr@bladefintechnologies.com."
+        }
+      ]
+    }
+  ]
+}

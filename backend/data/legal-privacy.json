@@ -1,0 +1,122 @@
+{
+  "slug": "privacy",
+  "title": "Privacy Policy",
+  "effectiveDate": "20 November 2026",
+  "version": "2026-11-20",
+  "metaDescription": "Read the Bladefin Technologies Privacy Policy to understand how we collect, use and protect your information.",
+  "sections": [
+    {
+      "id": "intro",
+      "heading": "",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "This Privacy Policy explains how Bladefin Technologies (“Bladefin”, “we”, “us”) collects, uses and protects information when you visit our website or contact us."
+        }
+      ]
+    },
+    {
+      "id": "information-we-collect",
+      "heading": "Information we collect",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "We collect the information you choose to give us, and limited technical information about your visit."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Information you provide. When you use our contact or careers forms, we collect your name, work email, company, your message, and, for job applicants, the CV and details you submit.",
+            "Technical information. We collect standard information your browser sends, such as IP address, device and browser type, and pages visited, together with information from cookies and similar technologies. See the Cookie Notice below."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "how-we-use",
+      "heading": "How we use your information",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "To respond to your enquiry and provide the services or information you request.",
+            "To consider and process job applications.",
+            "To operate, secure and improve our website.",
+            "To send you information you have asked for, and, where permitted, relevant updates. You can opt out at any time.",
+            "To meet legal and regulatory obligations."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "how-we-share",
+      "heading": "How we share information",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "We do not sell your personal information. We share it only with trusted service providers who help us operate our website and business, such as hosting, email and analytics providers, and only as needed to provide those services, or where required by law."
+        }
+      ]
+    },
+    {
+      "id": "international-transfers",
+      "heading": "International transfers",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "We are headquartered in the United States and our delivery teams work in Pakistan and Dubai. Your information may be processed in these locations. We take steps to protect it consistent with this policy wherever it is processed."
+        }
+      ]
+    },
+    {
+      "id": "data-retention",
+      "heading": "Data retention",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "We keep personal information only for as long as needed for the purposes described here, or as required by law, after which it is deleted or anonymised."
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "heading": "Security",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "We use reasonable technical and organisational measures to protect your information. No method of transmission or storage is completely secure, so we cannot guarantee absolute security."
+        }
+      ]
+    },
+    {
+      "id": "your-rights",
+      "heading": "Your rights",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "Depending on where you live, you may have the right to access, correct or delete the personal information we hold about you, or to object to or restrict certain uses. To make a request, email us at hr@bladefintechnologies.com and we will respond in line with applicable law."
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "heading": "Contact",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "For any privacy question or request, contact us at hr@bladefintechnologies.com, or write to Bladefin Technologies, 25216 135th Ave SE, Kent, WA 98042-3422, USA."
+        }
+      ]
+    },
+    {
+      "id": "changes",
+      "heading": "Changes to this policy",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "We may update this policy from time to time. The effective date above shows when it was last revised."
+        }
+      ]
+    }
+  ]
+}

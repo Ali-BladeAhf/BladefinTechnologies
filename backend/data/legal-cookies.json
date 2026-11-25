@@ -1,0 +1,62 @@
+{
+  "slug": "cookies",
+  "title": "Cookie Notice",
+  "effectiveDate": "20 November 2026",
+  "version": "2026-11-20",
+  "metaDescription": "Learn about the cookies Bladefin Technologies uses and how to manage your cookie preferences.",
+  "sections": [
+    {
+      "id": "intro",
+      "heading": "",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "This notice explains how Bladefin Technologies uses cookies and similar technologies on our website."
+        }
+      ]
+    },
+    {
+      "id": "what-cookies-are",
+      "heading": "What cookies are",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "Cookies are small text files placed on your device when you visit a website. They help the site work, remember your preferences, and understand how the site is used."
+        }
+      ]
+    },
+    {
+      "id": "cookies-we-use",
+      "heading": "Cookies we use",
+      "body": [
+        {
+          "type": "list",
+          "items": [
+            "Essential cookies. Needed for the website to function. These cannot be switched off in our systems.",
+            "Analytics cookies. These help us understand how visitors use the site so we can improve it."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "managing-cookies",
+      "heading": "Managing cookies",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "You can control and delete cookies through your browser settings. Blocking some cookies may affect how parts of the website work."
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "heading": "Contact",
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "Questions about this notice can be sent to hr@bladefintechnologies.com."
+        }
+      ]
+    }
+  ]
+}
