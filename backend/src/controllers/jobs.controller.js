@@ -1,10 +1,41 @@
 import Job from '../models/Job.js'
 
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 export async function listJobs(req, res, next) {
   try {
     const filter = {}
+
     if (req.query.open === 'true') filter.isOpen = true
     if (req.query.open === 'false') filter.isOpen = false
+
+    const clipStyle = Number(req.query.clipStyle)
+    if (Number.isFinite(clipStyle) && clipStyle >= 1 && clipStyle <= 6) {
+      filter.clipStyle = clipStyle
+    }
+
+    // Prefer explicit job-name search; `search` / `q` also match name + related fields
+    const name = String(req.query.name || '').trim()
+    const search = String(req.query.search || req.query.q || '').trim()
+
+    if (name) {
+      const nameRx = new RegExp(escapeRegex(name), 'i')
+      filter.title = nameRx
+    } else if (search) {
+      const searchRx = new RegExp(escapeRegex(search), 'i')
+      filter.$or = [
+        { title: searchRx },
+        { slug: searchRx },
+        { department: searchRx },
+        { location: searchRx },
+        { text: searchRx },
+        { description: searchRx },
+        { experience: searchRx },
+      ]
+    }
+
     const jobs = await Job.find(filter).sort({ order: 1, createdAt: -1 })
     res.json({ success: true, count: jobs.length, data: jobs })
   } catch (err) {
