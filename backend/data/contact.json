@@ -1,0 +1,114 @@
+{
+  "title": "Contact Page",
+  "status": "published",
+  "order": ["hero", "offices", "details"],
+  "sections": {
+    "hero": {
+      "id": "hero",
+      "label": "Hero",
+      "enabled": true,
+      "eyebrow": "Contact",
+      "titleInk": "Book a",
+      "titleAccent": "Consultation",
+      "text": "Tell us about your Dynamics 365, Salesforce, cloud, Copilot, or AI priorities. {LOCATION_DELIVERY} We will respond promptly.",
+      "shots": [
+        {
+          "id": "primary",
+          "variant": "primary",
+          "src": "https://cdn.pixabay.com/photo/2016/06/25/12/52/laptop-1478822_1280.jpg",
+          "alt": "Desk workspace with laptop, notebook, and coffee"
+        },
+        {
+          "id": "secondary",
+          "variant": "secondary",
+          "src": "https://cdn.pixabay.com/photo/2019/07/14/16/29/pen-4337524_1280.jpg",
+          "alt": "Minimal workspace with notebook and pen"
+        }
+      ],
+      "signals": [
+        { "id": "reach", "label": "Reach us", "detail": "Real people reply" },
+        { "id": "scoped", "label": "Scoped fast", "detail": "Clear next steps" },
+        { "id": "talk", "label": "Talk shop", "detail": "No hard sell" }
+      ]
+    },
+    "offices": {
+      "id": "offices",
+      "label": "Locations & Form",
+      "enabled": true,
+      "eyebrow": "Locations",
+      "title": "Global Reach With Local Accountability",
+      "leads": [
+        "Bladefin Technologies is headquartered in Kent, Washington, with delivery capacity in Pakistan and Dubai — so US clients get onshore ownership and offshore execution without losing clarity.",
+        "From first conversation through go-live and support, every location stays aligned on the same delivery standard: durable platforms, practical communication, and outcomes that hold after launch."
+      ],
+      "offices": [
+        {
+          "id": "kent",
+          "region": "USA",
+          "title": "Kent, WA",
+          "detail": "25216 135th Ave SE, Kent, WA 98042-3422, USA",
+          "flag": "https://flagcdn.com/w320/us.png",
+          "flagAlt": "United States flag",
+          "lat": 47.3809,
+          "lon": -122.1565,
+          "useLocationMaps": true
+        },
+        {
+          "id": "pakistan",
+          "region": "Pakistan",
+          "title": "Engineering hub",
+          "detail": "Build and support capacity for US client programs",
+          "flag": "https://flagcdn.com/w320/pk.png",
+          "flagAlt": "Pakistan flag",
+          "lat": 30.4,
+          "lon": 69.3,
+          "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Pakistan"
+        },
+        {
+          "id": "dubai",
+          "region": "Dubai",
+          "title": "Regional delivery",
+          "detail": "Nearshore coordination across time zones for US teams",
+          "flag": "https://flagcdn.com/w320/ae.png",
+          "flagAlt": "United Arab Emirates flag",
+          "lat": 25.2,
+          "lon": 55.27,
+          "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Dubai%2C%20United%20Arab%20Emirates"
+        }
+      ],
+      "form": {
+        "eyebrow": "Reach the team",
+        "title": "Start a Conversation",
+        "text": "Tell us what you are building or modernizing. A Bladefin lead will follow up with clear next steps.",
+        "badge": "Contact",
+        "panelTitle": "Send us a message",
+        "panelText": "Share a few details and we will reply with the right next step.",
+        "submitLabel": "Send Message",
+        "backgroundImage": {
+          "src": "/images/contact/form-buildings.jpg",
+          "alt": ""
+        },
+        "serviceOptions": [
+          "Dynamics 365 ERP",
+          "Dynamics 365 CRM",
+          "Microsoft Power Platform",
+          "Salesforce",
+          "Cloud & Microsoft Copilot",
+          "AI & Machine Learning"
+        ]
+      }
+    },
+    "details": {
+      "id": "details",
+      "label": "Contact details",
+      "enabled": true,
+      "address": "25216 135th Ave SE, Kent, WA 98042-3422, USA",
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=25216%20135th%20Ave%20SE%2C%20Kent%2C%20WA%2098042-3422%2C%20USA",
+      "email": "hr@bladefintechnologies.com",
+      "phone": "+1 (206) 590-9006",
+      "phoneTel": "+12065909006",
+      "delivery": "Headquartered at 25216 135th Ave SE, Kent, WA 98042-3422, USA. We serve US clients onshore and offshore, with offshore delivery teams in Pakistan and Dubai.",
+      "meta": "Kent, WA • 25216 135th Ave SE • Pakistan & Dubai"
+    }
+  }
+}
