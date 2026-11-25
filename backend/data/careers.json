@@ -1,74 +1,54 @@
 {
-  "eyebrow": "Open Roles",
-  "title": "Take your career to the next level",
-  "panelLabel": "Career Tracks",
-  "panelText": "Techies, innovators, developers, and free-thinkers… you’ve come to the right place. Whether you’re an experienced professional or a recent graduate, working with Bladefin will give you opportunities to excel and achieve the global recognition that you deserve!",
-  "tracks": [
-    {
-      "id": "d365",
-      "title": "D365",
-      "text": "Dynamics 365 Functional Consultant. Lead discovery, design, and configuration for F&O or Business Central with US enterprise clients.",
-      "logo": "https://api.iconify.design/simple-icons/dynamics365.svg?color=%23002050",
-      "experience": "1–3 years",
-      "vacancies": "5",
-      "gender": "Open",
-      "location": "Onsite",
-      "offset": false
+  "title": "Careers Page",
+  "status": "published",
+  "order": ["hero", "openRoles"],
+  "sections": {
+    "hero": {
+      "id": "hero",
+      "label": "Hero",
+      "enabled": true,
+      "eyebrow": "Careers",
+      "titleInk": "Careers at",
+      "titleAccent": "Bladefin",
+      "text": "Join a consulting and implementation team building durable platforms on Dynamics 365, Salesforce, cloud, and AI, with ownership that spans advisory through delivery.",
+      "cta": {
+        "label": "Explore Jobs",
+        "href": "#open-roles"
+      },
+      "shots": [
+        {
+          "id": "one",
+          "variant": "one",
+          "src": "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80",
+          "alt": "Consultants collaborating around a shared project plan"
+        },
+        {
+          "id": "two",
+          "variant": "two",
+          "src": "https://images.unsplash.com/photo-1600880292089-90a7e086ee0c?auto=format&fit=crop&w=900&q=80",
+          "alt": "Delivery leads reviewing platform work in a bright studio"
+        },
+        {
+          "id": "three",
+          "variant": "three",
+          "src": "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=1000&q=80",
+          "alt": "Team mentoring session during an implementation sprint"
+        }
+      ],
+      "signals": [
+        { "id": "advisory", "label": "Advisory", "detail": "Through delivery" },
+        { "id": "platforms", "label": "Platforms", "detail": "D365 & Salesforce" },
+        { "id": "ownership", "label": "Ownership", "detail": "End to end" }
+      ]
     },
-    {
-      "id": "salesforce",
-      "title": "Salesforce",
-      "text": "Salesforce Consultant. Implement and optimize Sales and Service Cloud with a focus on adoption and clean integrations.",
-      "logo": "https://api.iconify.design/logos/salesforce.svg",
-      "experience": "2–4 years",
-      "vacancies": "3",
-      "gender": "Open",
-      "location": "Hybrid",
-      "offset": true
-    },
-    {
-      "id": "power-ai",
-      "title": "Power + AI",
-      "text": "Power Platform Developer and Cloud & AI Engineer. Governed apps, Copilot enablement, and applied ML that lands in production.",
-      "logo": "https://api.iconify.design/simple-icons/powerapps.svg?color=%23744800",
-      "experience": "1–3 years",
-      "vacancies": "4",
-      "gender": "Open",
-      "location": "Onsite",
-      "offset": false
-    },
-    {
-      "id": "azure",
-      "title": "Azure",
-      "text": "Azure Cloud Engineer. Design secure landing zones, integrations, and production operations for US enterprise Microsoft estates.",
-      "logo": "https://api.iconify.design/logos/microsoft-azure.svg",
-      "experience": "3–5 years",
-      "vacancies": "2",
-      "gender": "Open",
-      "location": "Remote",
-      "offset": false
-    },
-    {
-      "id": "crm",
-      "title": "CRM",
-      "text": "Dynamics 365 CRM Consultant. Shape Customer Engagement journeys across sales, service, and marketing with measurable adoption.",
-      "logo": "https://api.iconify.design/simple-icons/dynamics365.svg?color=%23002050",
-      "experience": "2–4 years",
-      "vacancies": "3",
-      "gender": "Open",
-      "location": "Onsite",
-      "offset": true
-    },
-    {
-      "id": "architect",
-      "title": "Architect",
-      "text": "Solution Architect. Translate business goals into durable platform blueprints spanning Dynamics, Salesforce, Power Platform, and cloud.",
-      "logo": "https://api.iconify.design/logos/microsoft-icon.svg",
-      "experience": "5+ years",
-      "vacancies": "2",
-      "gender": "Open",
-      "location": "Hybrid",
-      "offset": false
+    "openRoles": {
+      "id": "openRoles",
+      "label": "Open Roles",
+      "enabled": true,
+      "eyebrow": "Open Roles",
+      "title": "Take your career to the next level",
+      "panelLabel": "Career Tracks",
+      "panelText": "Techies, innovators, developers, and free-thinkers… you’ve come to the right place. Whether you’re an experienced professional or a recent graduate, working with Bladefin will give you opportunities to excel and achieve the global recognition that you deserve!"
     }
-  ]
+  }
 }
