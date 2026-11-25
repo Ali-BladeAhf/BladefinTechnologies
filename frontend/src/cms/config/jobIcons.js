@@ -1,12 +1,16 @@
 /**
  * Open Roles card icons.
- * First group mirrors public Home → Platforms / Our Expertise
- * (`PlatformsWeDeliver.jsx`), including the local Power Platform SVG.
+ * Expertise group is derived from the same shared list as public
+ * Home → Our Expertise (`lib/expertisePlatforms.js`) — Iconify SVGs.
  */
 
+import {
+  EXPERTISE_PLATFORMS,
+  iconifyLogoUrl,
+} from '../../lib/expertisePlatforms'
+
 function iconUrl(icon, color) {
-  const base = `https://api.iconify.design/${icon}.svg`
-  return color ? `${base}?color=${encodeURIComponent(color)}` : base
+  return iconifyLogoUrl({ icon, color })
 }
 
 function option({ id, label, path, color, src, iconify }) {
@@ -22,74 +26,17 @@ function option({ id, label, path, color, src, iconify }) {
   }
 }
 
-/** Exact set from public Platforms / Our Expertise section */
-const EXPERTISE_ICONS = [
+/** Exact set from public Platforms / Our Expertise (shared source) */
+const EXPERTISE_ICONS = EXPERTISE_PLATFORMS.map((platform) =>
   option({
-    id: 'dynamics365',
-    label: 'Dynamics 365',
-    path: 'simple-icons/dynamics365',
-    color: '#002050',
+    id: platform.id,
+    label: platform.name,
+    path: platform.icon || null,
+    color: platform.color,
+    src: platform.src,
+    iconify: platform.icon ? platform.icon.replace('/', ':') : null,
   }),
-  option({
-    id: 'power-platform',
-    label: 'Power Platform',
-    src: '/images/logos/power-apps.svg',
-  }),
-  option({
-    id: 'powerbi',
-    label: 'Power BI',
-    path: 'logos/microsoft-power-bi',
-  }),
-  option({ id: 'azure', label: 'Azure', path: 'logos/microsoft-azure' }),
-  option({
-    id: 'azuredevops',
-    label: 'Azure DevOps',
-    path: 'simple-icons/azuredevops',
-    color: '#0078D7',
-  }),
-  option({
-    id: 'copilot',
-    label: 'Microsoft Copilot',
-    path: 'thesvg-color/microsoft-copilot',
-    iconify: 'thesvg-color:microsoft-copilot',
-  }),
-  option({ id: 'dotnet', label: '.NET', path: 'logos/dotnet' }),
-  option({ id: 'salesforce', label: 'Salesforce', path: 'logos/salesforce' }),
-  option({ id: 'python', label: 'Python', path: 'logos/python' }),
-  option({ id: 'tensorflow', label: 'TensorFlow', path: 'logos/tensorflow' }),
-  option({ id: 'pytorch', label: 'PyTorch', path: 'logos/pytorch-icon' }),
-  option({
-    id: 'scikitlearn',
-    label: 'scikit-learn',
-    path: 'simple-icons/scikitlearn',
-    color: '#F7931E',
-  }),
-  option({ id: 'numpy', label: 'NumPy', path: 'logos/numpy' }),
-  option({ id: 'pandas', label: 'Pandas', path: 'logos/pandas' }),
-  option({ id: 'jupyter', label: 'Jupyter', path: 'logos/jupyter' }),
-  option({
-    id: 'fastapi',
-    label: 'FastAPI',
-    path: 'simple-icons/fastapi',
-    color: '#009688',
-  }),
-  option({ id: 'aws', label: 'AWS', path: 'logos/aws' }),
-  option({ id: 'google-cloud', label: 'Google Cloud', path: 'logos/google-cloud' }),
-  option({ id: 'react', label: 'React', path: 'logos/react' }),
-  option({ id: 'nodejs', label: 'Node.js', path: 'logos/nodejs-icon' }),
-  option({ id: 'postgresql', label: 'PostgreSQL', path: 'logos/postgresql' }),
-  option({ id: 'mysql', label: 'MySQL', path: 'logos/mysql-icon' }),
-  option({ id: 'mongodb', label: 'MongoDB', path: 'logos/mongodb-icon' }),
-  option({ id: 'redis', label: 'Redis', path: 'logos/redis' }),
-  option({ id: 'snowflake', label: 'Snowflake', path: 'logos/snowflake-icon' }),
-  option({ id: 'databricks', label: 'Databricks', path: 'logos/databricks-icon' }),
-  option({ id: 'graphql', label: 'GraphQL', path: 'logos/graphql' }),
-  option({ id: 'elasticsearch', label: 'Elastic', path: 'logos/elasticsearch' }),
-  option({ id: 'docker', label: 'Docker', path: 'logos/docker-icon' }),
-  option({ id: 'kubernetes', label: 'Kubernetes', path: 'logos/kubernetes' }),
-  option({ id: 'terraform', label: 'Terraform', path: 'logos/terraform-icon' }),
-  option({ id: 'grafana', label: 'Grafana', path: 'logos/grafana' }),
-]
+)
 
 /** Extra Microsoft / career-related icons used elsewhere on the site */
 const EXTRA_PROJECT_ICONS = [
@@ -364,4 +311,47 @@ export function findJobIconBySrc(src) {
     JOB_ICON_OPTIONS.find((item) => normalizeIconSrc(item.src) === normalized) ||
     null
   )
+}
+
+/**
+ * Resolve a stored job logo (Iconify URL, icon id, or local path)
+ * for AppIcon / <img> rendering — avoids broken CDN <img> hotlinks.
+ */
+export function resolveJobLogoDisplay(src) {
+  if (!src) return null
+
+  const known = findJobIconBySrc(src)
+  if (known?.icon) {
+    return { kind: 'iconify', icon: known.icon, color: known.color || null, label: known.label }
+  }
+  if (known?.src?.startsWith('/')) {
+    return { kind: 'img', src: known.src, label: known.label }
+  }
+
+  if (src.startsWith('/') || src.startsWith('data:')) {
+    return { kind: 'img', src, label: null }
+  }
+
+  if (/^[a-z0-9-]+:[a-z0-9-]+/i.test(src) && !src.includes('://')) {
+    return { kind: 'iconify', icon: src, color: null, label: null }
+  }
+
+  try {
+    const url = new URL(src)
+    if (url.hostname.includes('iconify.design')) {
+      const path = url.pathname.replace(/^\//, '').replace(/\.svg$/i, '')
+      if (path.includes('/')) {
+        return {
+          kind: 'iconify',
+          icon: path.replace('/', ':'),
+          color: url.searchParams.get('color'),
+          label: null,
+        }
+      }
+    }
+  } catch {
+    /* fall through */
+  }
+
+  return { kind: 'img', src, label: null }
 }
