@@ -1,0 +1,75 @@
+@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Shared brand tokens — public site + CMS */
+  --color-surface: #ffffff;
+  --color-ink: #1a1f20;
+  --color-muted: #6b7c7e;
+  --color-brand: #003a3e;
+  --color-brand-deep: #00282b;
+  --color-accent: #0a8a8f;
+  --color-accent-mid: #0a5a5f;
+  --color-accent-soft: #eef6f6;
+  --color-title-start: #04565a;
+  --color-title-mid: #0a8a8f;
+  --color-title-end: #14b8be;
+  --color-highlight: #1a6b70;
+  --gradient-cta: linear-gradient(
+    135deg,
+    var(--color-accent-mid) 0%,
+    var(--color-brand) 55%,
+    var(--color-brand-deep) 100%
+  );
+  --gradient-title: linear-gradient(
+    90deg,
+    var(--color-title-start) 0%,
+    var(--color-title-mid) 48%,
+    var(--color-title-end) 100%
+  );
+
+  /* Nav / UI aliases */
+  --nav-brand: var(--color-brand);
+  --nav-ink: var(--color-ink);
+  --nav-muted: var(--color-muted);
+  --nav-accent: var(--color-brand);
+  --nav-accent-hover: var(--color-brand-deep);
+  --nav-underline: var(--color-accent);
+  --nav-font: 'Quicksand', sans-serif;
+  --nav-pad-x: clamp(1.25rem, 4vw, 4.5rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--nav-font);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+button {
+  font: inherit;
+}
