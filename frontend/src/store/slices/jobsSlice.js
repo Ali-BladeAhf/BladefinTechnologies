@@ -2,6 +2,24 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import publicAxios from '../api/publicAxios'
 import cmsAxios from '../api/cmsAxios'
 
+function buildCmsJobsParams(query = {}) {
+  const params = {}
+  const name = String(query.name || '').trim()
+  const search = String(query.search || '').trim()
+  if (name) params.name = name
+  else if (search) params.search = search
+
+  if (query.open === true || query.open === 'true') params.open = 'true'
+  if (query.open === false || query.open === 'false') params.open = 'false'
+
+  const clipStyle = Number(query.clipStyle)
+  if (Number.isFinite(clipStyle) && clipStyle >= 1 && clipStyle <= 6) {
+    params.clipStyle = clipStyle
+  }
+
+  return params
+}
+
 export const fetchOpenJobs = createAsyncThunk(
   'jobs/fetchOpen',
   async (_, { rejectWithValue }) => {
@@ -16,22 +34,28 @@ export const fetchOpenJobs = createAsyncThunk(
 
 export const fetchCmsJobs = createAsyncThunk(
   'jobs/fetchCms',
-  async (_, { rejectWithValue }) => {
+  async (query = {}, { rejectWithValue }) => {
     try {
-      const { data } = await cmsAxios.get('/jobs')
-      return data.data || []
+      const params = buildCmsJobsParams(query)
+      const { data } = await cmsAxios.get('/jobs', { params })
+      return { jobs: data.data || [], query: { ...query } }
     } catch (err) {
       return rejectWithValue(err.message)
     }
   }
 )
 
+function refetchCmsJobs(dispatch, getState) {
+  const query = getState().jobs.cmsQuery || {}
+  return dispatch(fetchCmsJobs(query))
+}
+
 export const createCmsJob = createAsyncThunk(
   'jobs/createCms',
-  async (payload, { dispatch, rejectWithValue }) => {
+  async (payload, { dispatch, getState, rejectWithValue }) => {
     try {
       const { data } = await cmsAxios.post('/jobs', payload)
-      dispatch(fetchCmsJobs())
+      await refetchCmsJobs(dispatch, getState)
       dispatch(fetchOpenJobs())
       return data.data
     } catch (err) {
@@ -42,10 +66,10 @@ export const createCmsJob = createAsyncThunk(
 
 export const updateCmsJob = createAsyncThunk(
   'jobs/updateCms',
-  async ({ id, data: body }, { dispatch, rejectWithValue }) => {
+  async ({ id, data: body }, { dispatch, getState, rejectWithValue }) => {
     try {
       const { data } = await cmsAxios.put(`/jobs/${id}`, body)
-      dispatch(fetchCmsJobs())
+      await refetchCmsJobs(dispatch, getState)
       dispatch(fetchOpenJobs())
       return data.data
     } catch (err) {
@@ -56,10 +80,10 @@ export const updateCmsJob = createAsyncThunk(
 
 export const deleteCmsJob = createAsyncThunk(
   'jobs/deleteCms',
-  async (id, { dispatch, rejectWithValue }) => {
+  async (id, { dispatch, getState, rejectWithValue }) => {
     try {
       await cmsAxios.delete(`/jobs/${id}`)
-      dispatch(fetchCmsJobs())
+      await refetchCmsJobs(dispatch, getState)
       dispatch(fetchOpenJobs())
       return id
     } catch (err) {
@@ -71,6 +95,7 @@ export const deleteCmsJob = createAsyncThunk(
 const initialState = {
   items: [],
   cmsItems: [],
+  cmsQuery: {},
   status: 'idle',
   cmsStatus: 'idle',
   saveStatus: 'idle',
@@ -107,7 +132,8 @@ const jobsSlice = createSlice({
       })
       .addCase(fetchCmsJobs.fulfilled, (state, action) => {
         state.cmsStatus = 'succeeded'
-        state.cmsItems = action.payload
+        state.cmsItems = action.payload.jobs
+        state.cmsQuery = action.payload.query || {}
       })
       .addCase(fetchCmsJobs.rejected, (state, action) => {
         state.cmsStatus = 'failed'
@@ -158,3 +184,4 @@ export const selectCmsJobs = (state) => state.jobs.cmsItems
 export const selectCmsJobsStatus = (state) => state.jobs.cmsStatus
 export const selectJobsSaveStatus = (state) => state.jobs.saveStatus
 export const selectJobsError = (state) => state.jobs.error
+export const selectCmsJobsQuery = (state) => state.jobs.cmsQuery
