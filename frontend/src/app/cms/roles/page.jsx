@@ -1,14 +1,9 @@
-import CmsStubPage from '../../../cms/components/CmsStubPage'
+import RolesManager from '../../../cms/components/roles/RolesManager'
 
 export const metadata = {
   title: 'Open Roles',
 }
 
 export default function Page() {
-  return (
-    <CmsStubPage
-      title="Open Roles"
-      description="Manage career tracks and vacancies."
-    />
-  )
+  return <RolesManager />
 }
