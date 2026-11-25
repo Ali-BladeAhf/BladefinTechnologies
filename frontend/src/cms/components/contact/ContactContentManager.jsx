@@ -504,19 +504,25 @@ function OfficesEditor({ section, onChange }) {
             })
           }
         />
-        <Field label="Service options (one per line)" full>
-          <TextArea
-            value={(form.serviceOptions || []).join('\n')}
-            onChange={(v) =>
-              updateForm({
-                serviceOptions: v
-                  .split('\n')
-                  .map((line) => line.trim())
-                  .filter(Boolean),
-              })
-            }
-          />
-        </Field>
+      </div>
+
+      <h4 className="cms-home__tabpanel-title" style={{ marginTop: '1.25rem' }}>
+        Service options
+      </h4>
+      <div className="cms-home__grid">
+        {(form.serviceOptions || []).map((option, index) => (
+          <Field key={index} label={`Service ${index + 1}`} full>
+            <TextInput
+              value={option}
+              onChange={(v) => {
+                const next = (form.serviceOptions || []).map((item, i) =>
+                  i === index ? v : item
+                )
+                updateForm({ serviceOptions: next })
+              }}
+            />
+          </Field>
+        ))}
       </div>
     </>
   )
