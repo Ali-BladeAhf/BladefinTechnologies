@@ -1,14 +1,9 @@
-import CmsStubPage from '../../../../cms/components/CmsStubPage'
+import CareersContentManager from '../../../../cms/components/careers/CareersContentManager'
 
 export const metadata = {
-  title: 'Careers Content',
+  title: 'Careers',
 }
 
 export default function Page() {
-  return (
-    <CmsStubPage
-      title="Careers Content"
-      description="Edit careers tracks and open-role copy."
-    />
-  )
+  return <CareersContentManager />
 }
