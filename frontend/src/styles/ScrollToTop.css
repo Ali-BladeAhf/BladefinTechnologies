@@ -1,0 +1,82 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Scroll-to-top — steps one section up per click (site-wide)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.scroll-to-top {
+  position: fixed;
+  right: clamp(0.85rem, 2.5vw, 1.5rem);
+  bottom: clamp(0.85rem, 2.5vw, 1.5rem);
+  z-index: 8500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--gradient-cta);
+  color: var(--color-surface, #fff);
+  box-shadow: 0 8px 22px rgba(0, 58, 62, 0.22);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(0.65rem) scale(0.92);
+  transition:
+    opacity 0.22s ease,
+    visibility 0.22s ease,
+    transform 0.22s ease,
+    filter 0.2s ease,
+    box-shadow 0.2s ease,
+    bottom 0.25s ease;
+}
+
+.scroll-to-top.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.scroll-to-top:focus-visible {
+  outline: 2px solid var(--color-accent, #0a8a8f);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-to-top:hover {
+    filter: brightness(1.08);
+    transform: translateY(-2px) scale(1);
+    box-shadow: 0 12px 28px rgba(0, 58, 62, 0.3);
+  }
+
+  .scroll-to-top:active {
+    transform: translateY(0) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-to-top {
+    transition: opacity 0.15s ease, visibility 0.15s ease;
+    transform: none;
+  }
+
+  .scroll-to-top.is-visible {
+    transform: none;
+  }
+}
+
+/* Sit above the cookie banner when it is visible */
+body.cookie-banner-visible .scroll-to-top {
+  bottom: calc(
+    var(--cookie-banner-clearance, 7.5rem) + clamp(0.35rem, 1vw, 0.65rem)
+  );
+}
+
+@media (max-width: 480px) {
+  .scroll-to-top {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}

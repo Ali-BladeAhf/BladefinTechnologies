@@ -1,0 +1,214 @@
+.work-cases {
+  --work-ink: var(--color-ink, #1a1f20);
+  --work-muted: var(--color-muted, #6b7c7e);
+  --work-brand: var(--color-brand, #003a3e);
+  --work-teal: var(--color-accent, #0a8a8f);
+  --work-line: rgba(0, 58, 62, 0.14);
+  --work-pad-x: var(--nav-pad-x, clamp(1.25rem, 4vw, 4.5rem));
+  position: relative;
+  padding: clamp(4rem, 9vw, 6.5rem) var(--work-pad-x);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 0%, rgba(10, 138, 143, 0.08), transparent 65%),
+    #f7fafa;
+  color: var(--work-ink);
+  font-family: var(--nav-font, inherit);
+  overflow-x: clip;
+}
+
+.work-cases__inner {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.work-cases__header {
+  max-width: 40rem;
+  margin: 0 auto 0;
+  text-align: center;
+}
+
+.work-cases__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--work-teal);
+}
+
+.work-cases__eyebrow-line {
+  display: inline-block;
+  width: 1.75rem;
+  height: 1px;
+  background: currentColor;
+}
+
+.work-cases__title {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--work-brand);
+}
+
+.work-cases__lead {
+  margin: 1.1rem auto 0;
+  max-width: 36rem;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.65;
+  color: var(--work-muted);
+}
+
+.work-cases__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: clamp(2.75rem, 6vw, 4rem) 0 0;
+}
+
+.work-cases__item {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(1.75rem, 4vw, 3.5rem);
+  padding: clamp(2rem, 4vw, 2.85rem) 0;
+  border-top: 1px solid var(--work-line);
+}
+
+.work-cases__item:last-child {
+  border-bottom: 1px solid var(--work-line);
+}
+
+.work-cases__index {
+  display: block;
+  margin: 0 0 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--work-teal);
+}
+
+.work-cases__client {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--work-muted);
+}
+
+.work-cases__focus {
+  margin: 0.55rem 0 0;
+  font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--work-brand);
+}
+
+.work-cases__tag {
+  display: inline-block;
+  margin: 0.85rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--work-teal);
+}
+
+.work-cases__media {
+  --frame-ghost: #b7b7b7;
+  --frame-offset: 0.45rem;
+  --shot-radius: 0.9rem;
+  position: relative;
+  width: min(100%, 18.5rem);
+  margin: 1.15rem 0 0;
+  padding: 0;
+  aspect-ratio: 16 / 11;
+  background: transparent;
+  overflow: visible;
+}
+
+.work-cases__media-border {
+  position: absolute;
+  top: calc(var(--frame-offset) * -1);
+  left: var(--frame-offset);
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid var(--frame-ghost);
+  border-radius: var(--shot-radius);
+  pointer-events: none;
+}
+
+.work-cases__media-frame {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--shot-radius);
+  background: #e8eef0;
+  box-shadow: 8px 12px 24px rgba(20, 20, 20, 0.12);
+}
+
+.work-cases__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: var(--shot-radius);
+  transform-origin: center center;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .work-cases__media:hover .work-cases__image {
+    transform: scale(1.05);
+  }
+}
+
+.work-cases__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.work-cases__label {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--work-teal);
+}
+
+.work-cases__text {
+  margin: 0.4rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.65;
+  color: var(--work-muted);
+}
+
+.work-cases__note {
+  margin: 0.35rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--work-line);
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-style: italic;
+  line-height: 1.55;
+  color: rgba(107, 124, 126, 0.9);
+}
+
+@media (max-width: 900px) {
+  .work-cases__item {
+    grid-template-columns: 1fr;
+    gap: 1.35rem;
+  }
+}

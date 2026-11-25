@@ -1,0 +1,483 @@
+@import url('https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&display=swap');
+
+.service-flow {
+  --flow-ink: rgba(10, 138, 143, 0.55);
+  /* Tweak these to move descriptions farther from / closer to the arcs */
+  --caption-gap: 5.25rem;
+  --caption-width: 12.25rem;
+  --caption-shift-y: 0px;
+  width: 100%;
+  max-width: 1180px;
+  margin: clamp(1.75rem, 3.5vw, 2.75rem) auto 0;
+  visibility: hidden;
+}
+
+.service-flow__label {
+  margin: 0 0 clamp(0.65rem, 1.5vw, 1rem);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--color-accent, #0a8a8f);
+}
+
+.service-flow__stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  height: clamp(24rem, 44vw, 30rem);
+  padding: 0.5rem clamp(1.25rem, 4vw, 3.25rem);
+  perspective: 1000px;
+  overflow: visible;
+  background: transparent;
+}
+
+.service-flow__world {
+  position: relative;
+  z-index: 1;
+  width: 100px;
+  height: 100px;
+  transform: rotate(-35deg) scale(0.92);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.service-flow__world:has(.service-flow__node--1:hover) .t1 {
+  stroke-width: 50px !important;
+}
+
+.service-flow__world:has(.service-flow__node--1:hover) .p1 {
+  opacity: 0 !important;
+}
+
+.service-flow__world:has(.service-flow__node--1:hover)
+  .service-flow__text-path[href*='flow-tp1'] {
+  opacity: 0.65 !important;
+}
+
+.service-flow__world:has(.service-flow__node--2:hover) .t2 {
+  stroke-width: 50px !important;
+}
+
+.service-flow__world:has(.service-flow__node--2:hover) .p2 {
+  opacity: 0 !important;
+}
+
+.service-flow__world:has(.service-flow__node--2:hover)
+  .service-flow__text-path[href*='flow-tp2'] {
+  opacity: 0.65 !important;
+}
+
+.service-flow__world:has(.service-flow__node--3:hover) .t3 {
+  stroke-width: 50px !important;
+}
+
+.service-flow__world:has(.service-flow__node--3:hover) .p3 {
+  opacity: 0 !important;
+}
+
+.service-flow__world:has(.service-flow__node--3:hover)
+  .service-flow__text-path[href*='flow-tp3'] {
+  opacity: 0.65 !important;
+}
+
+.service-flow__world:has(.service-flow__node--4:hover) .t4 {
+  stroke-width: 50px !important;
+}
+
+.service-flow__world:has(.service-flow__node--4:hover) .p4 {
+  opacity: 0 !important;
+}
+
+.service-flow__world:has(.service-flow__node--4:hover)
+  .service-flow__text-path[href*='flow-tp4'] {
+  opacity: 0.65 !important;
+}
+
+.service-flow__svg {
+  --strokeDashoffset: -1600px;
+  position: absolute;
+  overflow: visible;
+}
+
+.service-flow__track-base {
+  stroke: rgba(10, 138, 143, 0.08);
+  stroke-width: 34px;
+}
+
+.service-flow__track {
+  fill: none;
+  --dot: 123px;
+  stroke-width: 34px;
+  stroke-linecap: butt;
+  stroke-dashoffset: var(--strokeDashoffset);
+  stroke-dasharray: 0px var(--space) var(--dot) 20000px;
+  will-change: stroke-dashoffset;
+  transition: stroke-width 0.5s;
+}
+
+.service-flow__track:nth-of-type(2) {
+  --space: 0px;
+}
+
+.service-flow__track:nth-of-type(3) {
+  --space: 133px;
+}
+
+.service-flow__track:nth-of-type(4) {
+  --space: 266px;
+}
+
+.service-flow__track:nth-of-type(5) {
+  --space: 399px;
+}
+
+.service-flow__track:nth-of-type(6) {
+  --space: 532px;
+}
+
+.service-flow__track:nth-of-type(7) {
+  --space: 665px;
+}
+
+.service-flow__track:nth-of-type(8) {
+  --space: 798px;
+}
+
+.service-flow__track:nth-of-type(9) {
+  --space: 931px;
+}
+
+.service-flow__track:nth-of-type(10) {
+  --space: 1064px;
+}
+
+.service-flow__track:nth-of-type(11) {
+  --space: 1197px;
+}
+
+.service-flow__track:nth-of-type(12) {
+  --space: 1330px;
+}
+
+.service-flow__track:nth-of-type(13) {
+  --space: 1463px;
+}
+
+.service-flow__pointer {
+  stroke: none;
+}
+
+.service-flow__text-paths {
+  /* Edge copy lives in HTML legend so curved titles stay out of the way */
+  display: none;
+  font-size: 30px;
+  font-family: 'Antonio', 'Quicksand', sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  stroke-width: 1px;
+  fill: none;
+  paint-order: stroke;
+}
+
+.service-flow__text-paths text:nth-of-type(1) {
+  stroke: #0a8a8f;
+}
+
+.service-flow__text-paths text:nth-of-type(2) {
+  stroke: #0a5a5f;
+}
+
+.service-flow__text-paths text:nth-of-type(3) {
+  stroke: #12b5bb;
+}
+
+.service-flow__text-paths text:nth-of-type(4) {
+  stroke: #003a3e;
+}
+
+.service-flow__svg.is-active .service-flow__pointer,
+.service-flow__svg.is-active .service-flow__text-path {
+  transition: opacity 0.5s;
+}
+
+.service-flow__cards {
+  position: absolute;
+  inset: 0;
+  width: 100px;
+  height: 100px;
+}
+
+.service-flow__node {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+}
+
+.service-flow__node--1 {
+  transform: translate(-60px, -180px);
+}
+
+.service-flow__node--2 {
+  transform: translate(60px, -60px);
+}
+
+.service-flow__node--3 {
+  transform: translate(-60px, 60px);
+}
+
+.service-flow__node--4 {
+  transform: translate(60px, 180px);
+}
+
+.service-flow__card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100px;
+  height: 100px;
+  padding: 0;
+  border: 0;
+  border-radius: 50px;
+  background: transparent;
+  cursor: pointer;
+  overflow: visible;
+  font: inherit;
+  color: inherit;
+}
+
+/* Captions sit beside each circle — gap controlled by --caption-gap */
+.service-flow__caption {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  width: var(--caption-width);
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0;
+  background: transparent;
+  font-size: clamp(0.78rem, 1.05vw, 0.88rem);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-muted, #6b7c7e);
+  pointer-events: none;
+  transition: color 0.28s ease;
+}
+
+.service-flow__caption::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--color-accent, #0a8a8f);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  transition: transform 0.35s ease;
+}
+
+.service-flow__node:hover .service-flow__caption,
+.service-flow__node:focus-within .service-flow__caption {
+  background: transparent;
+  color: var(--color-brand, #003a3e);
+  box-shadow: none;
+}
+
+.service-flow__node:hover .service-flow__caption::after,
+.service-flow__node:focus-within .service-flow__caption::after {
+  transform: scaleX(1);
+}
+
+.service-flow__node--1 .service-flow__caption {
+  right: calc(100% + var(--caption-gap));
+  transform: translateY(calc(-50% + var(--caption-shift-y))) rotate(35deg);
+  transform-origin: right center;
+  text-align: right;
+}
+
+.service-flow__node--2 .service-flow__caption {
+  left: calc(100% + var(--caption-gap));
+  transform: translateY(calc(-50% + var(--caption-shift-y))) rotate(35deg);
+  transform-origin: left center;
+  text-align: left;
+}
+
+.service-flow__node--3 .service-flow__caption {
+  right: calc(100% + var(--caption-gap));
+  transform: translateY(calc(-50% + var(--caption-shift-y))) rotate(35deg);
+  transform-origin: right center;
+  text-align: right;
+}
+
+.service-flow__node--4 .service-flow__caption {
+  left: calc(100% + var(--caption-gap));
+  transform: translateY(calc(-50% + var(--caption-shift-y))) rotate(35deg);
+  transform-origin: left center;
+  text-align: left;
+}
+
+.service-flow__card::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(35deg, #ffffff 15%, #c6cfcf 100%);
+  box-shadow: 8px 8px 18px 0 #00000022;
+  content: '';
+}
+
+.service-flow__card::after {
+  position: absolute;
+  inset: 0;
+  border: thin solid #ffffff;
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+
+.service-flow__card-label {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0.45rem;
+  transform: rotate(35deg);
+  font-family: 'Antonio', 'Quicksand', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
+  color: #003a3e;
+  pointer-events: none;
+}
+
+.service-flow__card-face {
+  position: absolute;
+  display: block;
+  width: 60px;
+  height: 60px;
+  border-radius: 60px;
+  background: linear-gradient(35deg, #ffffff 15%, #c6cfcf 100%);
+  box-shadow: 8px 8px 18px 0 #00000022;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.service-flow__card-face::after {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: thin solid #ffffff;
+  border-radius: 60px;
+  content: '';
+}
+
+@media (max-width: 900px) {
+  .service-flow {
+    --caption-gap: 4.75rem;
+    --caption-width: 11rem;
+  }
+
+  .service-flow__stage {
+    height: clamp(24rem, 58vw, 30rem);
+    padding: 0.35rem clamp(1rem, 3vw, 2rem);
+  }
+
+  .service-flow__world {
+    transform: rotate(-35deg) scale(0.84);
+  }
+
+  .service-flow__caption {
+    font-size: 0.84rem;
+  }
+
+  .service-flow__card-label {
+    font-size: 0.84rem;
+  }
+}
+
+.service-flow__legend {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 576px) {
+  .service-flow {
+    --caption-gap: 3.75rem;
+    --caption-width: 9rem;
+  }
+
+  .service-flow__stage {
+    height: auto;
+    min-height: 18rem;
+    flex-direction: column;
+    padding: 0.75rem 0.5rem 0.5rem;
+    overflow: hidden;
+  }
+
+  .service-flow__world {
+    transform: rotate(20deg) scale(0.72);
+    margin: 0.5rem auto 0.75rem;
+  }
+
+  .service-flow__card-label {
+    transform: rotate(-20deg);
+    font-size: 0.78rem;
+  }
+
+  /* Captions beside the arcs overflow phones — use the stacked legend instead */
+  .service-flow__caption {
+    display: none;
+  }
+
+  .service-flow__legend {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    width: 100%;
+    max-width: 22rem;
+    margin: 0.35rem auto 0;
+    padding: 0 0.15rem;
+  }
+
+  .service-flow__legend-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+    row-gap: 0.2rem;
+    align-items: start;
+  }
+
+  .service-flow__legend-title {
+    grid-column: 1 / -1;
+    font-family: 'Antonio', 'Quicksand', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-brand, #003a3e);
+  }
+
+  .service-flow__legend-text {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 0.88rem;
+    font-weight: 500;
+    line-height: 1.55;
+    color: var(--color-muted, #6b7c7e);
+  }
+}

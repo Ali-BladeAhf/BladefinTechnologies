@@ -1,0 +1,470 @@
+.careers-hero {
+  --careers-ink: var(--color-ink, #1a1f20);
+  --careers-muted: var(--color-muted, #6b7c7e);
+  --careers-teal: var(--color-accent, #0a8a8f);
+  --careers-brand: var(--color-brand, #003a3e);
+  --careers-pad-x: var(--nav-pad-x, clamp(1.25rem, 4vw, 4.5rem));
+  --careers-below-nav: clamp(5.5rem, 8vw, 6.75rem);
+  --frame-ghost: #b7b7b7;
+  --frame-offset: 0.55rem;
+  --stage-pad: 0.75rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding: 0 var(--careers-pad-x);
+  overflow-x: clip;
+  background:
+    radial-gradient(ellipse 56% 44% at 88% 20%, rgba(10, 138, 143, 0.12), transparent 62%),
+    radial-gradient(ellipse 38% 34% at 8% 84%, rgba(0, 58, 62, 0.07), transparent 58%),
+    var(--color-surface, #ffffff);
+  font-family: var(--nav-font, inherit);
+  color: var(--careers-ink);
+}
+
+.careers-hero .home-hero__particles {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 96%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 96%);
+}
+
+.careers-hero__inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(2.25rem, 5vw, 4.5rem);
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-top: var(--careers-below-nav);
+  padding-bottom: clamp(2.5rem, 5vw, 4rem);
+  box-sizing: border-box;
+}
+
+.careers-hero__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 36rem;
+  min-width: 0;
+}
+
+.careers-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1.15rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--careers-teal);
+}
+
+.careers-hero__eyebrow-line {
+  display: block;
+  width: 1.75rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--careers-teal);
+  flex-shrink: 0;
+}
+
+.careers-hero__title {
+  margin: 0;
+  font-size: clamp(2rem, 4.2vw, 3.15rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.careers-hero__title-ink,
+.careers-hero__title-accent {
+  display: block;
+}
+
+.careers-hero__title-ink {
+  color: var(--careers-ink);
+}
+
+.careers-hero__title-accent {
+  background: var(--gradient-title);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.careers-hero__text {
+  margin: 1.35rem 0 0;
+  max-width: 34rem;
+  font-size: clamp(0.94rem, 1.2vw, 1.05rem);
+  font-weight: 500;
+  line-height: 1.75;
+  color: var(--careers-muted);
+}
+
+.careers-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.careers-hero__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.4rem 0.35rem 1.05rem;
+  border-radius: 999px;
+  background: var(--gradient-cta);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 58, 62, 0.2);
+}
+
+.careers-hero__btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--careers-brand);
+  font-size: 0.82rem;
+  line-height: 1;
+}
+
+.careers-hero__btn-arrow {
+  display: inline-block;
+  transform: rotate(-45deg);
+}
+
+.careers-hero__media {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  width: 100%;
+}
+
+/*
+  Unique Careers layout — ascending “career ladder” steps:
+  three frames climb right → left, each with ghost border + shadow.
+  Distinct from About diagonal, Contact pair, Industries zigzag, Work bento.
+*/
+.careers-hero__stage {
+  position: relative;
+  width: 100%;
+  min-height: clamp(22rem, 46vw, 28.5rem);
+  padding:
+    calc(var(--stage-pad) + var(--frame-offset) + 0.35rem)
+    calc(var(--stage-pad) + var(--frame-offset) + 1.4rem)
+    calc(var(--stage-pad) + 1.5rem)
+    calc(var(--stage-pad) + 0.25rem);
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+.careers-hero__glow {
+  position: absolute;
+  inset: 12% 4% 10% 8%;
+  z-index: 0;
+  border-radius: 1.75rem;
+  background:
+    linear-gradient(
+      150deg,
+      rgba(10, 138, 143, 0.14),
+      rgba(232, 244, 245, 0.48) 50%,
+      rgba(0, 58, 62, 0.04) 100%
+    );
+  pointer-events: none;
+}
+
+.careers-hero__rail {
+  position: absolute;
+  left: 4%;
+  right: 10%;
+  bottom: 18%;
+  z-index: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--careers-teal) 12%,
+    var(--careers-brand) 50%,
+    var(--careers-teal) 88%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.careers-hero__shot {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+  z-index: var(--shot-z, 1);
+}
+
+.careers-hero__shot-border {
+  position: absolute;
+  top: calc(var(--frame-offset) * -1);
+  left: var(--frame-offset);
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid var(--frame-ghost);
+  border-radius: 1rem;
+  pointer-events: none;
+}
+
+.careers-hero__shot-frame {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #e8eef0;
+  box-shadow:
+    12px 18px 36px rgba(20, 20, 20, 0.16),
+    4px 8px 14px rgba(20, 20, 20, 0.08);
+}
+
+/* Step 1 — lowest, right (mirrored ladder) */
+.careers-hero__shot--one {
+  --shot-z: 3;
+  right: calc(var(--stage-pad) + var(--frame-offset));
+  bottom: var(--stage-pad);
+  width: clamp(8.5rem, 36%, 11.75rem);
+  aspect-ratio: 4 / 5;
+}
+
+.careers-hero__shot--one .careers-hero__shot-frame {
+  box-shadow:
+    14px 20px 38px rgba(20, 20, 20, 0.2),
+    5px 9px 16px rgba(20, 20, 20, 0.1);
+}
+
+/* Step 2 — mid rise */
+.careers-hero__shot--two {
+  --shot-z: 2;
+  right: 28%;
+  bottom: calc(var(--stage-pad) + 18%);
+  width: clamp(9.25rem, 40%, 13rem);
+  aspect-ratio: 5 / 6;
+}
+
+.careers-hero__shot--two .careers-hero__shot-frame {
+  box-shadow:
+    12px 18px 34px rgba(20, 20, 20, 0.17),
+    4px 8px 14px rgba(20, 20, 20, 0.09);
+}
+
+/* Step 3 — highest, left */
+.careers-hero__shot--three {
+  --shot-z: 1;
+  left: var(--stage-pad);
+  top: var(--stage-pad);
+  width: clamp(10rem, 44%, 14.25rem);
+  aspect-ratio: 4 / 5;
+}
+
+.careers-hero__shot--three .careers-hero__shot-frame {
+  box-shadow:
+    10px 16px 32px rgba(20, 20, 20, 0.15),
+    3px 7px 12px rgba(20, 20, 20, 0.08);
+}
+
+.careers-hero__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 1rem;
+  transform: scale(1);
+  transform-origin: center;
+}
+
+.careers-hero__signals {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0;
+  width: 100%;
+  margin: 0;
+  padding: 1rem 0 0;
+  list-style: none;
+  border-top: 1px solid rgba(0, 58, 62, 0.12);
+  box-sizing: border-box;
+}
+
+.careers-hero__signal {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 0.55rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0.2rem 0;
+  white-space: nowrap;
+}
+
+.careers-hero__signal + .careers-hero__signal {
+  border-left: 1px solid rgba(0, 58, 62, 0.12);
+  padding-left: 1.5rem;
+  margin-left: 1.5rem;
+}
+
+.careers-hero__signal-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--careers-brand);
+}
+
+.careers-hero__signal-detail {
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--careers-muted);
+}
+
+.careers-hero__signal-detail::before {
+  content: '·';
+  margin-right: 0.55rem;
+  color: rgba(0, 58, 62, 0.35);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .careers-hero__btn {
+    transition: transform 0.2s ease, filter 0.2s ease;
+  }
+
+  .careers-hero__btn-arrow {
+    transition: transform 0.35s ease;
+  }
+
+  .careers-hero__btn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+
+  .careers-hero__btn:hover .careers-hero__btn-arrow {
+    transform: rotate(0deg);
+  }
+
+  .careers-hero__image {
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .careers-hero__shot:hover .careers-hero__image {
+    transform: scale(1.05);
+  }
+}
+
+@media (max-width: 980px) {
+  .careers-hero {
+    --careers-below-nav: clamp(7.5rem, 14vw, 8.75rem);
+    --careers-pad-x: clamp(1.75rem, 6vw, 3rem);
+  }
+
+  .careers-hero__inner {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 2.75rem;
+    padding-bottom: 3rem;
+  }
+
+  .careers-hero__copy {
+    width: 100%;
+    max-width: 38rem;
+    justify-self: stretch;
+  }
+
+  .careers-hero__media {
+    width: min(100%, 28rem);
+    margin-inline: auto;
+    justify-self: center;
+  }
+
+  .careers-hero__stage {
+    min-height: clamp(20rem, 68vw, 26rem);
+  }
+
+  .careers-hero__signal {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    white-space: normal;
+  }
+
+  .careers-hero__signal + .careers-hero__signal {
+    padding-left: 0.85rem;
+    margin-left: 0.85rem;
+  }
+
+  .careers-hero__signal-label,
+  .careers-hero__signal-detail {
+    font-size: 0.72rem;
+  }
+
+  .careers-hero__signal-detail::before {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .careers-hero {
+    --careers-below-nav: clamp(7rem, 18vw, 8rem);
+    --careers-pad-x: clamp(1.35rem, 5.5vw, 2rem);
+    --frame-offset: 0.45rem;
+    --stage-pad: 0.55rem;
+    min-height: auto;
+  }
+
+  .careers-hero__title {
+    font-size: clamp(1.85rem, 8vw, 2.35rem);
+  }
+
+  .careers-hero__stage {
+    min-height: 19.5rem;
+  }
+
+  .careers-hero__shot--one {
+    width: clamp(7.25rem, 38%, 10rem);
+  }
+
+  .careers-hero__shot--two {
+    width: clamp(7.75rem, 40%, 10.75rem);
+    right: 26%;
+  }
+
+  .careers-hero__shot--three {
+    width: clamp(8.25rem, 44%, 11.5rem);
+  }
+
+  .careers-hero__signals {
+    display: none;
+  }
+}
