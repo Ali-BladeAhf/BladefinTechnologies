@@ -7,6 +7,7 @@ import {
 import JobLogoMark from './JobLogoMark'
 import '../styles/CareersOpenRoles.css'
 
+/** Overlay inset variant for BL/BR chamfer clip styles (2, 5 → high). */
 export const CAREERS_CARD_OVERLAY_CLASS = [
   'careers-roles__card-overlay--low',
   'careers-roles__card-overlay--high',
@@ -78,8 +79,15 @@ export default function CareersRoleCard({
           <p className="careers-roles__card-text">
             {track.text || track.description}
           </p>
-          {action}
         </div>
+
+        {action ? (
+          <div
+            className={`careers-roles__card-footer ${CAREERS_CARD_OVERLAY_CLASS[styleIndex]}`}
+          >
+            {action}
+          </div>
+        ) : null}
       </div>
     </li>
   )

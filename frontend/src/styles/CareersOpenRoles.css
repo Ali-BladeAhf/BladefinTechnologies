@@ -128,6 +128,8 @@
 
 .careers-roles__card-shell {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -163,10 +165,10 @@
 }
 
 .careers-roles__card-overlay {
-  position: absolute;
+  position: relative;
   z-index: 5;
-  left: 1.25rem;
-  right: 1.25rem;
+  /* Same rhythm as Careers eyebrow → title / other section heads */
+  margin: 0.95rem 1.25rem 0;
   width: auto;
   max-width: calc(100% - 2.5rem);
   padding: 0;
@@ -175,11 +177,31 @@
 }
 
 .careers-roles__card-overlay--low {
-  bottom: 1.5rem;
+  margin-left: 1.25rem;
 }
 
+/* Clear ~64px BL chamfer on styles 2 / 5 without lifting the heading */
 .careers-roles__card-overlay--high {
-  bottom: 4rem;
+  margin-left: 2.85rem;
+  max-width: calc(100% - 4.1rem);
+}
+
+.careers-roles__card-footer {
+  position: relative;
+  z-index: 5;
+  margin-top: auto;
+  margin-right: 1.25rem;
+  margin-bottom: 1.5rem;
+  padding: 0;
+}
+
+.careers-roles__card-footer.careers-roles__card-overlay--low {
+  margin-left: 1.25rem;
+}
+
+.careers-roles__card-footer.careers-roles__card-overlay--high {
+  margin-left: 2.85rem;
+  margin-bottom: 2.35rem;
 }
 
 .careers-roles__card-title {
@@ -234,19 +256,16 @@
 }
 
 .careers-roles__meta {
-  position: absolute;
+  position: relative;
   z-index: 4;
   /* Clear ~64px TL clip-path chamfer so labels stay fully visible */
-  top: 3.35rem;
-  left: 2.85rem;
-  right: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.55rem;
   width: auto;
   max-width: calc(100% - 10.5rem);
-  margin: 0;
+  margin: 3.35rem 1.25rem 0 2.85rem;
   padding: 0;
   border-radius: 0;
   background: none;
@@ -285,7 +304,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  margin-top: 0.85rem;
+  margin-top: 0;
   padding: 0.35rem 0.4rem 0.35rem 1.05rem;
   border: none;
   border-radius: 999px;
@@ -376,16 +395,18 @@
     margin-top: 0;
   }
 
-  /* Keep CTA clear of the ~64px BL clip-path chamfer (Salesforce / CRM) */
   .careers-roles__card-overlay--high {
-    bottom: 3.75rem;
-    left: 2.85rem;
-    max-width: calc(100% - 4.1rem);
+    margin-left: 2.45rem;
+    max-width: calc(100% - 3.7rem);
+  }
+
+  .careers-roles__card-footer.careers-roles__card-overlay--high {
+    margin-left: 2.45rem;
+    margin-bottom: 2.1rem;
   }
 
   .careers-roles__meta {
-    top: 2.85rem;
-    left: 2.45rem;
+    margin: 2.85rem 1.1rem 0 2.45rem;
     gap: 0.45rem;
     max-width: calc(100% - 9rem);
   }
@@ -453,16 +474,23 @@
   }
 
   .careers-roles__meta {
-    top: 2.65rem;
-    left: 2.25rem;
+    margin: 2.65rem 1rem 0 2.25rem;
     gap: 0.4rem;
     max-width: calc(100% - 8rem);
   }
 
+  .careers-roles__card-overlay {
+    margin-top: 0.85rem;
+  }
+
   .careers-roles__card-overlay--high {
-    bottom: 3.5rem;
-    left: 2.65rem;
-    max-width: calc(100% - 3.9rem);
+    margin-left: 2.25rem;
+    max-width: calc(100% - 3.5rem);
+  }
+
+  .careers-roles__card-footer.careers-roles__card-overlay--high {
+    margin-left: 2.25rem;
+    margin-bottom: 1.9rem;
   }
 
   .careers-roles__btn {
