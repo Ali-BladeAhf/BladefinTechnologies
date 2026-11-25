@@ -3,42 +3,33 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import ParticlesBackground from './ParticlesBackground'
+import { resolveCopy } from '../lib/homeContent'
+import { resolveMediaUrl } from '../lib/mediaUrl'
 import { useAppSelector } from '../store/hooks'
 import { selectContentData } from '../store/slices/contentSlice'
+import { selectContactHeroSection } from '../store/slices/contact/contactHeroSlice'
+import { selectContactDetailsSection } from '../store/slices/contact/contactDetailsSlice'
 import '../styles/ContactHero.css'
 
-const signals = [
-  {
-    label: 'Reach us',
-    detail: 'Real people reply',
-  },
-  {
-    label: 'Scoped fast',
-    detail: 'Clear next steps',
-  },
-  {
-    label: 'Talk shop',
-    detail: 'No hard sell',
-  },
-]
-
 export default function ContactHero() {
+  const section = useAppSelector(selectContactHeroSection)
+  const details = useAppSelector(selectContactDetailsSection)
   const location = useAppSelector(selectContentData('location')) || {}
-  const LOCATION_DELIVERY = location.delivery || ''
+  const delivery = details?.delivery || location.delivery || ''
   const sectionRef = useRef(null)
 
   useEffect(() => {
-    const section = sectionRef.current
-    if (!section) return
+    const root = sectionRef.current
+    if (!root || !section) return
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const copyBits = gsap.utils.toArray(
       '.contact-hero__eyebrow, .contact-hero__title, .contact-hero__text',
-      section,
+      root,
     )
     const mediaBits = gsap.utils.toArray(
       '.contact-hero__shot, .contact-hero__meta',
-      section,
+      root,
     )
 
     const ctx = gsap.context(() => {
@@ -63,10 +54,18 @@ export default function ContactHero() {
           },
           reduceMotion ? 0 : '-=0.3',
         )
-    }, section)
+    }, root)
 
     return () => ctx.revert()
-  }, [])
+  }, [section])
+
+  if (!section) return null
+
+  const shots = section.shots || []
+  const primary = shots.find((s) => s.variant === 'primary') || shots[0]
+  const secondary = shots.find((s) => s.variant === 'secondary') || shots[1]
+  const signals = section.signals || []
+  const text = resolveCopy(section.text, { LOCATION_DELIVERY: delivery })
 
   return (
     <section
@@ -81,50 +80,51 @@ export default function ContactHero() {
         <div className="contact-hero__copy">
           <p className="contact-hero__eyebrow">
             <span className="contact-hero__eyebrow-line" aria-hidden="true" />
-            Contact
+            {section.eyebrow}
           </p>
 
           <h1 id="contact-hero-heading" className="contact-hero__title">
-            <span className="contact-hero__title-ink">Book a</span>
-            <span className="contact-hero__title-accent">Consultation</span>
+            <span className="contact-hero__title-ink">{section.titleInk}</span>
+            <span className="contact-hero__title-accent">{section.titleAccent}</span>
           </h1>
 
-          <p className="contact-hero__text">
-            Tell us about your Dynamics 365, Salesforce, cloud, Copilot, or AI
-            priorities. {LOCATION_DELIVERY} We will respond promptly.
-          </p>
+          <p className="contact-hero__text">{text}</p>
         </div>
 
         <aside className="contact-hero__aside" aria-label="Consultation signals">
           <div className="contact-hero__stage">
             <span className="contact-hero__glow" aria-hidden="true" />
             <span className="contact-hero__rail" aria-hidden="true" />
-            <figure className="contact-hero__shot contact-hero__shot--primary">
-              <span className="contact-hero__shot-border" aria-hidden="true" />
-              <div className="contact-hero__shot-frame">
-                <img
-                  className="contact-hero__image"
-                  src="https://cdn.pixabay.com/photo/2016/06/25/12/52/laptop-1478822_1280.jpg"
-                  alt="Desk workspace with laptop, notebook, and coffee"
-                />
-              </div>
-            </figure>
-            <figure className="contact-hero__shot contact-hero__shot--secondary">
-              <span className="contact-hero__shot-border" aria-hidden="true" />
-              <div className="contact-hero__shot-frame">
-                <img
-                  className="contact-hero__image"
-                  src="https://cdn.pixabay.com/photo/2019/07/14/16/29/pen-4337524_1280.jpg"
-                  alt="Minimal workspace with notebook and pen"
-                />
-              </div>
-            </figure>
+            {primary ? (
+              <figure className="contact-hero__shot contact-hero__shot--primary">
+                <span className="contact-hero__shot-border" aria-hidden="true" />
+                <div className="contact-hero__shot-frame">
+                  <img
+                    className="contact-hero__image"
+                    src={resolveMediaUrl(primary.src)}
+                    alt={primary.alt || ''}
+                  />
+                </div>
+              </figure>
+            ) : null}
+            {secondary ? (
+              <figure className="contact-hero__shot contact-hero__shot--secondary">
+                <span className="contact-hero__shot-border" aria-hidden="true" />
+                <div className="contact-hero__shot-frame">
+                  <img
+                    className="contact-hero__image"
+                    src={resolveMediaUrl(secondary.src)}
+                    alt={secondary.alt || ''}
+                  />
+                </div>
+              </figure>
+            ) : null}
           </div>
 
           <div className="contact-hero__meta">
             <div className="contact-hero__signals">
               {signals.map((signal) => (
-                <article key={signal.label} className="contact-hero__signal">
+                <article key={signal.id || signal.label} className="contact-hero__signal">
                   <span className="contact-hero__signal-label">{signal.label}</span>
                   <span className="contact-hero__signal-detail">{signal.detail}</span>
                 </article>

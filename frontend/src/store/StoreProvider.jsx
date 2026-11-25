@@ -9,6 +9,7 @@ import { fetchHomePage } from './slices/home/fetchHomePage'
 import { fetchAboutPage } from './slices/about/fetchAboutPage'
 import { fetchIndustriesPage } from './slices/industries/fetchIndustriesPage'
 import { fetchWorkPage } from './slices/work/fetchWorkPage'
+import { fetchContactPage } from './slices/contact/fetchContactPage'
 
 export default function StoreProvider({ children }) {
   const storeRef = useRef(null)
@@ -22,6 +23,7 @@ export default function StoreProvider({ children }) {
     storeRef.current.dispatch(fetchAboutPage())
     storeRef.current.dispatch(fetchIndustriesPage())
     storeRef.current.dispatch(fetchWorkPage())
+    storeRef.current.dispatch(fetchContactPage())
   }
 
   return <Provider store={storeRef.current}>{children}</Provider>

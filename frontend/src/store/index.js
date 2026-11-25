@@ -5,6 +5,7 @@ import cmsHomeReducer from './slices/cms/cmsHomeSlice'
 import cmsAboutReducer from './slices/cms/cmsAboutSlice'
 import cmsIndustriesReducer from './slices/cms/cmsIndustriesSlice'
 import cmsWorkReducer from './slices/cms/cmsWorkSlice'
+import cmsContactReducer from './slices/cms/cmsContactSlice'
 import homeMetaReducer from './slices/home/homeMetaSlice'
 import heroReducer from './slices/home/heroSlice'
 import whoWeAreReducer from './slices/home/whoWeAreSlice'
@@ -26,6 +27,10 @@ import workIntroReducer from './slices/work/workIntroSlice'
 import workEngagementsReducer from './slices/work/workEngagementsSlice'
 import workTestimonialsReducer from './slices/work/workTestimonialsSlice'
 import workCtaReducer from './slices/work/workCtaSlice'
+import contactMetaReducer from './slices/contact/contactMetaSlice'
+import contactHeroReducer from './slices/contact/contactHeroSlice'
+import contactOfficesReducer from './slices/contact/contactOfficesSlice'
+import contactDetailsReducer from './slices/contact/contactDetailsSlice'
 
 export function makeStore() {
   return configureStore({
@@ -36,6 +41,7 @@ export function makeStore() {
       cmsAbout: cmsAboutReducer,
       cmsIndustries: cmsIndustriesReducer,
       cmsWork: cmsWorkReducer,
+      cmsContact: cmsContactReducer,
       homeMeta: homeMetaReducer,
       homeHero: heroReducer,
       homeWhoWeAre: whoWeAreReducer,
@@ -57,6 +63,10 @@ export function makeStore() {
       workEngagements: workEngagementsReducer,
       workTestimonials: workTestimonialsReducer,
       workCta: workCtaReducer,
+      contactMeta: contactMetaReducer,
+      contactHero: contactHeroReducer,
+      contactOffices: contactOfficesReducer,
+      contactDetails: contactDetailsReducer,
     },
     devTools: process.env.NODE_ENV !== 'production',
   })

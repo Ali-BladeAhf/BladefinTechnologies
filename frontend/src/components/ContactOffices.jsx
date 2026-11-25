@@ -1,22 +1,14 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import AppIcon from './AppIcon'
 import ContactDotMap from './ContactDotMap'
-import formBuildingsImage from '../assets/images/form-buildings.jpg'
-import { assetSrc } from '../lib/asset'
+import { resolveMediaUrl } from '../lib/mediaUrl'
 import { useAppSelector } from '../store/hooks'
 import { selectContentData } from '../store/slices/contentSlice'
+import { selectContactOfficesSection } from '../store/slices/contact/contactOfficesSlice'
+import { selectContactDetailsSection } from '../store/slices/contact/contactDetailsSlice'
 import '../styles/ContactOffices.css'
-
-const serviceOptions = [
-  'Dynamics 365 ERP',
-  'Dynamics 365 CRM',
-  'Microsoft Power Platform',
-  'Salesforce',
-  'Cloud & Microsoft Copilot',
-  'AI & Machine Learning',
-]
 
 const initialForm = {
   name: '',
@@ -27,49 +19,34 @@ const initialForm = {
 }
 
 export default function ContactOffices() {
+  const section = useAppSelector(selectContactOfficesSection)
+  const details = useAppSelector(selectContactDetailsSection)
   const location = useAppSelector(selectContentData('location')) || {}
-  const CONTACT_EMAIL = location.email || ''
-  const CONTACT_PHONE = location.phone || ''
-  const CONTACT_PHONE_TEL = location.phoneTel || ''
-  const LOCATION_ADDRESS = location.address || ''
-  const LOCATION_MAPS_URL = location.mapsUrl || ''
-  const LOCATION_META = location.meta || ''
 
-  const offices = [
-    {
-      id: 'kent',
-      region: 'USA',
-      title: 'Kent, WA',
-      detail: LOCATION_ADDRESS,
-      flag: 'https://flagcdn.com/w320/us.png',
-      flagAlt: 'United States flag',
-      lat: 47.3809,
-      lon: -122.1565,
-      mapsUrl: LOCATION_MAPS_URL,
-    },
-    {
-      id: 'pakistan',
-      region: 'Pakistan',
-      title: 'Engineering hub',
-      detail: 'Build and support capacity for US client programs',
-      flag: 'https://flagcdn.com/w320/pk.png',
-      flagAlt: 'Pakistan flag',
-      lat: 30.4,
-      lon: 69.3,
-      mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Pakistan',
-    },
-    {
-      id: 'dubai',
-      region: 'Dubai',
-      title: 'Regional delivery',
-      detail: 'Nearshore coordination across time zones for US teams',
-      flag: 'https://flagcdn.com/w320/ae.png',
-      flagAlt: 'United Arab Emirates flag',
-      lat: 25.2,
-      lon: 55.27,
-      mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Dubai%2C%20United%20Arab%20Emirates',
-    },
-  ]
+  const CONTACT_EMAIL = details?.email || location.email || ''
+  const CONTACT_PHONE = details?.phone || location.phone || ''
+  const CONTACT_PHONE_TEL = details?.phoneTel || location.phoneTel || ''
+  const LOCATION_ADDRESS = details?.address || location.address || ''
+  const LOCATION_MAPS_URL = details?.mapsUrl || location.mapsUrl || ''
+  const LOCATION_META = details?.meta || location.meta || ''
+
+  const offices = useMemo(() => {
+    const list = section?.offices || []
+    return list.map((office) => {
+      const isKent = office.id === 'kent' || office.useLocationMaps
+      return {
+        ...office,
+        detail: isKent ? LOCATION_ADDRESS || office.detail : office.detail,
+        mapsUrl:
+          isKent || office.useLocationMaps
+            ? LOCATION_MAPS_URL || office.mapsUrl
+            : office.mapsUrl,
+      }
+    })
+  }, [section, LOCATION_ADDRESS, LOCATION_MAPS_URL])
+
+  const formCopy = section?.form || {}
+  const serviceOptions = formCopy.serviceOptions || []
 
   const [form, setForm] = useState(initialForm)
   const [activeId, setActiveId] = useState('kent')
@@ -78,14 +55,21 @@ export default function ContactOffices() {
   const messageRef = useRef(null)
   const serviceListId = useId()
 
+  useEffect(() => {
+    if (!offices.length) return
+    if (!offices.some((o) => o.id === activeId)) {
+      setActiveId(offices[0].id)
+    }
+  }, [offices, activeId])
+
   const selectLocation = (id) => {
-    setActiveId(id || 'kent')
+    setActiveId(id || offices[0]?.id || 'kent')
   }
 
   useEffect(() => {
     function onKeyDown(event) {
       if (event.key === 'Escape') {
-        setActiveId('kent')
+        setActiveId(offices[0]?.id || 'kent')
         setServiceOpen(false)
       }
     }
@@ -102,9 +86,8 @@ export default function ContactOffices() {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('pointerdown', onPointerDown)
     }
-  }, [])
+  }, [offices])
 
-  // Lenis smoothWheel steals wheel events; keep overflow scrolling inside the fixed-height textarea.
   useEffect(() => {
     const ta = messageRef.current
     if (!ta) return
@@ -139,6 +122,11 @@ export default function ContactOffices() {
     event.preventDefault()
   }
 
+  if (!section) return null
+
+  const leads = section.leads || []
+  const bgSrc = resolveMediaUrl(formCopy.backgroundImage?.src)
+
   return (
     <section
       className="contact-offices"
@@ -148,22 +136,17 @@ export default function ContactOffices() {
       <div className="contact-offices__inner">
         <header className="contact-offices__header">
           <div className="contact-offices__heading">
-            <p className="contact-offices__eyebrow">Locations</p>
+            <p className="contact-offices__eyebrow">{section.eyebrow}</p>
             <h2 id="contact-offices-heading" className="contact-offices__title">
-              Global Reach With Local Accountability
+              {section.title}
             </h2>
           </div>
           <div className="contact-offices__copy">
-            <p className="contact-offices__lead">
-              Bladefin Technologies is headquartered in Kent, Washington, with
-              delivery capacity in Pakistan and Dubai — so US clients get onshore
-              ownership and offshore execution without losing clarity.
-            </p>
-            <p className="contact-offices__lead">
-              From first conversation through go-live and support, every location
-              stays aligned on the same delivery standard: durable platforms,
-              practical communication, and outcomes that hold after launch.
-            </p>
+            {leads.map((lead, index) => (
+              <p key={index} className="contact-offices__lead">
+                {lead}
+              </p>
+            ))}
           </div>
         </header>
 
@@ -245,30 +228,31 @@ export default function ContactOffices() {
 
           <div className="contact-offices__form-side">
             <div className="contact-offices__form-media">
-              <img
-                className="contact-offices__form-bg"
-                src={assetSrc(formBuildingsImage)}
-                alt=""
-                loading="lazy"
-              />
+              {bgSrc ? (
+                <img
+                  className="contact-offices__form-bg"
+                  src={bgSrc}
+                  alt={formCopy.backgroundImage?.alt || ''}
+                  loading="lazy"
+                />
+              ) : null}
               <span className="contact-offices__form-shade" aria-hidden="true" />
 
               <div className="contact-offices__form-copy">
-                <p className="contact-offices__form-eyebrow">Reach the team</p>
-                <h3 className="contact-offices__form-title">Start a Conversation</h3>
-                <p className="contact-offices__form-text">
-                  Tell us what you are building or modernizing. A Bladefin lead
-                  will follow up with clear next steps.
-                </p>
+                <p className="contact-offices__form-eyebrow">{formCopy.eyebrow}</p>
+                <h3 className="contact-offices__form-title">{formCopy.title}</h3>
+                <p className="contact-offices__form-text">{formCopy.text}</p>
                 <p className="contact-offices__form-meta">{LOCATION_META}</p>
               </div>
             </div>
 
             <aside className="contact-offices__form-panel">
-              <span className="contact-offices__form-badge">Contact</span>
-              <h3 className="contact-offices__form-panel-title">Send us a message</h3>
+              <span className="contact-offices__form-badge">{formCopy.badge}</span>
+              <h3 className="contact-offices__form-panel-title">
+                {formCopy.panelTitle}
+              </h3>
               <p className="contact-offices__form-panel-text">
-                Share a few details and we will reply with the right next step.
+                {formCopy.panelText}
               </p>
 
               <form className="contact-offices__form" onSubmit={handleSubmit}>
@@ -421,7 +405,7 @@ export default function ContactOffices() {
 
                 <div className="contact-offices__actions">
                   <button className="contact-offices__submit" type="submit">
-                    <span>Send Message</span>
+                    <span>{formCopy.submitLabel || 'Send Message'}</span>
                     <span className="contact-offices__submit-icon" aria-hidden="true">
                       <span className="contact-offices__submit-arrow">→</span>
                     </span>
