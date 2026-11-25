@@ -5,7 +5,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import AppIcon from './AppIcon'
 import { useAppSelector } from '../store/hooks'
-import { selectContentData } from '../store/slices/contentSlice'
+import { selectWorkTestimonialsSection } from '../store/slices/work/workTestimonialsSlice'
 import '../styles/WorkTestimonials.css'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -39,21 +39,19 @@ function TestimonialCard({ item }) {
 }
 
 export default function WorkTestimonials() {
-  const work = useAppSelector(selectContentData('work')) || {}
-  const workTestimonials = work.testimonials || { items: [] }
+  const section = useAppSelector(selectWorkTestimonialsSection)
   const sectionRef = useRef(null)
-  const items = workTestimonials.items
-  // Duplicate for seamless loop
+  const items = section?.items || []
   const loopItems = [...items, ...items]
 
   useEffect(() => {
-    const section = sectionRef.current
-    if (!section) return
+    const root = sectionRef.current
+    if (!root || !section) return
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const introBits = gsap.utils.toArray(
       '.work-voices__eyebrow, .work-voices__title',
-      section,
+      root,
     )
 
     const ctx = gsap.context(() => {
@@ -65,15 +63,17 @@ export default function WorkTestimonials() {
         stagger: reduceMotion ? 0 : 0.08,
         ease: 'power3.out',
         scrollTrigger: {
-          trigger: section,
+          trigger: root,
           start: 'top 80%',
           once: true,
         },
       })
-    }, section)
+    }, root)
 
     return () => ctx.revert()
-  }, [])
+  }, [section])
+
+  if (!section) return null
 
   return (
     <section
@@ -86,10 +86,10 @@ export default function WorkTestimonials() {
         <header className="work-voices__header">
           <p className="work-voices__eyebrow">
             <span className="work-voices__eyebrow-line" aria-hidden="true" />
-            {workTestimonials.eyebrow}
+            {section.eyebrow}
           </p>
           <h2 id="work-voices-heading" className="work-voices__title">
-            {workTestimonials.title}
+            {section.title}
           </h2>
         </header>
       </div>
@@ -97,10 +97,7 @@ export default function WorkTestimonials() {
       <div className="work-voices__marquee" aria-label="Client testimonials">
         <div className="work-voices__track">
           {loopItems.map((item, index) => (
-            <TestimonialCard
-              key={`${item.id}-${index}`}
-              item={item}
-            />
+            <TestimonialCard key={`${item.id || item.name}-${index}`} item={item} />
           ))}
         </div>
       </div>

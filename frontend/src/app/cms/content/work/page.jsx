@@ -1,14 +1,9 @@
-import CmsStubPage from '../../../../cms/components/CmsStubPage'
+import WorkContentManager from '../../../../cms/components/work/WorkContentManager'
 
 export const metadata = {
   title: 'Work Content',
 }
 
 export default function Page() {
-  return (
-    <CmsStubPage
-      title="Work Content"
-      description="Edit work page hero, engagements, and testimonials."
-    />
-  )
+  return <WorkContentManager />
 }

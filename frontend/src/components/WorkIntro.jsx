@@ -3,52 +3,39 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { resolveMediaUrl } from '../lib/mediaUrl'
 import { useAppSelector } from '../store/hooks'
-import { selectContentData } from '../store/slices/contentSlice'
+import { selectWorkIntroSection } from '../store/slices/work/workIntroSlice'
 import '../styles/WorkIntro.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const gallery = [
-  {
-    className: 'work-intro__shot--wide',
-    src: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=80',
-    alt: 'Team reviewing delivery outcomes around a shared workspace',
-  },
-  {
-    className: 'work-intro__shot--left',
-    src: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80',
-    alt: 'Laptop with analytics dashboards from a live platform',
-  },
-  {
-    className: 'work-intro__shot--right',
-    src: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1000&q=80',
-    alt: 'Collaborative delivery session with enterprise stakeholders',
-  },
-]
+const GALLERY_CLASS = {
+  wide: 'work-intro__shot--wide',
+  left: 'work-intro__shot--left',
+  right: 'work-intro__shot--right',
+}
 
 export default function WorkIntro() {
+  const section = useAppSelector(selectWorkIntroSection)
   const sectionRef = useRef(null)
-  const work = useAppSelector(selectContentData('work')) || {}
-  const workIntro = work.intro || {}
-  const workCommon = work.common || { items: [] }
 
   useEffect(() => {
-    const section = sectionRef.current
-    if (!section) return
+    const root = sectionRef.current
+    if (!root || !section) return
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const introBits = gsap.utils.toArray(
       '.work-intro__eyebrow, .work-intro__title, .work-intro__text',
-      section,
+      root,
     )
     const commonBits = gsap.utils.toArray(
       '.work-intro__common-eyebrow, .work-intro__common-title',
-      section,
+      root,
     )
-    const items = gsap.utils.toArray('.work-intro__item', section)
-    const shots = gsap.utils.toArray('.work-intro__shot', section)
-    const images = gsap.utils.toArray('.work-intro__image', section)
+    const items = gsap.utils.toArray('.work-intro__item', root)
+    const shots = gsap.utils.toArray('.work-intro__shot', root)
+    const images = gsap.utils.toArray('.work-intro__image', root)
 
     const ctx = gsap.context(() => {
       gsap.set(introBits, { autoAlpha: 0, y: reduceMotion ? 0 : 24 })
@@ -60,7 +47,7 @@ export default function WorkIntro() {
       gsap
         .timeline({
           scrollTrigger: {
-            trigger: section,
+            trigger: root,
             start: 'top 78%',
             once: true,
           },
@@ -115,10 +102,15 @@ export default function WorkIntro() {
           },
           reduceMotion ? 0 : '-=0.25',
         )
-    }, section)
+    }, root)
 
     return () => ctx.revert()
-  }, [])
+  }, [section])
+
+  if (!section) return null
+
+  const common = section.common || { items: [] }
+  const gallery = section.gallery || []
 
   return (
     <section
@@ -132,20 +124,20 @@ export default function WorkIntro() {
           <div className="work-intro__lead">
             <p className="work-intro__eyebrow">
               <span className="work-intro__eyebrow-line" aria-hidden="true" />
-              {workIntro.eyebrow}
+              {section.eyebrow}
             </p>
             <h2 id="work-intro-heading" className="work-intro__title">
-              {workIntro.title}
+              {section.title}
             </h2>
-            <p className="work-intro__text">{workIntro.text}</p>
+            <p className="work-intro__text">{section.text}</p>
           </div>
 
           <div className="work-intro__common">
-            <p className="work-intro__common-eyebrow">{workCommon.eyebrow}</p>
-            <h3 className="work-intro__common-title">{workCommon.title}</h3>
+            <p className="work-intro__common-eyebrow">{common.eyebrow}</p>
+            <h3 className="work-intro__common-title">{common.title}</h3>
 
-            <ul className="work-intro__list" aria-label={workCommon.title}>
-              {workCommon.items.map((item) => (
+            <ul className="work-intro__list" aria-label={common.title}>
+              {(common.items || []).map((item) => (
                 <li key={item.title} className="work-intro__item">
                   <span className="work-intro__mark" aria-hidden="true" />
                   <div className="work-intro__body">
@@ -159,14 +151,19 @@ export default function WorkIntro() {
         </div>
 
         <div className="work-intro__gallery" aria-label="Delivery and collaboration moments">
-          {gallery.map((photo) => (
-            <figure key={photo.className} className={`work-intro__shot ${photo.className}`}>
+          {gallery.map((photo, index) => (
+            <figure
+              key={photo.id || photo.src || index}
+              className={`work-intro__shot ${
+                GALLERY_CLASS[photo.variant] || GALLERY_CLASS.wide
+              }`}
+            >
               <span className="work-intro__shot-border" aria-hidden="true" />
               <div className="work-intro__shot-frame">
                 <img
                   className="work-intro__image"
-                  src={photo.src}
-                  alt={photo.alt}
+                  src={resolveMediaUrl(photo.src)}
+                  alt={photo.alt || ''}
                   loading="lazy"
                 />
               </div>

@@ -3,27 +3,27 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { resolveMediaUrl } from '../lib/mediaUrl'
 import { useAppSelector } from '../store/hooks'
-import { selectContentData } from '../store/slices/contentSlice'
+import { selectWorkEngagementsSection } from '../store/slices/work/workEngagementsSlice'
 import '../styles/WorkEngagements.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
 export default function WorkEngagements() {
+  const section = useAppSelector(selectWorkEngagementsSection)
   const sectionRef = useRef(null)
-  const work = useAppSelector(selectContentData('work')) || {}
-  const workEngagements = work.engagements || { items: [] }
 
   useEffect(() => {
-    const section = sectionRef.current
-    if (!section) return
+    const root = sectionRef.current
+    if (!root || !section) return
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const introBits = gsap.utils.toArray(
       '.work-cases__eyebrow, .work-cases__title, .work-cases__lead',
-      section,
+      root,
     )
-    const items = gsap.utils.toArray('.work-cases__item', section)
+    const items = gsap.utils.toArray('.work-cases__item', root)
 
     const ctx = gsap.context(() => {
       gsap.set(introBits, { autoAlpha: 0, y: reduceMotion ? 0 : 24 })
@@ -32,7 +32,7 @@ export default function WorkEngagements() {
       gsap
         .timeline({
           scrollTrigger: {
-            trigger: section,
+            trigger: root,
             start: 'top 78%',
             once: true,
           },
@@ -55,10 +55,14 @@ export default function WorkEngagements() {
           },
           reduceMotion ? 0 : '-=0.25',
         )
-    }, section)
+    }, root)
 
     return () => ctx.revert()
-  }, [])
+  }, [section])
+
+  if (!section) return null
+
+  const items = section.items || []
 
   return (
     <section
@@ -71,17 +75,17 @@ export default function WorkEngagements() {
         <header className="work-cases__header">
           <p className="work-cases__eyebrow">
             <span className="work-cases__eyebrow-line" aria-hidden="true" />
-            {workEngagements.eyebrow}
+            {section.eyebrow}
           </p>
           <h2 id="work-cases-heading" className="work-cases__title">
-            {workEngagements.title}
+            {section.title}
           </h2>
-          <p className="work-cases__lead">{workEngagements.lead}</p>
+          <p className="work-cases__lead">{section.lead}</p>
         </header>
 
         <div className="work-cases__list">
-          {workEngagements.items.map((item, index) => (
-            <article key={item.id} className="work-cases__item">
+          {items.map((item, index) => (
+            <article key={item.id || index} className="work-cases__item">
               <div className="work-cases__meta">
                 <span className="work-cases__index" aria-hidden="true">
                   {String(index + 1).padStart(2, '0')}
@@ -89,14 +93,14 @@ export default function WorkEngagements() {
                 <p className="work-cases__client">{item.client}</p>
                 <h3 className="work-cases__focus">{item.focus}</h3>
                 {item.tag ? <p className="work-cases__tag">{item.tag}</p> : null}
-                {item.image ? (
+                {item.image?.src ? (
                   <figure className="work-cases__media">
                     <span className="work-cases__media-border" aria-hidden="true" />
                     <div className="work-cases__media-frame">
                       <img
                         className="work-cases__image"
-                        src={item.image.src}
-                        alt={item.image.alt}
+                        src={resolveMediaUrl(item.image.src)}
+                        alt={item.image.alt || ''}
                         loading="lazy"
                       />
                     </div>
@@ -105,7 +109,7 @@ export default function WorkEngagements() {
               </div>
 
               <div className="work-cases__fields">
-                {item.fields.map((field) => (
+                {(item.fields || []).map((field) => (
                   <div key={field.label} className="work-cases__field">
                     <h4 className="work-cases__label">{field.label}</h4>
                     <p className="work-cases__text">{field.text}</p>
