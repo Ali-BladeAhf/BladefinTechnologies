@@ -1,0 +1,161 @@
+{
+  "title": "About Page",
+  "status": "published",
+  "order": ["hero", "whyTrust", "whatGuidesUs", "ourCulture"],
+  "sections": {
+    "hero": {
+      "id": "hero",
+      "label": "Hero",
+      "enabled": true,
+      "eyebrow": "About Bladefin",
+      "titleInk": "Built to Last,",
+      "titleAccent": "Not Just to Ship",
+      "text": "Bladefin Technologies is a consulting and implementation partner for Microsoft Dynamics 365, Salesforce, Cloud, Copilot, and AI. Headquartered at 25216 135th Ave SE, Kent, WA 98042-3422, USA. We serve US clients onshore and offshore, with offshore delivery teams in Pakistan and Dubai.",
+      "cta": {
+        "label": "View Our Work",
+        "href": "/work"
+      },
+      "primaryImage": {
+        "src": "https://images.unsplash.com/photo-1600880292089-90a7e086ee0c?auto=format&fit=crop&w=1200&q=80",
+        "alt": "Enterprise consulting team collaborating in a modern workspace"
+      },
+      "secondaryImage": {
+        "src": "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80",
+        "alt": "Cross-functional delivery team working together"
+      },
+      "facts": [
+        { "id": "purpose", "label": "Purpose", "detail": "Built to last" },
+        { "id": "craft", "label": "Craft", "detail": "Done with care" },
+        { "id": "trust", "label": "Trust", "detail": "Earned in production" }
+      ]
+    },
+    "whyTrust": {
+      "id": "whyTrust",
+      "label": "Why Trust Bladefin",
+      "enabled": true,
+      "eyebrow": "Trust",
+      "title": "Why Clients Trust Bladefin",
+      "lead": "Helps IT, operations, finance, and transformation leaders take enterprise platforms from strategy to production. Advise on Dynamics 365, Salesforce, Power Platform, Azure, Copilot, and applied AI. Implement, integrate, and support so the systems last.",
+      "gallery": [
+        {
+          "id": "g1",
+          "src": "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=1000&q=80",
+          "alt": "Enterprise team in a strategy workshop"
+        },
+        {
+          "id": "g2",
+          "src": "https://images.unsplash.com/photo-1573164713714-d95e436ab8d6?auto=format&fit=crop&w=900&q=80",
+          "alt": "Technology leader presenting platform outcomes"
+        }
+      ],
+      "reasons": [
+        {
+          "id": "advise",
+          "title": "Advise and build",
+          "text": "Strategy and advisory through design, build, deployment, integration, and ongoing support.",
+          "icon": "lucide:compass"
+        },
+        {
+          "id": "platform",
+          "title": "Platform depth",
+          "text": "Specialists in Microsoft Dynamics 365, Power Platform, Salesforce, cloud, and AI.",
+          "icon": "lucide:layers"
+        },
+        {
+          "id": "us-focus",
+          "title": "US enterprise focus",
+          "text": "Headquartered at 25216 135th Ave SE, Kent, WA 98042-3422, USA. We serve US clients onshore and offshore.",
+          "icon": "lucide:building-2"
+        },
+        {
+          "id": "outcomes",
+          "title": "Outcome language",
+          "text": "Faster close, cleaner data, higher adoption, and measurable results, not jargon.",
+          "icon": "lucide:target"
+        },
+        {
+          "id": "craft",
+          "title": "Durable craft",
+          "text": "Built to last, not just to ship, platforms designed for production use and long-term support.",
+          "icon": "lucide:hammer"
+        },
+        {
+          "id": "global",
+          "title": "Global delivery",
+          "text": "Offshore delivery teams in Pakistan and Dubai, scaled under US leadership and accountability.",
+          "icon": "lucide:globe-2"
+        }
+      ]
+    },
+    "whatGuidesUs": {
+      "id": "whatGuidesUs",
+      "label": "What Guides Us",
+      "enabled": true,
+      "eyebrow": "Direction",
+      "title": "What Guides Us",
+      "lead": "Our vision sets the horizon, our mission defines how we deliver, and our values shape every partnership, from discovery and build to launch and beyond.",
+      "guides": [
+        {
+          "id": "vision",
+          "label": "Vision",
+          "text": "To be the enterprise partner known for platforms that last, Dynamics 365, Salesforce, cloud, and AI delivered with craft, clarity, and measurable outcomes."
+        },
+        {
+          "id": "mission",
+          "label": "Mission",
+          "text": "To take clients from advisory through full implementation and support across Microsoft Dynamics 365, Salesforce, Power Platform, Azure, Copilot, and applied machine learning."
+        },
+        {
+          "id": "values",
+          "label": "Values",
+          "text": "Durability over hype, outcomes over jargon, integrity in every engagement, and a client partnership that treats consulting and implementation as one continuous commitment."
+        }
+      ]
+    },
+    "ourCulture": {
+      "id": "ourCulture",
+      "label": "Our Culture",
+      "enabled": true,
+      "eyebrow": "People",
+      "title": "Our Culture",
+      "lead": "Bladefin Technologies works with US and international enterprises that need a firm equally strong at consulting and implementation. Our culture is how we keep that promise, durable craft, clear ownership, and outcomes that hold up in production.",
+      "points": [
+        {
+          "id": "partnership",
+          "title": "One Continuous Partnership",
+          "text": "We stay with you from discovery and design through implementation, integration, and support, so advice and delivery never drift apart.",
+          "icon": "lucide:users"
+        },
+        {
+          "id": "craft",
+          "title": "Craft and Credibility",
+          "text": "Enterprise buyers expect seriousness. We invest in platform expertise, disciplined delivery, and communication that speaks to IT, operations, and finance leaders.",
+          "icon": "lucide:graduation-cap"
+        },
+        {
+          "id": "delivery",
+          "title": "US Hub, Global Delivery",
+          "text": "Headquartered at 25216 135th Ave SE, Kent, WA 98042-3422, USA. We serve US clients onshore and offshore, with offshore delivery teams in Pakistan and Dubai.",
+          "icon": "lucide:globe-2"
+        }
+      ],
+      "gallery": [
+        {
+          "id": "c1",
+          "src": "https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?auto=format&fit=crop&w=900&q=80",
+          "alt": "Modern workspace ready for focused delivery work"
+        },
+        {
+          "id": "c2",
+          "src": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80",
+          "alt": "Developer workstation with code on screen"
+        },
+        {
+          "id": "c3",
+          "src": "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80",
+          "alt": "Engineering desk with monitor and keyboard"
+        }
+      ]
+    }
+  }
+}
