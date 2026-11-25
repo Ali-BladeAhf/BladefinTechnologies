@@ -11,6 +11,8 @@
  *   work_meta, work_hero, work_intro, work_engagements, work_testimonials, work_cta
  * Contact page sections:
  *   contact_meta, contact_hero, contact_offices, contact_details
+ * Careers page sections:
+ *   careers_meta, careers_hero, careers_open_roles
  *
  * Usage: npm run import:content
  */
@@ -45,6 +47,12 @@ import {
   ContactMeta,
   CONTACT_SECTION_KEYS,
 } from '../models/contact/index.js'
+import {
+  getSectionModel as getCareersSectionModel,
+  CareersMeta,
+  CAREERS_SECTION_KEYS,
+} from '../models/careers/index.js'
+import Job from '../models/Job.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dataDir = path.resolve(__dirname, '../../data')
@@ -311,6 +319,81 @@ async function importContactPage(contact) {
   }
 }
 
+async function importCareersPage(careers) {
+  const order = Array.isArray(careers.order)
+    ? careers.order
+    : [...CAREERS_SECTION_KEYS]
+  const sections = careers.sections || {}
+
+  await CareersMeta.findOneAndUpdate(
+    { key: 'careers' },
+    {
+      key: 'careers',
+      title: 'Careers Page',
+      order,
+      status: 'published',
+    },
+    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+  )
+  console.log('✓ collection:careers_meta')
+
+  for (const sectionKey of CAREERS_SECTION_KEYS) {
+    const section = sections[sectionKey]
+    if (!section) continue
+
+    const Model = getCareersSectionModel(sectionKey)
+    const { id, label, enabled, ...rest } = section
+    await Model.findOneAndUpdate(
+      { sectionKey },
+      {
+        sectionKey,
+        label: label || sectionKey,
+        enabled: enabled !== false,
+        status: 'published',
+        content: {
+          ...rest,
+          id: sectionKey,
+          label: label || sectionKey,
+          enabled: enabled !== false,
+        },
+      },
+      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+    )
+    console.log(`✓ careers section:${sectionKey}`)
+  }
+
+  await Content.deleteOne({ key: 'careers' })
+  console.log('✓ removed legacy content:careers')
+}
+
+async function importJobs(jobs) {
+  for (let i = 0; i < jobs.length; i++) {
+    const j = jobs[i]
+    await Job.findOneAndUpdate(
+      { slug: j.slug },
+      {
+        title: j.title,
+        slug: j.slug,
+        department: j.department || '',
+        location: j.location || '',
+        employmentType: j.employmentType || 'full-time',
+        description: j.description || j.text || '',
+        text: j.text || j.description || '',
+        logo: j.logo || '',
+        experience: j.experience || '',
+        vacancies: j.vacancies != null ? String(j.vacancies) : '',
+        gender: j.gender || 'Open',
+        requirements: j.requirements || [],
+        offset: Boolean(j.offset),
+        isOpen: j.isOpen !== false,
+        order: j.order != null ? j.order : i,
+      },
+      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+    )
+  }
+  console.log(`✓ jobs (${jobs.length})`)
+}
+
 async function importServices(services) {
   for (let i = 0; i < services.length; i++) {
     const s = services[i]
@@ -351,7 +434,8 @@ async function main() {
   await importIndustriesPage(readJson('industries.json'))
   await importWorkPage(readJson('work.json'))
   await importContactPage(readJson('contact.json'))
-  await upsertContent('careers', 'Careers / Open Roles', readJson('careers.json'))
+  await importCareersPage(readJson('careers.json'))
+  await importJobs(readJson('jobs.json'))
   await upsertContent('legal-faq', 'FAQ', readJson('legal-faq.json'))
   await upsertContent('legal-privacy', 'Privacy Policy', readJson('legal-privacy.json'))
   await upsertContent('legal-terms', 'Terms of Service', readJson('legal-terms.json'))

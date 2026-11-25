@@ -12,6 +12,7 @@ import aboutRoutes from './about.routes.js'
 import industriesRoutes from './industries.routes.js'
 import workRoutes from './work.routes.js'
 import contactRoutes from './contact.routes.js'
+import careersRoutes from './careers.routes.js'
 
 const router = Router()
 
@@ -31,6 +32,7 @@ router.use('/about', aboutRoutes)
 router.use('/industries', industriesRoutes)
 router.use('/work', workRoutes)
 router.use('/contact', contactRoutes)
+router.use('/careers', careersRoutes)
 router.use('/content', contentRoutes)
 
 export default router
