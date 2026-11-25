@@ -13,15 +13,16 @@ export const ConsentContext = createContext(null)
 /** Returns the default category state: essential=true, everything else=false. */
 function buildDefaultCategories() {
   return Object.fromEntries(
-    Object.values(CATEGORIES).map((cat) => [cat.id, cat.required ? true : false])
+    Object.values(CATEGORIES).map((cat) => [cat.id, cat.required ? true : false]),
   )
 }
 
 /**
- * Synchronously computes the initial state before the first render.
- * Reads the stored cookie so returning visitors never see a flash of the banner.
+ * Client-only consent bootstrap.
+ * Must not run during SSR — `document` / `navigator` are unavailable and would
+ * hydrate a clickable-looking banner that React later abandons as a dead node.
  */
-function initState() {
+function readClientConsentState() {
   const gpc = isGpcEnabled()
   const stored = getConsent()
 
@@ -31,12 +32,13 @@ function initState() {
       hasDecided: true,
       gpcActive: stored.gpc,
       isPreferencesOpen: false,
+      ready: true,
     }
   }
 
   if (gpc) {
     // GPC detected and no prior decision: auto-apply opt-out for non-essential categories.
-    const categories = buildDefaultCategories() // essential=true, rest=false
+    const categories = buildDefaultCategories()
     const record = {
       version: CONSENT_VERSION,
       timestamp: new Date().toISOString(),
@@ -46,15 +48,21 @@ function initState() {
     }
     setConsent(record)
     logConsent(record)
-    return { consent: categories, hasDecided: true, gpcActive: true, isPreferencesOpen: false }
+    return {
+      consent: categories,
+      hasDecided: true,
+      gpcActive: true,
+      isPreferencesOpen: false,
+      ready: true,
+    }
   }
 
-  // No stored decision, no GPC — show the banner.
   return {
     consent: buildDefaultCategories(),
     hasDecided: false,
     gpcActive: false,
     isPreferencesOpen: false,
+    ready: true,
   }
 }
 
@@ -67,15 +75,26 @@ function initState() {
  * @param {{ children: React.ReactNode, region?: string }} props
  */
 export function ConsentProvider({ children, region: _region }) {
-  const [state, setState] = useState(initState)
+  // SSR + first paint: no banner. Client effect decides whether to show it.
+  const [state, setState] = useState({
+    consent: buildDefaultCategories(),
+    hasDecided: true,
+    gpcActive: false,
+    isPreferencesOpen: false,
+    ready: false,
+  })
 
-  // Apply analytics on initial mount if consent was already stored.
   useEffect(() => {
+    setState(readClientConsentState())
+  }, [])
+
+  // Apply analytics on ready mount if consent was already stored.
+  useEffect(() => {
+    if (!state.ready) return
     if (state.consent.analytics) {
       initAnalytics()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [state.ready, state.consent.analytics])
 
   /** @param {object} categories @param {'banner'|'preferences'|'gpc'} source */
   const _persist = useCallback((categories, source) => {
@@ -94,35 +113,60 @@ export function ConsentProvider({ children, region: _region }) {
 
   const acceptAll = useCallback(() => {
     const categories = Object.fromEntries(
-      Object.values(CATEGORIES).map((cat) => [cat.id, true])
+      Object.values(CATEGORIES).map((cat) => [cat.id, true]),
     )
     _persist(categories, 'banner')
-    setState((s) => ({ ...s, consent: categories, hasDecided: true, isPreferencesOpen: false }))
+    setState((s) => ({
+      ...s,
+      consent: categories,
+      hasDecided: true,
+      isPreferencesOpen: false,
+      ready: true,
+    }))
     initAnalytics()
   }, [_persist])
 
   const rejectAll = useCallback(() => {
     const categories = buildDefaultCategories()
-    const hadAnalytics = state.consent.analytics
-    _persist(categories, 'banner')
-    setState((s) => ({ ...s, consent: categories, hasDecided: true, isPreferencesOpen: false }))
-    if (hadAnalytics) teardownAnalytics()
-  }, [_persist, state.consent.analytics])
+    setState((s) => {
+      const hadAnalytics = s.consent.analytics
+      _persist(categories, 'banner')
+      if (hadAnalytics) {
+        // Defer reload teardown so state can settle first
+        queueMicrotask(() => teardownAnalytics())
+      }
+      return {
+        ...s,
+        consent: categories,
+        hasDecided: true,
+        isPreferencesOpen: false,
+        ready: true,
+      }
+    })
+  }, [_persist])
 
   /** @param {Record<string, boolean>} categoryPreferences */
   const save = useCallback(
     (categoryPreferences) => {
-      const categories = { ...categoryPreferences, essential: true } // essential always on
-      const hadAnalytics = state.consent.analytics
-      _persist(categories, 'preferences')
-      setState((s) => ({ ...s, consent: categories, hasDecided: true, isPreferencesOpen: false }))
-      if (categories.analytics && !hadAnalytics) {
-        initAnalytics()
-      } else if (!categories.analytics && hadAnalytics) {
-        teardownAnalytics()
-      }
+      const categories = { ...categoryPreferences, essential: true }
+      setState((s) => {
+        const hadAnalytics = s.consent.analytics
+        _persist(categories, 'preferences')
+        if (categories.analytics && !hadAnalytics) {
+          initAnalytics()
+        } else if (!categories.analytics && hadAnalytics) {
+          queueMicrotask(() => teardownAnalytics())
+        }
+        return {
+          ...s,
+          consent: categories,
+          hasDecided: true,
+          isPreferencesOpen: false,
+          ready: true,
+        }
+      })
     },
-    [_persist, state.consent.analytics]
+    [_persist],
   )
 
   const openPreferences = useCallback(() => {
@@ -140,6 +184,7 @@ export function ConsentProvider({ children, region: _region }) {
         hasDecided: state.hasDecided,
         gpcActive: state.gpcActive,
         isPreferencesOpen: state.isPreferencesOpen,
+        ready: state.ready,
         acceptAll,
         rejectAll,
         save,

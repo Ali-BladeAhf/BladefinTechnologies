@@ -7,6 +7,7 @@ import { ConsentContext } from './ConsentProvider'
  * @property {boolean} hasDecided                    - Whether the visitor has made a choice.
  * @property {boolean} gpcActive                     - Whether GPC is being honored.
  * @property {boolean} isPreferencesOpen             - Whether the preferences dialog is open.
+ * @property {boolean} ready                         - Client bootstrap finished (safe to show banner).
  * @property {() => void} acceptAll                  - Accept all categories.
  * @property {() => void} rejectAll                  - Reject all non-essential categories.
  * @property {(cats: Record<string, boolean>) => void} save - Save specific preferences.

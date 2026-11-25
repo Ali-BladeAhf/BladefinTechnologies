@@ -15,6 +15,17 @@ function CtaArrow() {
   )
 }
 
+function removeOrphanBanners() {
+  if (typeof document === 'undefined') return
+  document.querySelectorAll('.cookie-banner').forEach((node) => {
+    // Only remove nodes React is not managing (no fiber = SSR leftover).
+    const hasFiber = Reflect.ownKeys(node).some((key) =>
+      String(key).startsWith('__reactFiber'),
+    )
+    if (!hasFiber) node.remove()
+  })
+}
+
 /**
  * Non-blocking bottom banner shown on first visit (or after CONSENT_VERSION bump).
  *
@@ -22,20 +33,27 @@ function CtaArrow() {
  *  - "Accept all" and "Reject non-essential" have equal size, weight and visual prominence.
  *  - No dark patterns, no pre-ticked boxes.
  *  - Disappears immediately after any choice — no reload needed.
+ *  - Client-only render so SSR never leaves unclickable leftover markup.
  */
 export function CookieBanner() {
-  const { hasDecided, acceptAll, rejectAll, openPreferences } = useConsent()
-  const isVisible = !hasDecided
+  const { ready, hasDecided, acceptAll, rejectAll, openPreferences } = useConsent()
+  const isVisible = Boolean(ready && !hasDecided)
 
   // Push the footer up so there is a clear gap above the fixed banner.
   useEffect(() => {
     if (!isVisible) {
       document.body.classList.remove(BODY_CLASS)
+      removeOrphanBanners()
       return undefined
     }
     document.body.classList.add(BODY_CLASS)
     return () => document.body.classList.remove(BODY_CLASS)
   }, [isVisible])
+
+  // Sweep orphans on mount (hydration leftovers from older builds).
+  useEffect(() => {
+    removeOrphanBanners()
+  }, [])
 
   if (!isVisible) return null
 
@@ -49,14 +67,18 @@ export function CookieBanner() {
     >
       <div className="cookie-banner__inner">
         <p className="cookie-banner__text">
-          We use cookies to understand how visitors use our site and to improve it.{' '}
+          We use cookies to understand how visitors use our site and to improve
+          it.{' '}
           <Link href="/cookies" className="cookie-banner__notice-link">
             Cookie Notice
           </Link>
         </p>
 
-        <div className="cookie-banner__actions" role="group" aria-label="Cookie consent choices">
-          {/* Equal prominence — same size/weight; primary vs light styles match site CTAs */}
+        <div
+          className="cookie-banner__actions"
+          role="group"
+          aria-label="Cookie consent choices"
+        >
           <button
             type="button"
             className="cookie-banner__btn cookie-banner__btn--reject"
