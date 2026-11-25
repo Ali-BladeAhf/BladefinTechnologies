@@ -1,0 +1,160 @@
+{
+  "title": "Industries Page",
+  "status": "published",
+  "order": ["hero", "serve"],
+  "sections": {
+    "hero": {
+      "id": "hero",
+      "label": "Hero",
+      "enabled": true,
+      "eyebrow": "Industries",
+      "titleInk": "Industries",
+      "titleAccent": "We Serve",
+      "text": "Bladefin Technologies partners with manufacturing, distribution, financial services, and professional services organizations that need Dynamics 365, Salesforce, cloud, and AI delivered with enterprise seriousness.",
+      "cta": {
+        "label": "Talk With Our Team",
+        "href": "/contact"
+      },
+      "shots": [
+        {
+          "id": "shot-1",
+          "variant": "one",
+          "src": "https://cdn.pixabay.com/photo/2015/06/24/15/45/hands-820272_1280.jpg",
+          "alt": "Hands using a touchscreen tablet at a desk with a laptop"
+        },
+        {
+          "id": "shot-2",
+          "variant": "two",
+          "src": "https://cdn.pixabay.com/photo/2018/03/10/12/00/teamwork-3213924_1280.jpg",
+          "alt": "Business team showing unity with a fist bump over an office desk"
+        },
+        {
+          "id": "shot-3",
+          "variant": "three",
+          "src": "https://cdn.pixabay.com/photo/2016/06/03/13/57/digital-marketing-1433427_1280.jpg",
+          "alt": "Tablet with analytics dashboard on a desk in a modern workspace"
+        }
+      ],
+      "focusAreas": [
+        { "id": "manufacturing", "label": "Manufacturing", "detail": "Ops & ERP" },
+        { "id": "distribution", "label": "Distribution", "detail": "Supply chain" },
+        { "id": "financial", "label": "Financial", "detail": "Secure CRM" }
+      ]
+    },
+    "serve": {
+      "id": "serve",
+      "label": "Sectors We Serve",
+      "enabled": true,
+      "eyebrow": "Sectors",
+      "title": "Enterprise Credibility Across Sectors We Know",
+      "leads": [
+        "Bladefin Technologies partners with manufacturing, distribution, financial services, and professional services organizations that need Dynamics 365, Salesforce, cloud, and AI delivered with enterprise seriousness.",
+        "We work alongside operations, finance, and customer teams to design platforms people actually use — cleaner data, stronger process control, and delivery that holds up in regulated, multi-site, and high-volume environments long after go-live."
+      ],
+      "industries": [
+        {
+          "id": "manufacturing",
+          "title": "Manufacturing",
+          "text": "ERP, supply chain, and shop-floor visibility on Dynamics 365, with integrations that keep planning, finance, and operations aligned.",
+          "image": "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=900&q=80",
+          "alt": "Engineer reviewing systems on a shop-floor workstation",
+          "ratio": "a"
+        },
+        {
+          "id": "distribution",
+          "title": "Distribution",
+          "text": "Order-to-cash, inventory, and customer engagement systems that scale with complex multi-warehouse and channel models.",
+          "image": "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=900&q=80",
+          "alt": "Shipping containers stacked at a logistics yard",
+          "ratio": "b"
+        },
+        {
+          "id": "financial",
+          "title": "Financial Services",
+          "text": "Secure CRM, automation, and analytics patterns suited to regulated environments and outcome-focused digital programs.",
+          "image": "https://cdn.pixabay.com/photo/2017/08/30/07/56/money-2696229_1280.jpg",
+          "alt": "Secure financial planning with calculator and currency",
+          "ratio": "c"
+        },
+        {
+          "id": "professional",
+          "title": "Professional Services",
+          "text": "Resource planning, client delivery, and reporting stacks that help firms run leaner engagements with cleaner data.",
+          "image": "https://cdn.pixabay.com/photo/2017/05/04/16/37/meeting-2284501_1280.jpg",
+          "alt": "Client delivery meeting with a professional services team",
+          "ratio": "d"
+        },
+        {
+          "id": "retail",
+          "title": "Retail & Commerce",
+          "text": "Unified commerce, customer data, and store operations platforms that connect digital and physical channels so merchandising, service, and fulfillment stay consistent.",
+          "image": "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80",
+          "alt": "Retail store aisle with merchandise on display",
+          "ratio": "e"
+        },
+        {
+          "id": "healthcare",
+          "title": "Healthcare",
+          "text": "Patient engagement and operations systems built for care teams, with secure workflows that improve coordination, visibility, and service quality across clinical and support staff.",
+          "image": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=900&q=80",
+          "alt": "Healthcare facility corridor for clinical operations",
+          "ratio": "f"
+        },
+        {
+          "id": "energy",
+          "title": "Energy & Utilities",
+          "text": "Asset, field service, and customer platforms for utility operators that improve response times, maintenance planning, and account operations across distributed networks.",
+          "image": "https://images.unsplash.com/photo-1466611653911-95081537e5b7?auto=format&fit=crop&w=900&q=80",
+          "alt": "Wind turbines across an energy generation site",
+          "ratio": "g"
+        },
+        {
+          "id": "logistics",
+          "title": "Logistics",
+          "text": "Fleet, warehouse, and delivery workflows connected end to end so inventory movement, partner handoffs, and customer commitments stay visible and actionable.",
+          "image": "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=900&q=80",
+          "alt": "Delivery trucks staged for logistics operations",
+          "ratio": "h"
+        },
+        {
+          "id": "public-sector",
+          "title": "Public Sector",
+          "text": "Secure case, citizen, and operations systems for agencies that need accountable delivery, clearer reporting, and platforms that support long-term public service goals.",
+          "image": "https://cdn.pixabay.com/photo/2016/11/29/09/16/architecture-1868667_1280.jpg",
+          "alt": "Government and civic architecture exterior",
+          "ratio": "i"
+        },
+        {
+          "id": "technology",
+          "title": "Technology",
+          "text": "CRM, subscription, and delivery platforms for product companies that need cleaner revenue operations, stronger customer journeys, and scalable support processes.",
+          "image": "https://cdn.pixabay.com/photo/2017/10/10/21/47/laptop-2838921_1280.jpg",
+          "alt": "Technology workspace with laptop and digital tools",
+          "ratio": "j"
+        },
+        {
+          "id": "construction",
+          "title": "Construction",
+          "text": "Project, finance, and field systems that keep builds on track with shared visibility across estimating, procurement, job costing, and on-site delivery teams.",
+          "image": "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=900&q=80",
+          "alt": "Construction site with cranes and building framework",
+          "ratio": "k"
+        },
+        {
+          "id": "education",
+          "title": "Education",
+          "text": "Student, campus, and advancement platforms for modern institutions that need connected services, clearer engagement data, and durable administrative workflows.",
+          "image": "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=900&q=80",
+          "alt": "Lecture hall for higher education programs",
+          "ratio": "l"
+        }
+      ],
+      "footerText": "Whether you are modernizing ERP on the shop floor, unifying commerce across channels, or hardening CRM for regulated teams, Bladefin brings the same advise-and-build discipline so industry platforms deliver lasting outcomes.",
+      "footerNote": "Every sector has different pressure points, but the delivery standard stays the same. We assess current systems, design the target operating model, and implement Dynamics 365, Salesforce, cloud, and AI with clear ownership from discovery through go-live. Integrations, data quality, and adoption planning are built into the program, not treated as afterthoughts. That is how plants, warehouses, care teams, and service firms get platforms that keep creating measurable value after launch.",
+      "cta": {
+        "label": "Talk to us",
+        "href": "/contact"
+      }
+    }
+  }
+}
