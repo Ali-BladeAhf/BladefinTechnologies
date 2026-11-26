@@ -340,7 +340,37 @@ export async function listMedia(req, res, next) {
       merged.push(item)
     }
 
-    res.json({ success: true, count: merged.length, data: merged })
+    const total = merged.length
+    const uploads = merged.filter((item) => !item.referenced).length
+    const siteAssets = merged.filter((item) => item.referenced).length
+
+    const rawLimit = Number.parseInt(String(req.query.limit ?? ''), 10)
+    const rawPage = Number.parseInt(String(req.query.page ?? ''), 10)
+    const rawSkip = Number.parseInt(String(req.query.skip ?? ''), 10)
+
+    const limit = Number.isFinite(rawLimit)
+      ? Math.min(Math.max(rawLimit, 1), 100)
+      : 24
+    let page = Number.isFinite(rawPage) ? Math.max(rawPage, 1) : 1
+    if (!Number.isFinite(rawPage) && Number.isFinite(rawSkip) && rawSkip >= 0) {
+      page = Math.floor(rawSkip / limit) + 1
+    }
+
+    const totalPages = Math.max(1, Math.ceil(total / limit) || 1)
+    if (page > totalPages) page = totalPages
+    const skip = (page - 1) * limit
+    const data = merged.slice(skip, skip + limit)
+
+    res.json({
+      success: true,
+      count: data.length,
+      total,
+      page,
+      limit,
+      totalPages,
+      stats: { total, uploads, siteAssets },
+      data,
+    })
   } catch (err) {
     next(err)
   }
@@ -381,19 +411,50 @@ export async function updateMedia(req, res, next) {
       })
     }
 
+    const existing = await Media.findById(req.params.id)
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Media not found' })
+    }
+
     const allowed = {}
     if (req.body.alt != null) allowed.alt = String(req.body.alt)
     if (req.body.folder != null) {
       allowed.folder = String(req.body.folder).replace(/[^a-z0-9-_]/gi, '')
     }
 
+    if (req.file) {
+      const folder = (
+        allowed.folder ||
+        existing.folder ||
+        'general'
+      ).replace(/[^a-z0-9-_]/gi, '')
+      const relativeUrl = `/${env.uploadDir}/${folder}/${req.file.filename}`
+      const previousPath = resolveDiskPath(existing.url)
+
+      allowed.filename = req.file.filename
+      allowed.originalName = req.file.originalname
+      allowed.mimeType = req.file.mimetype
+      allowed.size = req.file.size
+      allowed.url = relativeUrl
+      allowed.folder = folder
+
+      if (
+        previousPath &&
+        previousPath.startsWith(path.resolve(process.cwd(), env.uploadDir)) &&
+        previousPath !== resolveDiskPath(relativeUrl)
+      ) {
+        try {
+          if (fs.existsSync(previousPath)) fs.unlinkSync(previousPath)
+        } catch {
+          /* keep DB update even if old file cleanup fails */
+        }
+      }
+    }
+
     const media = await Media.findByIdAndUpdate(req.params.id, allowed, {
       new: true,
       runValidators: true,
     })
-    if (!media) {
-      return res.status(404).json({ success: false, message: 'Media not found' })
-    }
     res.json({ success: true, data: media })
   } catch (err) {
     next(err)
