@@ -14,6 +14,7 @@ import {
 } from '../../../store/slices/cms/cmsIndustriesSlice'
 import { INDUSTRIES_CMS_SECTIONS } from '../../config/industriesSections'
 import CmsImageField from '../CmsImageField'
+import CmsPagination from '../CmsPagination'
 import '../../styles/CmsHome.css'
 
 const SECTION_META = INDUSTRIES_CMS_SECTIONS
@@ -365,9 +366,22 @@ function HeroEditor({ section, onChange }) {
   )
 }
 
+const SERVE_CARD_PAGE_SIZES = [4, 6, 8, 12]
+
 function ServeEditor({ section, onChange }) {
   const leads = section.leads || []
   const industries = section.industries || []
+  const [cardPage, setCardPage] = useState(1)
+  const [cardPageSize, setCardPageSize] = useState(6)
+
+  const cardTotalPages = Math.max(1, Math.ceil(industries.length / cardPageSize) || 1)
+  const safeCardPage = Math.min(cardPage, cardTotalPages)
+  const cardStart = (safeCardPage - 1) * cardPageSize
+  const pagedIndustries = industries.slice(cardStart, cardStart + cardPageSize)
+
+  useEffect(() => {
+    setCardPage((prev) => Math.min(prev, Math.max(1, Math.ceil(industries.length / cardPageSize) || 1)))
+  }, [industries.length, cardPageSize])
 
   function updateLead(index, value) {
     const next = leads.map((item, i) => (i === index ? value : item))
@@ -403,39 +417,67 @@ function ServeEditor({ section, onChange }) {
         ))}
       </div>
 
-      <h4 className="cms-home__tabpanel-title" style={{ marginTop: '1.25rem' }}>
-        Industry cards
-      </h4>
-      {industries.map((item, index) => (
-        <div key={item.id || index} className="cms-home__grid" style={{ marginTop: '0.75rem' }}>
-          <Field label="Title">
-            <TextInput
-              value={item.title}
-              onChange={(v) => updateIndustry(index, { title: v })}
+      <div className="cms-home__tabpanel-head" style={{ marginTop: '1.25rem' }}>
+        <h4 className="cms-home__tabpanel-title">Industry cards</h4>
+        <span className="cms-home__section-meta">
+          {industries.length
+            ? `${cardStart + 1}–${Math.min(cardStart + cardPageSize, industries.length)} of ${industries.length}`
+            : '0 cards'}
+        </span>
+      </div>
+      {pagedIndustries.map((item, pageIndex) => {
+        const index = cardStart + pageIndex
+        return (
+          <div key={item.id || index} className="cms-home__grid" style={{ marginTop: '0.75rem' }}>
+            <Field label="Title">
+              <TextInput
+                value={item.title}
+                onChange={(v) => updateIndustry(index, { title: v })}
+              />
+            </Field>
+            <Field label="Ratio (a–l)">
+              <TextInput
+                value={item.ratio}
+                onChange={(v) => updateIndustry(index, { ratio: v })}
+              />
+            </Field>
+            <Field label="Text" full>
+              <TextArea
+                value={item.text}
+                onChange={(v) => updateIndustry(index, { text: v })}
+              />
+            </Field>
+            <CmsImageField
+              label="Card image"
+              folder="industries"
+              value={item.image}
+              altValue={item.alt}
+              onChange={(image) => updateIndustry(index, { image })}
+              onAltChange={(alt) => updateIndustry(index, { alt })}
             />
-          </Field>
-          <Field label="Ratio (a–l)">
-            <TextInput
-              value={item.ratio}
-              onChange={(v) => updateIndustry(index, { ratio: v })}
-            />
-          </Field>
-          <Field label="Text" full>
-            <TextArea
-              value={item.text}
-              onChange={(v) => updateIndustry(index, { text: v })}
-            />
-          </Field>
-          <CmsImageField
-            label="Card image"
-            folder="industries"
-            value={item.image}
-            altValue={item.alt}
-            onChange={(image) => updateIndustry(index, { image })}
-            onAltChange={(alt) => updateIndustry(index, { alt })}
-          />
-        </div>
-      ))}
+          </div>
+        )
+      })}
+
+      {industries.length > 0 ? (
+        <CmsPagination
+          page={safeCardPage}
+          totalPages={cardTotalPages}
+          total={industries.length}
+          limit={cardPageSize}
+          rangeStart={
+            industries.length === 0 ? 0 : (safeCardPage - 1) * cardPageSize + 1
+          }
+          rangeEnd={Math.min(industries.length, safeCardPage * cardPageSize)}
+          pageSizeOptions={SERVE_CARD_PAGE_SIZES}
+          itemLabel="cards"
+          onPageChange={setCardPage}
+          onLimitChange={(next) => {
+            setCardPageSize(next)
+            setCardPage(1)
+          }}
+        />
+      ) : null}
 
       <h4 className="cms-home__tabpanel-title" style={{ marginTop: '1.25rem' }}>
         Footer
