@@ -139,12 +139,6 @@ export const cmsNavGroups = [
         href: '/cms/settings',
         icon: 'lucide:settings',
       },
-      {
-        id: 'users',
-        label: 'Users',
-        href: '/cms/users',
-        icon: 'lucide:user-cog',
-      },
     ],
   },
 ]

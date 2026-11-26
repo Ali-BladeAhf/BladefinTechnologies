@@ -494,13 +494,16 @@
 }
 
 .cms-services-sections .cms-home__tabs-bar {
-  justify-content: flex-start;
-  width: auto;
+  justify-content: center;
+  width: 100%;
+  max-width: none;
+  position: static;
 }
 
 .cms-services-sections .cms-home__btn-group {
-  margin: 0;
-  justify-content: flex-start;
+  margin: 0 auto;
+  justify-content: center;
+  width: fit-content;
 }
 
 /* Legal CMS — left-aligned section/question dropdown (replaces tab strips) */
@@ -1174,28 +1177,12 @@
   box-sizing: border-box;
 }
 
+.dialog-close-btn.cms-job-modal__close,
 .cms-job-modal__close {
   position: absolute;
   top: 0.85rem;
   right: 0.85rem;
   z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  border: 1px solid rgba(0, 58, 62, 0.12);
-  border-radius: 50%;
-  background: #ffffff;
-  color: var(--color-brand, #003a3e);
-  cursor: pointer;
-}
-
-.cms-job-modal__close:hover,
-.cms-job-modal__close:focus-visible {
-  border-color: rgba(10, 138, 143, 0.35);
-  color: var(--color-accent, #0a8a8f);
-  outline: none;
 }
 
 .cms-job-modal__body {
@@ -1236,7 +1223,9 @@
   padding: 1.25rem clamp(1rem, 2.5vw, 1.75rem) 2.5rem;
   min-height: calc(100vh - var(--cms-header-h, 4rem));
   background: #f7fafa;
-  overflow: hidden;
+  /* Keep atmosphere clipped horizontally without trapping vertical scroll */
+  overflow-x: clip;
+  overflow-y: visible;
   box-sizing: border-box;
 }
 
@@ -1282,39 +1271,7 @@
 }
 
 .cms-roles-filters__search-field {
-  position: relative;
   min-width: 0;
-}
-
-.cms-roles-filters__search-icon {
-  position: absolute;
-  left: 0.75rem;
-  top: 50%;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transform: translateY(-50%);
-  color: var(--color-muted, #6b7c7e);
-  pointer-events: none;
-}
-
-.cms-roles-filters__search-field .cms-home__field {
-  --field-pad-x: 2.15rem;
-}
-
-.cms-roles-filters__search-field .cms-home__label {
-  left: calc(var(--field-pad-x) - 0.15rem);
-}
-
-.cms-roles-filters__search-field .cms-home__field.is-filled .cms-home__label,
-.cms-roles-filters__search-field
-  .cms-home__input:focus
-  + .cms-home__label,
-.cms-roles-filters__search-field
-  .cms-home__input:not(:placeholder-shown)
-  + .cms-home__label {
-  left: 0.65rem;
 }
 
 .cms-roles-filters .cms-home__label {
@@ -1340,11 +1297,15 @@
 }
 
 .cms-roles-filters__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  min-width: 2.35rem;
   height: 2.35rem;
   min-height: 2.35rem;
-  padding-inline: 0.95rem;
+  padding: 0;
   align-self: end;
-  white-space: nowrap;
 }
 
 .cms-roles-filters__clear:disabled {
@@ -1372,7 +1333,7 @@
   }
 
   .cms-roles-filters__clear {
-    width: 100%;
+    width: 2.35rem;
   }
 }
 

@@ -22,6 +22,10 @@
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Document scroll only — avoid nested overflow fighting trackpads */
+  overflow: visible;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
 }
 
 .cms-shell__sidebar {
@@ -299,21 +303,18 @@
 }
 
 .cms-shell__sidebar-foot {
+  margin-top: auto;
   padding: 0.85rem 1rem 1.1rem;
   border-top: 1px solid rgba(0, 58, 62, 0.08);
 }
 
-.cms-shell__site-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: var(--cms-font-cta);
-  font-weight: 600;
+.cms-shell__copyright {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   color: var(--color-muted);
-}
-
-.cms-shell__site-link:hover {
-  color: var(--color-brand);
+  line-height: 1.35;
 }
 
 .cms-shell__main {
@@ -323,6 +324,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  overflow: visible;
 }
 
 .cms-shell__header {
@@ -613,6 +615,8 @@
 .cms-shell__content {
   flex: 1 1 auto;
   padding: 1.25rem clamp(1rem, 2.5vw, 1.75rem) 2rem;
+  overflow: visible;
+  overscroll-behavior-y: auto;
 }
 
 .cms-shell__backdrop {

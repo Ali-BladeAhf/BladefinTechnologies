@@ -1,7 +1,13 @@
 import axios from 'axios'
+import {
+  getCmsSessionKey,
+  getCmsToken,
+} from '../../cms/lib/cmsAuth'
 
 /**
- * CMS dashboard HTTP client — sends CMS API key + optional bearer token.
+ * CMS dashboard HTTP client.
+ * Prefer session key/token when present; otherwise use NEXT_PUBLIC_CMS_API_KEY
+ * so the CMS works without a login screen.
  */
 const cmsAxios = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api',
@@ -12,13 +18,15 @@ const cmsAxios = axios.create({
 })
 
 cmsAxios.interceptors.request.use((config) => {
-  const cmsKey = process.env.NEXT_PUBLIC_CMS_API_KEY
-  if (cmsKey) {
-    config.headers['X-CMS-Key'] = cmsKey
-  }
-
   if (typeof window !== 'undefined') {
-    const token = window.localStorage.getItem('bladefin_cms_token')
+    const sessionKey = getCmsSessionKey()
+    const envKey = process.env.NEXT_PUBLIC_CMS_API_KEY
+    const cmsKey = sessionKey || envKey
+    if (cmsKey) {
+      config.headers['X-CMS-Key'] = cmsKey
+    }
+
+    const token = getCmsToken()
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }

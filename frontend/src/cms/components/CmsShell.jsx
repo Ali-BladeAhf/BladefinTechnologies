@@ -6,12 +6,35 @@ import CmsSidebar from './CmsSidebar'
 import CmsHeader from './CmsHeader'
 import '../styles/CmsShell.css'
 
+function restoreNativeCmsScroll() {
+  if (typeof document === 'undefined') return
+  const root = document.documentElement
+  const { body } = document
+
+  root.classList.remove('lenis', 'lenis-smooth', 'lenis-scrolling', 'lenis-stopped')
+  body?.classList.remove('lenis', 'lenis-smooth', 'lenis-scrolling', 'lenis-stopped')
+
+  // Prefer document scrolling for CMS dashboards (avoid nested scroll traps).
+  root.style.overflow = ''
+  root.style.height = ''
+  root.style.overscrollBehavior = ''
+  if (body) {
+    body.style.overflow = ''
+    body.style.height = ''
+    body.style.overscrollBehavior = ''
+  }
+}
+
 export default function CmsShell({ children }) {
   const pathname = usePathname()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const closeSidebar = useCallback(() => setSidebarOpen(false), [])
   const toggleSidebar = useCallback(() => setSidebarOpen((open) => !open), [])
+
+  useEffect(() => {
+    restoreNativeCmsScroll()
+  }, [pathname])
 
   useEffect(() => {
     closeSidebar()
@@ -24,10 +47,11 @@ export default function CmsShell({ children }) {
       if (event.key === 'Escape') closeSidebar()
     }
 
+    const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', onKeyDown)
     return () => {
-      document.body.style.overflow = ''
+      document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [sidebarOpen, closeSidebar])

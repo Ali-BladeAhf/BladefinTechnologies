@@ -1,14 +1,10 @@
-import CmsStubPage from '../../../cms/components/CmsStubPage'
+import { redirect } from 'next/navigation'
 
 export const metadata = {
   title: 'Users',
 }
 
+/** Users/RBAC is not part of this CMS — redirect away from the old stub. */
 export default function Page() {
-  return (
-    <CmsStubPage
-      title="Users"
-      description="Manage CMS admin and editor accounts."
-    />
-  )
+  redirect('/cms')
 }
