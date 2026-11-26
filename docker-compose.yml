@@ -1,0 +1,76 @@
+# Bladefin Technologies — local full stack
+# Usage:
+#   cp .env.docker.example .env.docker
+#   docker compose --env-file .env.docker up --build -d
+#   curl -s http://localhost:5000/api/health
+#   open http://localhost:3000
+
+name: bladefin
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: bladefin-mongo
+    restart: unless-stopped
+    ports:
+      - "${MONGO_HOST_PORT:-27017}:27017"
+    volumes:
+      - bladefin_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: bladefin-api
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "${API_HOST_PORT:-5000}:5000"
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGO_TARGET: local
+      MONGODB_URI_LOCAL: mongodb://mongo:27017/bladefin_cms
+      MONGODB_URI_ATLAS: ${MONGODB_URI_ATLAS:-}
+      JWT_SECRET: ${JWT_SECRET:-change-me-docker-dev-secret}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+      CMS_API_KEY: ${CMS_API_KEY:-bladefin-cms-dev-key}
+      UPLOAD_DIR: uploads
+      MAX_FILE_SIZE_MB: ${MAX_FILE_SIZE_MB:-10}
+    volumes:
+      - bladefin_uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:5000/api}
+        NEXT_PUBLIC_CMS_API_KEY: ${CMS_API_KEY:-bladefin-cms-dev-key}
+        NEXT_PUBLIC_ANALYTICS_ID: ${NEXT_PUBLIC_ANALYTICS_ID:-}
+    container_name: bladefin-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_HOST_PORT:-3000}:3000"
+
+volumes:
+  bladefin_mongo_data:
+  bladefin_uploads:
