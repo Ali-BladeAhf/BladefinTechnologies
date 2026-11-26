@@ -1,6 +1,8 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import cmsAxios from '../../api/cmsAxios'
 
+const DEFAULT_LIMIT = 24
+
 export const fetchCmsMedia = createAsyncThunk(
   'cmsMedia/fetchAll',
   async (query = {}, { rejectWithValue }) => {
@@ -8,10 +10,37 @@ export const fetchCmsMedia = createAsyncThunk(
       const params = {}
       const q = String(query.q || '').trim()
       const folder = String(query.folder || '').trim()
+      const page = Math.max(1, Number.parseInt(String(query.page ?? 1), 10) || 1)
+      const limit =
+        Math.min(
+          100,
+          Math.max(
+            1,
+            Number.parseInt(String(query.limit ?? DEFAULT_LIMIT), 10) ||
+              DEFAULT_LIMIT,
+          ),
+        ) || DEFAULT_LIMIT
+
       if (q) params.q = q
       if (folder && folder !== 'all') params.folder = folder
+      params.page = page
+      params.limit = limit
+
       const { data } = await cmsAxios.get('/media', { params })
-      return { items: data.data || [], query: { ...query } }
+      return {
+        items: data.data || [],
+        total: data.total ?? (data.data || []).length,
+        page: data.page ?? page,
+        limit: data.limit ?? limit,
+        totalPages: data.totalPages ?? 1,
+        stats: data.stats || {
+          total: data.total ?? (data.data || []).length,
+          uploads: (data.data || []).filter((item) => !item.referenced).length,
+          siteAssets: (data.data || []).filter((item) => item.referenced)
+            .length,
+        },
+        query: { q, folder: folder || 'all', page, limit },
+      }
     } catch (err) {
       return rejectWithValue(err.message)
     }
@@ -33,7 +62,7 @@ export const uploadCmsMediaItem = createAsyncThunk(
       })
 
       const query = getState().cmsMedia.query || {}
-      await dispatch(fetchCmsMedia(query))
+      await dispatch(fetchCmsMedia({ ...query, page: 1 }))
       return data.data
     } catch (err) {
       return rejectWithValue(err.message)
@@ -43,12 +72,24 @@ export const uploadCmsMediaItem = createAsyncThunk(
 
 export const updateCmsMediaItem = createAsyncThunk(
   'cmsMedia/update',
-  async ({ id, data: body }, { dispatch, getState, rejectWithValue }) => {
+  async ({ id, data: body, file }, { dispatch, getState, rejectWithValue }) => {
     try {
-      const { data } = await cmsAxios.put(`/media/${id}`, body)
+      let response
+      if (file) {
+        const formData = new FormData()
+        formData.append('file', file)
+        if (body?.alt != null) formData.append('alt', body.alt)
+        if (body?.folder != null) formData.append('folder', body.folder)
+        response = await cmsAxios.put(`/media/${id}`, formData, {
+          headers: { 'Content-Type': undefined },
+          timeout: 60000,
+        })
+      } else {
+        response = await cmsAxios.put(`/media/${id}`, body)
+      }
       const query = getState().cmsMedia.query || {}
       await dispatch(fetchCmsMedia(query))
-      return data.data
+      return response.data.data
     } catch (err) {
       return rejectWithValue(err.message)
     }
@@ -71,7 +112,12 @@ export const deleteCmsMediaItem = createAsyncThunk(
 
 const initialState = {
   items: [],
-  query: {},
+  query: { q: '', folder: 'all', page: 1, limit: DEFAULT_LIMIT },
+  total: 0,
+  page: 1,
+  limit: DEFAULT_LIMIT,
+  totalPages: 1,
+  stats: { total: 0, uploads: 0, siteAssets: 0 },
   status: 'idle',
   saveStatus: 'idle',
   error: null,
@@ -95,7 +141,12 @@ const cmsMediaSlice = createSlice({
       .addCase(fetchCmsMedia.fulfilled, (state, action) => {
         state.status = 'succeeded'
         state.items = action.payload.items
-        state.query = action.payload.query || {}
+        state.query = action.payload.query || state.query
+        state.total = action.payload.total
+        state.page = action.payload.page
+        state.limit = action.payload.limit
+        state.totalPages = action.payload.totalPages
+        state.stats = action.payload.stats
       })
       .addCase(fetchCmsMedia.rejected, (state, action) => {
         state.status = 'failed'
@@ -144,3 +195,8 @@ export const selectCmsMedia = (state) => state.cmsMedia.items
 export const selectCmsMediaStatus = (state) => state.cmsMedia.status
 export const selectCmsMediaSaveStatus = (state) => state.cmsMedia.saveStatus
 export const selectCmsMediaError = (state) => state.cmsMedia.error
+export const selectCmsMediaPage = (state) => state.cmsMedia.page
+export const selectCmsMediaLimit = (state) => state.cmsMedia.limit
+export const selectCmsMediaTotal = (state) => state.cmsMedia.total
+export const selectCmsMediaTotalPages = (state) => state.cmsMedia.totalPages
+export const selectCmsMediaStats = (state) => state.cmsMedia.stats

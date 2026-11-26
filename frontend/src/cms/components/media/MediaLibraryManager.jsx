@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AppIcon from '../../../components/AppIcon'
+import DialogCloseButton from '../../../components/DialogCloseButton'
+import CmsPagination from '../CmsPagination'
 import FormSelect from '../FormSelect'
+import '../../../styles/DialogCloseButton.css'
 import { resolveMediaUrl } from '../../utils/mediaUrl'
 import { useAppDispatch, useAppSelector } from '../../../store/hooks'
 import {
@@ -11,8 +14,13 @@ import {
   fetchCmsMedia,
   selectCmsMedia,
   selectCmsMediaError,
+  selectCmsMediaLimit,
+  selectCmsMediaPage,
   selectCmsMediaSaveStatus,
+  selectCmsMediaStats,
   selectCmsMediaStatus,
+  selectCmsMediaTotal,
+  selectCmsMediaTotalPages,
   updateCmsMediaItem,
   uploadCmsMediaItem,
 } from '../../../store/slices/cms/cmsMediaSlice'
@@ -30,6 +38,12 @@ const FOLDER_OPTIONS = [
   { value: 'contact', label: 'Contact' },
   { value: 'services', label: 'Services' },
   { value: 'legal', label: 'Legal' },
+]
+
+const PAGE_SIZE_OPTIONS = [
+  { value: '12', label: '12 / page' },
+  { value: '24', label: '24 / page' },
+  { value: '48', label: '48 / page' },
 ]
 
 const ALLOWED_TYPES = [
@@ -72,27 +86,33 @@ export default function MediaLibraryManager() {
   const loadStatus = useAppSelector(selectCmsMediaStatus)
   const saveStatus = useAppSelector(selectCmsMediaSaveStatus)
   const error = useAppSelector(selectCmsMediaError)
+  const remotePage = useAppSelector(selectCmsMediaPage)
+  const remoteLimit = useAppSelector(selectCmsMediaLimit)
+  const total = useAppSelector(selectCmsMediaTotal)
+  const totalPages = useAppSelector(selectCmsMediaTotalPages)
+  const stats = useAppSelector(selectCmsMediaStats)
+  const pagination = { page: remotePage, limit: remoteLimit, total, totalPages }
 
   const fileInputRef = useRef(null)
+  const replaceInputRef = useRef(null)
   const [view, setView] = useState('grid')
   const [searchQuery, setSearchQuery] = useState('')
   const [folder, setFolder] = useState('all')
   const [uploadFolder, setUploadFolder] = useState('general')
+  const [page, setPage] = useState(1)
+  const [limit, setLimit] = useState(24)
   const [message, setMessage] = useState('')
   const [selectedId, setSelectedId] = useState(null)
   const [altDraft, setAltDraft] = useState('')
-
-  useEffect(() => {
-    dispatch(fetchCmsMedia({ q: '', folder: 'all' }))
-  }, [dispatch])
+  const [dropActive, setDropActive] = useState(false)
 
   useEffect(() => {
     const delay = searchQuery.trim() ? 280 : 0
     const timer = window.setTimeout(() => {
-      dispatch(fetchCmsMedia({ q: searchQuery, folder }))
+      dispatch(fetchCmsMedia({ q: searchQuery, folder, page, limit }))
     }, delay)
     return () => window.clearTimeout(timer)
-  }, [dispatch, searchQuery, folder])
+  }, [dispatch, searchQuery, folder, page, limit])
 
   const selected = useMemo(
     () => items.find((item) => String(item._id) === String(selectedId)) || null,
@@ -103,12 +123,54 @@ export default function MediaLibraryManager() {
     setAltDraft(selected?.alt || '')
   }, [selected])
 
+  useEffect(() => {
+    if (!selectedId) return undefined
+
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setSelectedId(null)
+    }
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [selectedId])
+
   const hasActiveFilters =
     Boolean(searchQuery.trim()) || folder !== 'all'
+
+  const rangeStart =
+    pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1
+  const rangeEnd = Math.min(
+    pagination.total,
+    pagination.page * pagination.limit,
+  )
 
   function clearFilters() {
     setSearchQuery('')
     setFolder('all')
+    setPage(1)
+  }
+
+  function sourceLabel(item) {
+    if (!item?.referenced) return 'Upload'
+    return item.source === 'site' ? 'Public site' : 'On page'
+  }
+
+  function sourceBadgeClass(item) {
+    if (!item?.referenced) return 'cms-media__badge cms-media__badge--upload'
+    return 'cms-media__badge cms-media__badge--site'
+  }
+
+  function openDetails(id) {
+    setSelectedId(id)
+  }
+
+  function closeDetails() {
+    setSelectedId(null)
   }
 
   async function handleFiles(fileList) {
@@ -131,6 +193,7 @@ export default function MediaLibraryManager() {
       )
       if (uploadCmsMediaItem.fulfilled.match(result)) {
         setMessage(`Uploaded “${file.name}”.`)
+        setPage(1)
         setSelectedId(result.payload?._id || null)
       }
     }
@@ -163,6 +226,36 @@ export default function MediaLibraryManager() {
     }
   }
 
+  async function handleReplaceImage(fileList) {
+    if (!selected?._id || selected.referenced) return
+    const file = Array.from(fileList || [])[0]
+    if (!file) return
+    if (
+      !ALLOWED_TYPES.includes(file.type) &&
+      !/\.(jpe?g|png|gif|webp|svg)$/i.test(file.name)
+    ) {
+      setMessage(`Skipped “${file.name}”: unsupported file type.`)
+      return
+    }
+    if (file.size > MAX_BYTES) {
+      setMessage(`Skipped “${file.name}”: larger than 10 MB.`)
+      return
+    }
+    setMessage('')
+    dispatch(clearCmsMediaError())
+    const result = await dispatch(
+      updateCmsMediaItem({
+        id: selected._id,
+        file,
+        data: { alt: altDraft, folder: selected.folder || 'general' },
+      }),
+    )
+    if (updateCmsMediaItem.fulfilled.match(result)) {
+      setMessage(`Replaced image with “${file.name}”.`)
+      if (result.payload?._id) setSelectedId(result.payload._id)
+    }
+  }
+
   function copyUrl(url) {
     if (!url) return
     navigator.clipboard?.writeText(url).then(
@@ -170,6 +263,34 @@ export default function MediaLibraryManager() {
       () => setMessage('Could not copy URL.'),
     )
   }
+
+  function goToPage(nextPage) {
+    const clamped = Math.min(
+      Math.max(1, nextPage),
+      Math.max(1, pagination.totalPages || 1),
+    )
+    setPage(clamped)
+  }
+
+  const paginationControls =
+    pagination.total > 0 ? (
+      <CmsPagination
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        total={pagination.total}
+        limit={limit}
+        rangeStart={rangeStart}
+        rangeEnd={rangeEnd}
+        pageSizeOptions={PAGE_SIZE_OPTIONS.map((o) => Number(o.value))}
+        itemLabel="assets"
+        disabled={loadStatus === 'loading'}
+        onPageChange={goToPage}
+        onLimitChange={(next) => {
+          setLimit(next)
+          setPage(1)
+        }}
+      />
+    ) : null
 
   return (
     <div className="cms-home cms-media">
@@ -224,33 +345,53 @@ export default function MediaLibraryManager() {
         )}
       </div>
 
+      {stats.total || loadStatus === 'succeeded' ? (
+        <div className="cms-media__stats" aria-label="Library summary">
+          <span className="cms-media__stat">
+            <AppIcon icon="lucide:images" size={14} strokeWidth={1.75} />
+            Total <span className="cms-media__stat-value">{stats.total}</span>
+          </span>
+          <span className="cms-media__stat">
+            <AppIcon icon="lucide:upload" size={14} strokeWidth={1.75} />
+            Uploads <span className="cms-media__stat-value">{stats.uploads}</span>
+          </span>
+          <span className="cms-media__stat">
+            <AppIcon icon="lucide:globe" size={14} strokeWidth={1.75} />
+            Site assets{' '}
+            <span className="cms-media__stat-value">{stats.siteAssets}</span>
+          </span>
+        </div>
+      ) : null}
+
       <div className="cms-media__toolbar">
         <div className="cms-media__filters" role="search">
-          <div className="cms-media__search-field">
-            <span className="cms-media__search-icon" aria-hidden="true">
-              <AppIcon icon="mdi:magnify" size={16} />
-            </span>
-            <label
-              className={`cms-home__field${
-                searchQuery ? ' is-filled' : ''
-              }`}
-            >
-              <input
-                className="cms-home__input"
-                type="search"
-                value={searchQuery}
-                placeholder=" "
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Search media"
-              />
-              <span className="cms-home__label">Search media</span>
-            </label>
-          </div>
+          <label
+            className={`cms-home__field cms-media__search-field${
+              searchQuery ? ' is-filled' : ''
+            }`}
+          >
+            <input
+              className="cms-home__input"
+              type="text"
+              value={searchQuery}
+              placeholder=" "
+              onChange={(e) => {
+                setSearchQuery(e.target.value)
+                setPage(1)
+              }}
+              aria-label="Search media"
+              autoComplete="off"
+            />
+            <span className="cms-home__label">Search media</span>
+          </label>
 
           <FormSelect
             label="Folder"
             value={folder}
-            onChange={setFolder}
+            onChange={(value) => {
+              setFolder(value)
+              setPage(1)
+            }}
             options={FOLDER_OPTIONS}
             getOptionLabel={(option) => option.label}
             getOptionValue={(option) => option.value}
@@ -262,8 +403,10 @@ export default function MediaLibraryManager() {
             className="cms-home__ghost-btn cms-media__filters-clear"
             onClick={clearFilters}
             disabled={!hasActiveFilters}
+            aria-label="Clear filters"
+            title="Clear filters"
           >
-            Clear
+            <AppIcon icon="lucide:x" size={16} strokeWidth={2.25} />
           </button>
         </div>
 
@@ -289,297 +432,421 @@ export default function MediaLibraryManager() {
         </div>
       </div>
 
-      <div className="cms-media__layout">
-        <div className="cms-media__main">
-          {loadStatus === 'loading' && !items.length ? (
-            <p className="cms-home__status">Loading media…</p>
-          ) : null}
+      {!selectedId ? (
+        <div className="cms-media__hint" role="status">
+          <p className="cms-media__hint-title">No asset selected</p>
+          <p className="cms-media__hint-text">
+            Click an image in the grid to open details. The grid includes
+            public-site imagery and library uploads. Edit alt text only on
+            uploads; page/site assets stay read-only here.
+          </p>
+        </div>
+      ) : null}
 
-          {!items.length && loadStatus === 'succeeded' ? (
-            <div
-              className="cms-media__empty"
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault()
-                handleFiles(e.dataTransfer.files)
-              }}
-            >
-              <AppIcon icon="lucide:image" size={28} strokeWidth={1.5} />
-              <p className="cms-media__empty-title">
-                {hasActiveFilters ? 'No matching assets' : 'No assets yet'}
-              </p>
-              <p className="cms-media__empty-text">
-                {hasActiveFilters
-                  ? 'Try clearing search or folder filters, or upload a new file.'
-                  : 'Upload images to start building your library, or drop files here.'}
-              </p>
-              {hasActiveFilters ? (
-                <button
-                  type="button"
-                  className="cms-home__ghost-btn"
-                  onClick={clearFilters}
-                >
-                  Clear filters
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="cms-home__ghost-btn"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  Choose files
-                </button>
-              )}
-            </div>
-          ) : null}
+      <div
+        className={`cms-media__main${dropActive ? ' is-drop-active' : ''}`}
+        onDragEnter={(e) => {
+          e.preventDefault()
+          setDropActive(true)
+        }}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDropActive(true)
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) {
+            setDropActive(false)
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDropActive(false)
+          handleFiles(e.dataTransfer.files)
+        }}
+      >
+        {loadStatus === 'loading' && !items.length ? (
+          <p className="cms-home__status">Loading media…</p>
+        ) : null}
 
-          {items.length && view === 'grid' ? (
-            <ul className="cms-media__grid" aria-label="Media grid">
-              {items.map((item, index) => {
-                const active = String(item._id) === String(selectedId)
-                const src = resolveMediaUrl(item.url)
-                const itemKey = `${item._id || 'media'}-${item.url || index}`
-                return (
-                  <li key={itemKey}>
-                    <button
-                      type="button"
-                      className={`cms-media__card${active ? ' is-selected' : ''}`}
-                      onClick={() => setSelectedId(item._id)}
-                    >
-                      <span className="cms-media__card-thumb">
-                        {isImage(item.mimeType) ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={src} alt={item.alt || item.originalName || ''} />
-                        ) : (
-                          <AppIcon icon="lucide:file" size={24} strokeWidth={1.5} />
-                        )}
+        {!items.length && loadStatus === 'succeeded' ? (
+          <div className="cms-media__empty">
+            <span className="cms-media__empty-icon" aria-hidden="true">
+              <AppIcon icon="lucide:image-plus" size={26} strokeWidth={1.5} />
+            </span>
+            <p className="cms-media__empty-title">
+              {hasActiveFilters ? 'No matching assets' : 'No assets yet'}
+            </p>
+            <p className="cms-media__empty-text">
+              {hasActiveFilters
+                ? 'Try clearing search or folder filters, or upload a new file.'
+                : 'Upload images to start building your library, or drop files here.'}
+            </p>
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                className="cms-home__ghost-btn"
+                onClick={clearFilters}
+              >
+                Clear filters
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="cms-home__ghost-btn"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                Choose files
+              </button>
+            )}
+          </div>
+        ) : null}
+
+        {items.length && view === 'grid' ? (
+          <ul className="cms-media__grid" aria-label="Media grid">
+            {items.map((item, index) => {
+              const active = String(item._id) === String(selectedId)
+              const src = resolveMediaUrl(item.url)
+              const itemKey = `${item._id || 'media'}-${item.url || index}`
+              return (
+                <li key={itemKey}>
+                  <button
+                    type="button"
+                    className={`cms-media__card${active ? ' is-selected' : ''}`}
+                    onClick={() => openDetails(item._id)}
+                  >
+                    <span className="cms-media__card-thumb">
+                      {isImage(item.mimeType) ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={src} alt={item.alt || item.originalName || ''} />
+                      ) : (
+                        <AppIcon icon="lucide:file" size={24} strokeWidth={1.5} />
+                      )}
+                      <span className="cms-media__card-badges">
+                        <span className={sourceBadgeClass(item)}>
+                          {sourceLabel(item)}
+                        </span>
                       </span>
-                      <span className="cms-media__card-meta">
-                        <span className="cms-media__card-name">
+                    </span>
+                    <span className="cms-media__card-meta">
+                      <span className="cms-media__card-name">
+                        {item.originalName || item.filename}
+                      </span>
+                      <span className="cms-media__card-sub">
+                        <span>{item.folder || 'general'}</span>
+                        <span className="cms-media__card-dot" aria-hidden="true" />
+                        <span>
+                          {item.referenced
+                            ? sourceLabel(item)
+                            : formatBytes(item.size)}
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
+
+        {items.length && view === 'list' ? (
+          <div className="cms-media__table-wrap">
+            <table className="cms-media__table">
+              <thead>
+                <tr>
+                  <th scope="col">Preview</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Folder</th>
+                  <th scope="col">Size</th>
+                  <th scope="col">Added</th>
+                  <th scope="col">
+                    <span className="cms-media__sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item, index) => {
+                  const active = String(item._id) === String(selectedId)
+                  const src = resolveMediaUrl(item.url)
+                  const itemKey = `${item._id || 'media'}-${item.url || index}`
+                  return (
+                    <tr
+                      key={itemKey}
+                      className={active ? 'is-selected' : ''}
+                      onClick={() => openDetails(item._id)}
+                    >
+                      <td>
+                        <span className="cms-media__list-thumb">
+                          {isImage(item.mimeType) ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={src}
+                              alt={item.alt || item.originalName || ''}
+                            />
+                          ) : (
+                            <AppIcon
+                              icon="lucide:file"
+                              size={18}
+                              strokeWidth={1.5}
+                            />
+                          )}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="cms-media__list-name">
                           {item.originalName || item.filename}
                         </span>
-                        <span className="cms-media__card-sub">
-                          {item.folder || 'general'}
-                          {item.referenced
-                            ? item.source === 'site'
-                              ? ' · Public site'
-                              : ' · On page'
-                            : ` · ${formatBytes(item.size)}`}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : null}
-
-          {items.length && view === 'list' ? (
-            <div className="cms-media__table-wrap">
-              <table className="cms-media__table">
-                <thead>
-                  <tr>
-                    <th scope="col">Preview</th>
-                    <th scope="col">Name</th>
-                    <th scope="col">Folder</th>
-                    <th scope="col">Size</th>
-                    <th scope="col">Added</th>
-                    <th scope="col">
-                      <span className="cms-media__sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item, index) => {
-                    const active = String(item._id) === String(selectedId)
-                    const src = resolveMediaUrl(item.url)
-                    const itemKey = `${item._id || 'media'}-${item.url || index}`
-                    return (
-                      <tr
-                        key={itemKey}
-                        className={active ? 'is-selected' : ''}
-                        onClick={() => setSelectedId(item._id)}
-                      >
-                        <td>
-                          <span className="cms-media__list-thumb">
-                            {isImage(item.mimeType) ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={src}
-                                alt={item.alt || item.originalName || ''}
-                              />
-                            ) : (
-                              <AppIcon
-                                icon="lucide:file"
-                                size={18}
-                                strokeWidth={1.5}
-                              />
-                            )}
-                          </span>
-                        </td>
-                        <td>
-                          <span className="cms-media__list-name">
-                            {item.originalName || item.filename}
-                          </span>
-                        </td>
-                        <td>{item.folder || 'general'}</td>
-                        <td>{formatBytes(item.size)}</td>
-                        <td>{formatDate(item.createdAt)}</td>
-                        <td>
-                          <div className="cms-media__row-actions">
+                      </td>
+                      <td>{item.folder || 'general'}</td>
+                      <td>{formatBytes(item.size)}</td>
+                      <td>{formatDate(item.createdAt)}</td>
+                      <td>
+                        <div className="cms-media__row-actions">
+                          <button
+                            type="button"
+                            className="cms-home__ghost-btn"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              copyUrl(item.url)
+                            }}
+                          >
+                            Copy URL
+                          </button>
+                          {!item.referenced ? (
                             <button
                               type="button"
-                              className="cms-home__ghost-btn"
+                              className="cms-home__danger-btn"
                               onClick={(e) => {
                                 e.stopPropagation()
-                                copyUrl(item.url)
+                                handleDelete(item)
                               }}
                             >
-                              Copy URL
+                              Delete
                             </button>
-                            {!item.referenced ? (
-                              <button
-                                type="button"
-                                className="cms-home__danger-btn"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleDelete(item)
-                                }}
-                              >
-                                Delete
-                              </button>
-                            ) : null}
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : null}
-        </div>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
 
-        <aside className="cms-media__detail cms-panel" aria-label="Asset details">
-          {selected ? (
-            <>
-              <div className="cms-media__detail-preview">
-                {isImage(selected.mimeType) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={resolveMediaUrl(selected.url)}
-                    alt={selected.alt || selected.originalName || ''}
-                  />
-                ) : (
-                  <AppIcon icon="lucide:file" size={36} strokeWidth={1.5} />
-                )}
-              </div>
-              <h3 className="cms-home__tabpanel-title">
-                {selected.originalName || selected.filename}
-              </h3>
-              {selected.referenced ? (
-                <p className="cms-home__section-meta">
-                  {selected.source === 'site'
-                    ? 'Public site asset · read-only here. Copy the URL for use in editors.'
-                    : "Used on a site page · read-only here. Edit alt text in that page's content editor (image field)."}
-                </p>
-              ) : (
-                <p className="cms-home__section-meta">
-                  Library upload · edit alt text below, then save.
-                </p>
-              )}
-              <dl className="cms-media__detail-list">
-                <div>
-                  <dt>Folder</dt>
-                  <dd>{selected.folder || 'general'}</dd>
-                </div>
-                <div>
-                  <dt>Type</dt>
-                  <dd>{selected.mimeType || '—'}</dd>
-                </div>
-                <div>
-                  <dt>Size</dt>
-                  <dd>
-                    {selected.referenced ? '—' : formatBytes(selected.size)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Added</dt>
-                  <dd>{formatDate(selected.createdAt)}</dd>
-                </div>
-                <div>
-                  <dt>URL</dt>
-                  <dd className="cms-media__detail-url">{selected.url}</dd>
-                </div>
-              </dl>
+        {paginationControls}
+      </div>
 
-              {selected.referenced ? (
-                <div className="cms-media__alt-readonly">
-                  <span className="cms-media__alt-readonly-label">Alt text</span>
-                  <p className="cms-media__alt-readonly-value">
-                    {selected.alt?.trim()
-                      ? selected.alt
-                      : 'No alt stored on this page reference. Open the page editor to set it.'}
-                  </p>
-                </div>
-              ) : (
-                <label
-                  className={`cms-home__field cms-home__field--full${
-                    altDraft ? ' is-filled' : ''
-                  }`}
-                >
-                  <input
-                    className="cms-home__input"
-                    value={altDraft}
-                    placeholder=" "
-                    onChange={(e) => setAltDraft(e.target.value)}
-                  />
-                  <span className="cms-home__label">Alt text</span>
-                </label>
-              )}
+      {selected ? (
+        <div
+          className="cms-media__modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Asset details"
+        >
+          <button
+            type="button"
+            className="cms-media__modal-backdrop"
+            aria-label="Close details"
+            onClick={closeDetails}
+          />
+          <div className="cms-media__modal-panel cms-media__modal-card">
+            <DialogCloseButton
+              className="cms-media__modal-close"
+              onClick={closeDetails}
+            />
 
-              <div className="cms-media__detail-actions">
-                <button
-                  type="button"
-                  className="cms-home__ghost-btn"
-                  onClick={() => copyUrl(selected.url)}
-                >
-                  Copy URL
-                </button>
+            <div className="cms-media__modal-grid">
+              <div className="cms-media__modal-col cms-media__modal-col--preview">
+                <div className="cms-media__detail-preview">
+                  <figure className="cms-media__shot">
+                    <span className="cms-media__shot-border" aria-hidden="true" />
+                    <div className="cms-media__shot-frame">
+                      {isImage(selected.mimeType) ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={resolveMediaUrl(selected.url)}
+                          alt={selected.alt || selected.originalName || ''}
+                        />
+                      ) : (
+                        <AppIcon icon="lucide:file" size={36} strokeWidth={1.5} />
+                      )}
+                    </div>
+                  </figure>
+                </div>
                 {!selected.referenced ? (
-                  <>
+                  <div className="cms-media__replace-row">
                     <button
                       type="button"
-                      className="cms-shell__btn cms-shell__btn--primary"
-                      onClick={handleSaveAlt}
+                      className="cms-shell__btn cms-shell__btn--primary cms-media__replace-btn"
+                      onClick={() => replaceInputRef.current?.click()}
                       disabled={saveStatus === 'loading'}
                     >
-                      <span>Save alt</span>
+                      <span>
+                        {saveStatus === 'loading' ? 'Working…' : 'Replace image'}
+                      </span>
+                      <span className="cms-shell__btn-icon" aria-hidden="true">
+                        <span className="cms-shell__btn-arrow">→</span>
+                      </span>
                     </button>
-                    <button
-                      type="button"
-                      className="cms-home__danger-btn"
-                      onClick={() => handleDelete(selected)}
-                    >
-                      Delete
-                    </button>
-                  </>
+                    <input
+                      ref={replaceInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+                      className="cms-media__file-input"
+                      onChange={(e) => {
+                        handleReplaceImage(e.target.files)
+                        e.target.value = ''
+                      }}
+                    />
+                  </div>
                 ) : null}
               </div>
-            </>
-          ) : (
-            <div className="cms-media__detail-empty">
-              <AppIcon icon="lucide:mouse-pointer-click" size={22} strokeWidth={1.5} />
-              <p className="cms-media__detail-empty-title">No asset selected</p>
-              <p className="cms-media__detail-empty-text">
-                Click an image in the grid to open details. The grid includes
-                public-site imagery and library uploads. Edit alt text only on{' '}
-                <strong>uploads</strong>; page/site assets stay read-only here.
-              </p>
+
+              <div className="cms-media__modal-col cms-media__modal-col--meta">
+                <div className="cms-media__detail-badges">
+                  <span className={sourceBadgeClass(selected)}>
+                    {sourceLabel(selected)}
+                  </span>
+                  <span className="cms-media__badge">
+                    {selected.folder || 'general'}
+                  </span>
+                </div>
+                <h3 className="cms-home__tabpanel-title">
+                  {selected.originalName || selected.filename}
+                </h3>
+                {selected.referenced ? (
+                  <p className="cms-home__section-meta">
+                    {selected.source === 'site'
+                      ? 'Public site asset · read-only here. Copy the URL for use in editors.'
+                      : "Used on a site page · read-only here. Edit alt text in that page's content editor (image field)."}
+                  </p>
+                ) : (
+                  <p className="cms-home__section-meta">
+                    Library upload · replace the image, edit alt text, or delete.
+                  </p>
+                )}
+
+                <div className="cms-media__detail-form">
+                  <label className="cms-home__field is-filled">
+                    <input
+                      className="cms-home__input"
+                      type="text"
+                      value={selected.folder || 'general'}
+                      placeholder=" "
+                      readOnly
+                    />
+                    <span className="cms-home__label">Folder</span>
+                  </label>
+                  <label className="cms-home__field is-filled">
+                    <input
+                      className="cms-home__input"
+                      type="text"
+                      value={selected.mimeType || '—'}
+                      placeholder=" "
+                      readOnly
+                    />
+                    <span className="cms-home__label">Type</span>
+                  </label>
+                  <label className="cms-home__field is-filled">
+                    <input
+                      className="cms-home__input"
+                      type="text"
+                      value={
+                        selected.referenced ? '—' : formatBytes(selected.size)
+                      }
+                      placeholder=" "
+                      readOnly
+                    />
+                    <span className="cms-home__label">Size</span>
+                  </label>
+                  <label className="cms-home__field is-filled">
+                    <input
+                      className="cms-home__input"
+                      type="text"
+                      value={formatDate(selected.createdAt)}
+                      placeholder=" "
+                      readOnly
+                    />
+                    <span className="cms-home__label">Added</span>
+                  </label>
+                  <label className="cms-home__field cms-home__field--full is-filled">
+                    <input
+                      className="cms-home__input"
+                      type="text"
+                      value={selected.url || ''}
+                      placeholder=" "
+                      readOnly
+                    />
+                    <span className="cms-home__label">URL</span>
+                  </label>
+                  {selected.referenced ? (
+                    <label className="cms-home__field cms-home__field--full is-filled">
+                      <input
+                        className="cms-home__input"
+                        type="text"
+                        value={
+                          selected.alt?.trim()
+                            ? selected.alt
+                            : 'No alt stored on this page reference'
+                        }
+                        placeholder=" "
+                        readOnly
+                      />
+                      <span className="cms-home__label">Alt text</span>
+                    </label>
+                  ) : (
+                    <label
+                      className={`cms-home__field cms-home__field--full${
+                        altDraft ? ' is-filled' : ''
+                      }`}
+                    >
+                      <input
+                        className="cms-home__input"
+                        value={altDraft}
+                        placeholder=" "
+                        onChange={(e) => setAltDraft(e.target.value)}
+                      />
+                      <span className="cms-home__label">Alt text</span>
+                    </label>
+                  )}
+                </div>
+
+                <div className="cms-media__detail-actions">
+                  <button
+                    type="button"
+                    className="cms-home__ghost-btn"
+                    onClick={() => copyUrl(selected.url)}
+                  >
+                    Copy URL
+                  </button>
+                  {!selected.referenced ? (
+                    <>
+                      <button
+                        type="button"
+                        className="cms-shell__btn cms-shell__btn--primary"
+                        onClick={handleSaveAlt}
+                        disabled={saveStatus === 'loading'}
+                      >
+                        <span>Save alt</span>
+                        <span className="cms-shell__btn-icon" aria-hidden="true">
+                          <span className="cms-shell__btn-arrow">→</span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="cms-home__danger-btn"
+                        onClick={() => handleDelete(selected)}
+                      >
+                        Delete
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              </div>
             </div>
-          )}
-        </aside>
-      </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
