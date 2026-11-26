@@ -102,21 +102,12 @@ html.lenis.lenis-stopped.is-careers-apply-open {
   }
 }
 
+.dialog-close-btn.careers-apply__close,
 .careers-apply__close {
   position: absolute;
   top: 0.85rem;
   right: 0.85rem;
   z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  border: 1px solid rgba(0, 58, 62, 0.12);
-  border-radius: 50%;
-  background: #ffffff;
-  color: var(--apply-brand);
-  cursor: pointer;
 }
 
 .careers-apply__shell {
@@ -851,19 +842,6 @@ html.lenis.lenis-stopped.is-careers-apply-open {
 
   .careers-apply__submit:hover .careers-apply__submit-arrow {
     transform: rotate(0deg);
-  }
-
-  .careers-apply__close {
-    transition:
-      border-color 0.2s ease,
-      color 0.2s ease,
-      background 0.2s ease;
-  }
-
-  .careers-apply__close:hover {
-    border-color: rgba(10, 138, 143, 0.35);
-    color: var(--apply-accent);
-    background: var(--color-accent-soft, #eef6f6);
   }
 
   .careers-apply__shot:hover .careers-apply__shot-image {

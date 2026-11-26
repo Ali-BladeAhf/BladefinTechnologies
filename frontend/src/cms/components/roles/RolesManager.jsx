@@ -4,7 +4,9 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import AppIcon from '../../../components/AppIcon'
+import DialogCloseButton from '../../../components/DialogCloseButton'
 import CareersRoleCard from '../../../components/CareersRoleCard'
+import '../../../styles/DialogCloseButton.css'
 import { useAppDispatch, useAppSelector } from '../../../store/hooks'
 import {
   clearJobsError,
@@ -519,14 +521,11 @@ export default function RolesManager() {
               aria-labelledby="cms-job-modal-title"
               onClick={(event) => event.stopPropagation()}
             >
-              <button
-                type="button"
+              <DialogCloseButton
                 className="cms-job-modal__close"
-                aria-label="Close job form"
+                label="Close job form"
                 onClick={closeForm}
-              >
-                <AppIcon icon="lucide:x" size={18} strokeWidth={2.2} />
-              </button>
+              />
 
               <div className="cms-job-modal__body">
                 <div className="cms-job-modal__head">
@@ -712,9 +711,6 @@ export default function RolesManager() {
       <div className="cms-roles-filters-panel">
         <div className="cms-roles-filters" role="search">
           <div className="cms-roles-filters__search-field">
-            <span className="cms-roles-filters__search-icon" aria-hidden="true">
-              <AppIcon icon="mdi:magnify" size={18} />
-            </span>
             <Field label="Job name">
               <TextInput
                 value={nameQuery}
@@ -752,8 +748,10 @@ export default function RolesManager() {
               setClipFilter('all')
             }}
             disabled={!hasActiveFilters}
+            aria-label="Clear filters"
+            title="Clear filters"
           >
-            Clear
+            <AppIcon icon="lucide:x" size={16} strokeWidth={2.25} />
           </button>
         </div>
       </div>

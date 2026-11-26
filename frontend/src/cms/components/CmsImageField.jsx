@@ -3,11 +3,20 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import AppIcon from '../../components/AppIcon'
+import DialogCloseButton from '../../components/DialogCloseButton'
 import { resolveMediaUrl, uploadCmsMedia } from '../utils/mediaUrl'
 import '../styles/CmsImageField.css'
+import '../../styles/DialogCloseButton.css'
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']
-const ALLOWED_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.gif']
+const ALLOWED_TYPES = [
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/svg+xml',
+]
+const ALLOWED_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg']
 const MAX_BYTES = 10 * 1024 * 1024
 
 function detectMode(value) {
@@ -149,7 +158,7 @@ export default function CmsImageField({
     setError('')
 
     if (!isAllowedImage(file)) {
-      setError('Please upload a JPG, PNG, WEBP, or GIF file.')
+      setError('Please upload a JPG, PNG, WEBP, GIF, or SVG file.')
       return
     }
     if (file.size > MAX_BYTES) {
@@ -229,15 +238,11 @@ export default function CmsImageField({
                 <h3 id={`${id}-dialog-title`} className="cms-image-field__dialog-title">
                   Upload {label.toLowerCase()}
                 </h3>
-                <button
-                  type="button"
+                <DialogCloseButton
                   className="cms-image-field__dialog-close"
-                  aria-label="Close"
                   disabled={phase === 'uploading'}
                   onClick={closeDialog}
-                >
-                  <AppIcon icon="lucide:x" size={16} />
-                </button>
+                />
               </div>
 
               <div
@@ -289,7 +294,7 @@ export default function CmsImageField({
                         Please wait while we save the file.
                       </p>
                       <p id={`${id}-types`} className="cms-image-field__drop-types">
-                        JPG, PNG, WEBP, GIF (max 10MB)
+                        JPG, PNG, WEBP, GIF, SVG (max 10MB)
                       </p>
                     </div>
                   </>
@@ -306,7 +311,7 @@ export default function CmsImageField({
                         your machine.
                       </p>
                       <p id={`${id}-types`} className="cms-image-field__drop-types">
-                        JPG, PNG, WEBP, GIF (max 10MB)
+                        JPG, PNG, WEBP, GIF, SVG (max 10MB)
                       </p>
                       {fileName ? (
                         <p className="cms-image-field__drop-selected" title={fileName}>
@@ -324,7 +329,7 @@ export default function CmsImageField({
                 ref={fileInputRef}
                 className="cms-image-field__file-input"
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,.jpg,.jpeg,.png,.webp,.gif,.svg"
                 onChange={(e) => {
                   handleFile(e.target.files?.[0])
                   e.target.value = ''

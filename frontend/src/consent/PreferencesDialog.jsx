@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
+import DialogCloseButton from '../components/DialogCloseButton'
 import { useConsent } from './useConsent'
 import { CATEGORIES } from './config'
 import { getCookieRegistrySync } from './cookieRegistry'
 import '../styles/PreferencesDialog.css'
+import '../styles/DialogCloseButton.css'
 
 /** All elements that can receive keyboard focus. */
 const FOCUSABLE_SELECTORS = [
@@ -123,14 +125,11 @@ export function PreferencesDialog() {
           <h2 id="pref-dialog-title" className="pref-dialog__title">
             Cookie preferences
           </h2>
-          <button
-            type="button"
+          <DialogCloseButton
             className="pref-dialog__close"
+            label="Close cookie preferences dialog"
             onClick={closePreferences}
-            aria-label="Close cookie preferences dialog"
-          >
-            <span aria-hidden="true">✕</span>
-          </button>
+          />
         </div>
 
         {/* Body */}

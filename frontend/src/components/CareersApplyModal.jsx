@@ -5,11 +5,13 @@ import { createPortal } from 'react-dom'
 import gsap from 'gsap'
 import { useLenis } from 'lenis/react'
 import AppIcon from './AppIcon'
+import DialogCloseButton from './DialogCloseButton'
 import hrHandshake from '../assets/images/careers/hr-handshake.jpg'
 import hrInterview from '../assets/images/careers/hr-interview.jpg'
 import { assetSrc } from '../lib/asset'
 import { lenisEase } from '../lib/motion'
 import '../styles/CareersApplyModal.css'
+import '../styles/DialogCloseButton.css'
 
 const HR_SHOTS = [
   {
@@ -701,14 +703,11 @@ export default function CareersApplyModal({ open, roleTitle, roleLocation, onClo
         aria-labelledby="careers-apply-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <button
-          type="button"
+        <DialogCloseButton
           className="careers-apply__close"
-          aria-label="Close application form"
+          label="Close application form"
           onClick={closeWithMotion}
-        >
-          <AppIcon icon="lucide:x" size={18} strokeWidth={2.2} />
-        </button>
+        />
 
         <div className="careers-apply__body">
         <div className="careers-apply__shell">
