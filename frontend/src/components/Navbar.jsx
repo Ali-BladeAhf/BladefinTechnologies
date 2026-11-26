@@ -5,15 +5,19 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLenis } from 'lenis/react'
 import AppIcon from './AppIcon'
-import logo from '../assets/bladefin-logo.png'
+import logoFallback from '../assets/bladefin-logo.png'
 import { assetSrc } from '../lib/asset'
+import { resolveMediaUrl } from '../lib/mediaUrl'
 import { useAppSelector } from '../store/hooks'
+import {
+  selectSiteLogo,
+  selectSiteName,
+  selectSiteSocialLinks,
+} from '../store/slices/siteSettingsSlice'
 import '../styles/Navbar.css'
 
 /** Mega-menu hover only — sticky/loader run on all breakpoints. */
 const MEGA_DESKTOP_MIN = 901
-
-const linkedInHref = 'https://www.linkedin.com/company/bladefintechnologies'
 
 function StairsIcon({ size = 18 }) {
   return (
@@ -49,12 +53,18 @@ function isMegaDesktop() {
 
 export default function Navbar() {
   const serviceCatalog = useAppSelector((s) => s.services.items)
+  const siteName = useAppSelector(selectSiteName)
+  const siteLogo = useAppSelector(selectSiteLogo)
+  const socialLinks = useAppSelector(selectSiteSocialLinks)
+  const logoSrc =
+    resolveMediaUrl(siteLogo) || assetSrc(logoFallback)
   const serviceLinks = serviceCatalog.map((service) => ({
     id: service.id,
     path: service.path,
     title: service.title,
     logo: service.logo,
   }))
+  const compactSocial = socialLinks.length > 1
   const [menuOpen, setMenuOpen] = useState(false)
   const [servicesOpen, setServicesOpen] = useState(false)
   /** Visible at top + when scrolling up; hides while scrolling down. */
@@ -315,9 +325,9 @@ export default function Navbar() {
             onClick={closeMenu}
             onMouseEnter={closeServicesMenu}
           >
-            <img className="navbar__logo" src={assetSrc(logo)} alt="" />
+            <img className="navbar__logo" src={logoSrc} alt="" />
             <span className="navbar__brand-text">
-              <span className="navbar__brand-name">Bladefin Technologies</span>
+              <span className="navbar__brand-name">{siteName}</span>
               <span className="navbar__brand-tag">Built to last, not just to ship</span>
             </span>
           </Link>
@@ -456,24 +466,39 @@ export default function Navbar() {
               })}
             </nav>
 
-            <a
-              className="navbar__cta"
-              href={linkedInHref}
-              target="_blank"
-              rel="noreferrer"
-              onClick={closeMenu}
-              onMouseEnter={closeServicesMenu}
-            >
-              <span className="navbar__cta-text">Follow on LinkedIn</span>
-              <span className="navbar__cta-icon" aria-hidden="true">
-                <span className="navbar__cta-glyph navbar__cta-glyph--default">
-                  <AppIcon icon="fa6-brands:linkedin-in" size={12} />
-                </span>
-                <span className="navbar__cta-glyph navbar__cta-glyph--hover">
-                  <AppIcon icon="fa6-brands:linkedin" size={16} />
-                </span>
-              </span>
-            </a>
+            {socialLinks.length > 0 ? (
+              <div className="navbar__socials">
+                {socialLinks.map((item) => (
+                  <a
+                    key={`${item.platform}-${item.url}`}
+                    className={`navbar__cta${compactSocial ? ' navbar__cta--icon' : ''}`}
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Follow on ${item.label}`}
+                    onClick={closeMenu}
+                    onMouseEnter={closeServicesMenu}
+                  >
+                    {!compactSocial ? (
+                      <span className="navbar__cta-text">
+                        Follow on {item.label}
+                      </span>
+                    ) : null}
+                    <span className="navbar__cta-icon" aria-hidden="true">
+                      <span className="navbar__cta-glyph navbar__cta-glyph--default">
+                        <AppIcon icon={item.icon} size={12} />
+                      </span>
+                      <span className="navbar__cta-glyph navbar__cta-glyph--hover">
+                        <AppIcon
+                          icon={item.hoverIcon || item.icon}
+                          size={16}
+                        />
+                      </span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <button

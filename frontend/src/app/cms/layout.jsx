@@ -1,5 +1,6 @@
 import StoreProvider from '../../store/StoreProvider'
 import CmsShell from '../../cms/components/CmsShell'
+import SiteFavicon from '../../components/SiteFavicon'
 
 export const metadata = {
   title: {
@@ -15,6 +16,7 @@ export const metadata = {
 export default function CmsLayout({ children }) {
   return (
     <StoreProvider>
+      <SiteFavicon />
       <CmsShell>{children}</CmsShell>
     </StoreProvider>
   )

@@ -10,6 +10,8 @@ import cmsCareersReducer from './slices/cms/cmsCareersSlice'
 import cmsLegalReducer from './slices/cms/cmsLegalSlice'
 import cmsServicesReducer from './slices/cms/cmsServicesSlice'
 import cmsMediaReducer from './slices/cms/cmsMediaSlice'
+import cmsSettingsReducer from './slices/cms/cmsSettingsSlice'
+import siteSettingsReducer from './slices/siteSettingsSlice'
 import jobsReducer from './slices/jobsSlice'
 import homeMetaReducer from './slices/home/homeMetaSlice'
 import heroReducer from './slices/home/heroSlice'
@@ -55,6 +57,8 @@ export function makeStore() {
       cmsLegal: cmsLegalReducer,
       cmsServices: cmsServicesReducer,
       cmsMedia: cmsMediaReducer,
+      cmsSettings: cmsSettingsReducer,
+      siteSettings: siteSettingsReducer,
       homeMeta: homeMetaReducer,
       homeHero: heroReducer,
       homeWhoWeAre: whoWeAreReducer,

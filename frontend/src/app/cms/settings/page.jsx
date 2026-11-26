@@ -1,14 +1,9 @@
-import CmsStubPage from '../../../cms/components/CmsStubPage'
+import SettingsManager from '../../../cms/components/settings/SettingsManager'
 
 export const metadata = {
   title: 'Settings',
 }
 
 export default function Page() {
-  return (
-    <CmsStubPage
-      title="Settings"
-      description="Manage site-wide CMS settings."
-    />
-  )
+  return <SettingsManager />
 }

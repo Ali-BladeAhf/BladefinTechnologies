@@ -1,0 +1,105 @@
+.cms-settings__list-block {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(0, 58, 62, 0.08);
+}
+
+.cms-settings__list-block .cms-home__tabpanel-head {
+  align-items: flex-start;
+  margin-bottom: 0;
+}
+
+.cms-settings__list-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--color-brand, #003a3e);
+}
+
+.cms-settings__list-hint {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: var(--color-muted, #6b7c7e);
+}
+
+.cms-settings__branding-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  padding-top: 0.35rem;
+}
+
+@media (max-width: 720px) {
+  .cms-settings__branding-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cms-settings__list-rows {
+  display: grid;
+  gap: 0.65rem;
+  padding-top: 0.35rem;
+}
+
+.cms-settings__list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.cms-settings__list-row .cms-home__field {
+  margin: 0;
+  grid-column: auto;
+  width: 100%;
+}
+
+.cms-settings__social-row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr) auto;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.cms-settings__social-row .cms-home__field {
+  margin: 0;
+  grid-column: auto;
+  width: 100%;
+}
+
+.cms-settings__social-platform {
+  --field-h: 2.75rem;
+  margin: 0;
+  grid-column: auto;
+}
+
+.cms-settings__row-remove {
+  flex-shrink: 0;
+  align-self: center;
+  width: auto;
+  min-width: max-content;
+  white-space: nowrap;
+  height: 2.35rem;
+  padding-inline: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .cms-settings__list-block .cms-home__tabpanel-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cms-settings__list-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .cms-settings__social-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .cms-settings__social-platform {
+    grid-column: 1 / -1;
+  }
+}

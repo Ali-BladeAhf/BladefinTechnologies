@@ -2,15 +2,21 @@
 
 import Link from 'next/link'
 import AppIcon from './AppIcon'
-import logo from '../assets/bladefin-logo.png'
+import logoFallback from '../assets/bladefin-logo.png'
 import { assetSrc } from '../lib/asset'
+import { resolveMediaUrl } from '../lib/mediaUrl'
 import { useAppSelector } from '../store/hooks'
 import { selectContentData } from '../store/slices/contentSlice'
+import {
+  phoneToTel,
+  selectSiteEmails,
+  selectSiteLogo,
+  selectSiteName,
+  selectSitePhones,
+  selectSiteSocialLinks,
+} from '../store/slices/siteSettingsSlice'
 import { useConsent } from '../consent/useConsent'
 import '../styles/SiteFooter.css'
-
-const linkedInHref =
-  'https://www.linkedin.com/company/bladefintechnologies'
 
 const quickLinks = [
   { label: 'Home', to: '/' },
@@ -52,18 +58,49 @@ function FooterNavLink({ link }) {
   )
 }
 
+function SocialLink({ item, compact = false }) {
+  return (
+    <a
+      className={`site-footer__linkedin${compact ? ' site-footer__linkedin--icon' : ''}`}
+      href={item.url}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`Follow on ${item.label}`}
+    >
+      {!compact ? (
+        <span className="site-footer__linkedin-text">
+          Follow on {item.label}
+        </span>
+      ) : null}
+      <span className="site-footer__linkedin-icon" aria-hidden="true">
+        <span className="site-footer__linkedin-glyph site-footer__linkedin-glyph--default">
+          <AppIcon icon={item.icon} size={12} />
+        </span>
+        <span className="site-footer__linkedin-glyph site-footer__linkedin-glyph--hover">
+          <AppIcon icon={item.hoverIcon || item.icon} size={16} />
+        </span>
+      </span>
+    </a>
+  )
+}
+
 export default function SiteFooter() {
   const { openPreferences } = useConsent()
   const location = useAppSelector(selectContentData('location')) || {}
+  const siteName = useAppSelector(selectSiteName)
+  const siteLogo = useAppSelector(selectSiteLogo)
+  const emails = useAppSelector(selectSiteEmails)
+  const phones = useAppSelector(selectSitePhones)
+  const socialLinks = useAppSelector(selectSiteSocialLinks)
+  const logoSrc =
+    resolveMediaUrl(siteLogo) || assetSrc(logoFallback)
   const serviceCatalog = useAppSelector((s) => s.services.items)
   const serviceLinks = serviceCatalog.map((service) => ({
     label: service.title,
     to: service.path,
   }))
-  const CONTACT_EMAIL = location.email || ''
-  const CONTACT_PHONE = location.phone || ''
-  const CONTACT_PHONE_TEL = location.phoneTel || ''
   const LOCATION_ADDRESS = location.address || ''
+  const compactSocial = socialLinks.length > 1
 
   return (
     <footer className="site-footer">
@@ -71,9 +108,9 @@ export default function SiteFooter() {
         <div className="site-footer__main">
           <div className="site-footer__brand-block">
             <Link className="site-footer__brand" href="/">
-              <img className="site-footer__logo" src={assetSrc(logo)} alt="" />
+              <img className="site-footer__logo" src={logoSrc} alt="" />
               <span className="site-footer__brand-text">
-                <span className="site-footer__brand-name">Bladefin Technologies</span>
+                <span className="site-footer__brand-name">{siteName}</span>
                 <span className="site-footer__brand-tag">
                   Built to last, not just to ship
                 </span>
@@ -83,22 +120,17 @@ export default function SiteFooter() {
               Headquartered at {LOCATION_ADDRESS}. We serve US clients onshore and
               offshore, with delivery teams in Pakistan and Dubai.
             </p>
-            <a
-              className="site-footer__linkedin"
-              href={linkedInHref}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <span className="site-footer__linkedin-text">Follow on LinkedIn</span>
-              <span className="site-footer__linkedin-icon" aria-hidden="true">
-                <span className="site-footer__linkedin-glyph site-footer__linkedin-glyph--default">
-                  <AppIcon icon="fa6-brands:linkedin-in" size={12} />
-                </span>
-                <span className="site-footer__linkedin-glyph site-footer__linkedin-glyph--hover">
-                  <AppIcon icon="fa6-brands:linkedin" size={16} />
-                </span>
-              </span>
-            </a>
+            {socialLinks.length > 0 ? (
+              <div className="site-footer__socials">
+                {socialLinks.map((item) => (
+                  <SocialLink
+                    key={`${item.platform}-${item.url}`}
+                    item={item}
+                    compact={compactSocial}
+                  />
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <div className="site-footer__column">
@@ -133,34 +165,38 @@ export default function SiteFooter() {
                 </dt>
                 <dd>{LOCATION_ADDRESS}</dd>
               </div>
-              <div className="site-footer__contact-item">
-                <dt>
-                  <span className="site-footer__dot" aria-hidden="true" />
-                  <span>Email</span>
-                </dt>
-                <dd>
-                  <a
-                    className="site-footer__contact-link"
-                    href={`mailto:${CONTACT_EMAIL}`}
-                  >
-                    {CONTACT_EMAIL}
-                  </a>
-                </dd>
-              </div>
-              <div className="site-footer__contact-item">
-                <dt>
-                  <span className="site-footer__dot" aria-hidden="true" />
-                  <span>Phone</span>
-                </dt>
-                <dd>
-                  <a
-                    className="site-footer__contact-link"
-                    href={`tel:${CONTACT_PHONE_TEL}`}
-                  >
-                    {CONTACT_PHONE}
-                  </a>
-                </dd>
-              </div>
+              {emails.map((email) => (
+                <div key={email} className="site-footer__contact-item">
+                  <dt>
+                    <span className="site-footer__dot" aria-hidden="true" />
+                    <span>Email</span>
+                  </dt>
+                  <dd>
+                    <a
+                      className="site-footer__contact-link"
+                      href={`mailto:${email}`}
+                    >
+                      {email}
+                    </a>
+                  </dd>
+                </div>
+              ))}
+              {phones.map((phone) => (
+                <div key={phone} className="site-footer__contact-item">
+                  <dt>
+                    <span className="site-footer__dot" aria-hidden="true" />
+                    <span>Phone</span>
+                  </dt>
+                  <dd>
+                    <a
+                      className="site-footer__contact-link"
+                      href={`tel:${phoneToTel(phone)}`}
+                    >
+                      {phone}
+                    </a>
+                  </dd>
+                </div>
+              ))}
             </dl>
           </div>
         </div>
@@ -173,8 +209,7 @@ export default function SiteFooter() {
               size={16}
             />
             <span>
-              All rights reserved {new Date().getFullYear()} Bladefin
-              Technologies —{' '}
+              All rights reserved {new Date().getFullYear()} {siteName} —{' '}
               <span className="text-italic">
                 built to last, not just to ship.
               </span>

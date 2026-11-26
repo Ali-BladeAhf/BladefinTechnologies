@@ -5,7 +5,13 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import AppIcon from '../../components/AppIcon'
 import { assetSrc } from '../../lib/asset'
-import logo from '../../assets/bladefin-logo.png'
+import { resolveMediaUrl } from '../../lib/mediaUrl'
+import logoFallback from '../../assets/bladefin-logo.png'
+import { useAppSelector } from '../../store/hooks'
+import {
+  selectSiteLogo,
+  selectSiteName,
+} from '../../store/slices/siteSettingsSlice'
 import { cmsNavGroups, findActiveNavItem } from '../config/nav'
 
 function NavItem({ item, active, onNavigate }) {
@@ -105,13 +111,16 @@ function NavItem({ item, active, onNavigate }) {
 export default function CmsSidebar({ onNavigate }) {
   const pathname = usePathname()
   const active = findActiveNavItem(pathname)
+  const siteName = useAppSelector(selectSiteName)
+  const siteLogo = useAppSelector(selectSiteLogo)
+  const logoSrc = resolveMediaUrl(siteLogo) || assetSrc(logoFallback)
 
   return (
     <aside className="cms-shell__sidebar" aria-label="CMS navigation">
       <Link href="/cms" className="cms-shell__brand" onClick={onNavigate}>
-        <img className="cms-shell__logo" src={assetSrc(logo)} alt="" />
+        <img className="cms-shell__logo" src={logoSrc} alt="" />
         <span className="cms-shell__brand-text">
-          <span className="cms-shell__brand-name">Bladefin Technologies</span>
+          <span className="cms-shell__brand-name">{siteName}</span>
           <span className="cms-shell__brand-tag">
             Built to last, not just to ship
           </span>
@@ -137,15 +146,9 @@ export default function CmsSidebar({ onNavigate }) {
       </nav>
 
       <div className="cms-shell__sidebar-foot">
-        <Link
-          href="/"
-          className="cms-shell__site-link"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <AppIcon icon="lucide:external-link" size={14} />
-          Open public site
-        </Link>
+        <p className="cms-shell__copyright">
+          © {new Date().getFullYear()} Bladefin Technologies
+        </p>
       </div>
     </aside>
   )

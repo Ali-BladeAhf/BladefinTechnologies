@@ -12,6 +12,7 @@ import { fetchWorkPage } from './slices/work/fetchWorkPage'
 import { fetchContactPage } from './slices/contact/fetchContactPage'
 import { fetchCareersPage } from './slices/careers/fetchCareersPage'
 import { fetchOpenJobs } from './slices/jobsSlice'
+import { fetchSiteSettings } from './slices/siteSettingsSlice'
 
 export default function StoreProvider({ children }) {
   const storeRef = useRef(null)
@@ -19,6 +20,7 @@ export default function StoreProvider({ children }) {
   if (!storeRef.current) {
     storeRef.current = makeStore()
     // Public store starts empty — hydrate from API only.
+    storeRef.current.dispatch(fetchSiteSettings())
     storeRef.current.dispatch(fetchServices())
     storeRef.current.dispatch(fetchSiteContent())
     storeRef.current.dispatch(fetchHomePage())
