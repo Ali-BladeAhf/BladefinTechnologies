@@ -8,7 +8,14 @@ export const metadata = {
   description:
     'Consulting and implementation partner for Microsoft Dynamics 365, Salesforce, Cloud, Copilot, and AI.',
   icons: {
-    icon: '/favicon.svg',
+    icon: [
+      { url: '/images/logos/favicon.svg', type: 'image/svg+xml' },
+      { url: '/images/logos/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/images/logos/favicon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/favicon.ico', sizes: 'any' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: [{ url: '/images/logos/apple-touch-icon.png', sizes: '180x180' }],
   },
 }
 

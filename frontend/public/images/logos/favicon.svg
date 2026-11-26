@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Bladefin">
+  <circle cx="32" cy="32" r="32" fill="#ffffff"/>
+  <circle cx="32" cy="32" r="28" fill="#003a3e"/>
+  <circle cx="32" cy="32" r="22.5" fill="none" stroke="#0ea0a5" stroke-width="2.25"/>
+  <text x="32" y="42" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#ffffff">B</text>
+</svg>
