@@ -15,6 +15,13 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+!.env.docker.example
+
+# Docker local env
+.env.docker
+
+# Railway local link / IaC local state
+.railway/
 
 # Dependencies
 node_modules/
@@ -43,7 +50,12 @@ out/
 backend/uploads/*
 !backend/uploads/.gitkeep
 
-# Frontend Next.js
+# Frontend Next.js / Vercel
 frontend/.next/
 frontend/out/
 frontend/next-env.d.ts
+frontend/.vercel/
+
+# Docker leftovers
+docker-data/
+*.pid

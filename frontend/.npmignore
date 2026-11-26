@@ -12,13 +12,15 @@ REVIEW_NOTES.md
 .env.*
 !.env.example
 
-# Next.js build / cache
+# Next.js build / cache / deploy
 .next/
 out/
 node_modules/
 *.tsbuildinfo
 next-env.d.ts
-.vercel
+.vercel/
+Dockerfile
+.dockerignore
 
 # Logs / coverage
 logs/

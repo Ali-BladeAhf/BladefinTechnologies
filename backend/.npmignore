@@ -11,19 +11,24 @@
 .env.*
 !.env.example
 
-# Dev tooling
+# Dev / deploy tooling (not needed in npm package)
 nodemon.json
-coverage/
-.nyc_output/
-*.log
-logs/
+.nvmrc
+railway.toml
+scripts/
+Dockerfile
+.dockerignore
 
 # Local runtime data
 uploads/*
 !uploads/.gitkeep
 node_modules/
 
-# Tests
+# Coverage / logs / tests
+coverage/
+.nyc_output/
+*.log
+logs/
 test/
 tests/
 __tests__/
