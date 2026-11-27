@@ -8,18 +8,19 @@ import {
   upsertHomePage,
   upsertHomeSection,
 } from '../controllers/home.controller.js'
-import { authorize, protectCms } from '../middleware/auth.js'
+import { protectCms, requirePermission } from '../middleware/auth.js'
 
 const router = Router()
+const canManage = [protectCms, requirePermission('home.write')]
 
 router.get('/', getHomePage)
 router.get('/meta', getHomeMeta)
-router.put('/meta', protectCms, authorize('admin', 'editor'), upsertHomeMeta)
-router.put('/', protectCms, authorize('admin', 'editor'), upsertHomePage)
+router.put('/meta', ...canManage, upsertHomeMeta)
+router.put('/', ...canManage, upsertHomePage)
 
 router.get('/:sectionId', getHomeSection)
-router.put('/:sectionId', protectCms, authorize('admin', 'editor'), upsertHomeSection)
-router.patch('/:sectionId', protectCms, authorize('admin', 'editor'), upsertHomeSection)
-router.delete('/:sectionId', protectCms, authorize('admin', 'editor'), deleteHomeSection)
+router.put('/:sectionId', ...canManage, upsertHomeSection)
+router.patch('/:sectionId', ...canManage, upsertHomeSection)
+router.delete('/:sectionId', ...canManage, deleteHomeSection)
 
 export default router
