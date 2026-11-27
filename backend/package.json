@@ -9,6 +9,7 @@
     "dev": "nodemon",
     "start": "node src/server.js",
     "import:content": "node src/scripts/importContent.js",
+    "seed:rbac": "node src/scripts/seedRbac.js",
     "seed:docker": "node scripts/seed-docker-mongo.js"
   },
   "engines": {
