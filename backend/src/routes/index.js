@@ -14,6 +14,8 @@ import industriesRoutes from './industries.routes.js'
 import workRoutes from './work.routes.js'
 import contactRoutes from './contact.routes.js'
 import careersRoutes from './careers.routes.js'
+import usersRoutes from './users.routes.js'
+import rolesRoutes from './roles.routes.js'
 
 const router = Router()
 
@@ -22,6 +24,8 @@ router.get('/health', (req, res) => {
 })
 
 router.use('/auth', authRoutes)
+router.use('/users', usersRoutes)
+router.use('/roles', rolesRoutes)
 router.use('/pages', pagesRoutes)
 router.use('/services', servicesRoutes)
 router.use('/jobs', jobsRoutes)
@@ -38,3 +42,4 @@ router.use('/careers', careersRoutes)
 router.use('/content', contentRoutes)
 
 export default router
+
