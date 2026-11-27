@@ -1,0 +1,247 @@
+import User from '../models/User.js'
+import Role from '../models/Role.js'
+import env from '../config/env.js'
+import { serializeAuthUser } from '../rbac/access.js'
+import { sendMail, isMailConfigured } from '../services/mailer.js'
+
+async function resolveRole({ role, roleId }) {
+  if (roleId) {
+    const doc = await Role.findById(roleId)
+    if (!doc || !doc.isActive) {
+      throw Object.assign(new Error('Role not found or inactive'), { status: 400 })
+    }
+    return { roleId: doc._id, role: doc.slug }
+  }
+  if (role) {
+    const slug = String(role).toLowerCase().trim()
+    const doc = await Role.findOne({ slug, isActive: true })
+    if (!doc) {
+      throw Object.assign(new Error('Role not found or inactive'), { status: 400 })
+    }
+    return { roleId: doc._id, role: doc.slug }
+  }
+  return null
+}
+
+function mapStaffUser(user) {
+  const roleDoc = user.roleId
+  const roleId =
+    roleDoc && typeof roleDoc === 'object' ? roleDoc._id : roleDoc || null
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    roleId: roleId ? String(roleId) : null,
+    roleName: roleDoc?.name || user.role,
+    isActive: user.isActive,
+    lastLoginAt: user.lastLoginAt || null,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  }
+}
+
+export async function listUsers(req, res, next) {
+  try {
+    const q = String(req.query.q || '').trim()
+    const status = String(req.query.status || '').toLowerCase()
+    const roleId = String(req.query.roleId || '').trim()
+
+    const filter = {}
+    if (q) {
+      filter.$or = [
+        { name: { $regex: q, $options: 'i' } },
+        { email: { $regex: q, $options: 'i' } },
+      ]
+    }
+    if (status === 'active') filter.isActive = true
+    if (status === 'inactive') filter.isActive = false
+    if (roleId) filter.roleId = roleId
+
+    const users = await User.find(filter)
+      .populate('roleId', 'name slug permissions isSystem')
+      .sort({ createdAt: -1 })
+      .lean()
+
+    const data = users.map(mapStaffUser)
+    res.json({ success: true, count: data.length, data })
+  } catch (err) {
+    next(err)
+  }
+}
+
+/**
+ * Invite staff: create account + email activation/reset link (no password set).
+ */
+export async function createUser(req, res, next) {
+  try {
+    const name = String(req.body.name || '').trim()
+    const email = String(req.body.email || '').trim().toLowerCase()
+
+    if (!name || !email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Name and email are required.',
+      })
+    }
+
+    const exists = await User.findOne({ email })
+    if (exists) {
+      return res
+        .status(409)
+        .json({ success: false, message: 'Email already registered' })
+    }
+
+    const assignment =
+      (await resolveRole({
+        role: req.body.role,
+        roleId: req.body.roleId,
+      })) || (await resolveRole({ role: 'editor' }))
+
+    const user = new User({
+      name,
+      email,
+      password: undefined,
+      role: assignment.role,
+      roleId: assignment.roleId,
+      isActive: req.body.isActive !== false,
+    })
+
+    const sendInvite = req.body.sendInvite !== false
+    let inviteSent = false
+
+    if (sendInvite) {
+      if (!isMailConfigured()) {
+        return res.status(503).json({
+          success: false,
+          message:
+            'SMTP is not configured — cannot send the staff activation email.',
+        })
+      }
+      const otp = user.createOtp('invite')
+      await user.save()
+      const activateUrl = `${env.clientUrl.replace(/\/$/, '')}/cms/activate?email=${encodeURIComponent(user.email)}`
+      await sendMail({
+        to: user.email,
+        subject: 'Activate your Bladefin CMS account',
+        text: `You have been invited to the Bladefin CMS.\n\nYour verification code: ${otp}\nThis code expires in 30 minutes.\n\nOpen this link, enter the code, then set your sign-in password:\n${activateUrl}\n`,
+        html: `<div style="font-family:system-ui,sans-serif;max-width:32rem;margin:0 auto;color:#003a3e">
+          <h2 style="margin:0 0 0.75rem">Activate your CMS account</h2>
+          <p style="margin:0 0 1rem;line-height:1.5;color:#4a5c5e">Hi ${user.name}, you have been invited to the <strong>Bladefin CMS</strong>. Use the verification code below, then set your sign-in credentials.</p>
+          <p style="margin:0 0 0.35rem;font-size:0.85rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#6b7c7e">Verification code</p>
+          <p style="margin:0 0 1.25rem;font-size:1.85rem;font-weight:700;letter-spacing:0.28em">${otp}</p>
+          <p style="margin:0 0 1rem;line-height:1.5;color:#4a5c5e">This code expires in <strong>30 minutes</strong>. After it expires you can request a new code from the activation page.</p>
+          <p style="margin:0 0 1rem"><a href="${activateUrl}" style="color:#0a8a8f">Open activation page</a></p>
+        </div>`,
+        replyTo: env.smtp.from || env.smtp.user,
+      })
+      inviteSent = true
+    } else {
+      const password = String(req.body.password || '')
+      if (password.length < 8) {
+        return res.status(400).json({
+          success: false,
+          message:
+            'Provide a password (min 8 characters) or leave sendInvite enabled.',
+        })
+      }
+      user.password = password
+      await user.save()
+    }
+
+    const populated = await User.findById(user._id)
+      .populate('roleId', 'name slug permissions isSystem')
+      .lean()
+
+    res.status(201).json({
+      success: true,
+      inviteSent,
+      data: mapStaffUser(populated),
+    })
+  } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ success: false, message: err.message })
+    }
+    next(err)
+  }
+}
+
+export async function updateUser(req, res, next) {
+  try {
+    const user = await User.findById(req.params.id).select('+password')
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' })
+    }
+
+    if (req.body.name != null) user.name = String(req.body.name).trim()
+    // Email is immutable in the staff UI (matches reference).
+    if (req.body.isActive != null) user.isActive = Boolean(req.body.isActive)
+    if (req.body.password) {
+      if (String(req.body.password).length < 8) {
+        return res.status(400).json({
+          success: false,
+          message: 'Password must be at least 8 characters.',
+        })
+      }
+      user.password = String(req.body.password)
+    }
+
+    if (req.body.role != null || req.body.roleId != null) {
+      const assignment = await resolveRole({
+        role: req.body.role,
+        roleId: req.body.roleId,
+      })
+      if (assignment) {
+        user.role = assignment.role
+        user.roleId = assignment.roleId
+      }
+    }
+
+    await user.save()
+    const populated = await User.findById(user._id)
+      .populate('roleId', 'name slug permissions isSystem')
+      .lean()
+    res.json({ success: true, data: mapStaffUser(populated) })
+  } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ success: false, message: err.message })
+    }
+    next(err)
+  }
+}
+
+export async function deleteUser(req, res, next) {
+  try {
+    if (String(req.user._id) === String(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot remove your own account while signed in.',
+      })
+    }
+
+    const user = await User.findByIdAndDelete(req.params.id)
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' })
+    }
+    res.json({ success: true, message: 'Staff member removed' })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function getUser(req, res, next) {
+  try {
+    const user = await User.findById(req.params.id)
+      .populate('roleId', 'name slug permissions isSystem')
+      .lean()
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' })
+    }
+    res.json({ success: true, data: mapStaffUser(user) })
+  } catch (err) {
+    next(err)
+  }
+}
+
+// Keep serialize helper available for register path
+export { serializeAuthUser }
