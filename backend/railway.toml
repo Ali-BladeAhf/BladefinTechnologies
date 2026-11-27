@@ -2,6 +2,7 @@
 builder = "NIXPACKS"
 
 [deploy]
+# ensureRbacSeed runs inside server.js on boot so demo roles/staff exist after redeploy
 startCommand = "npm start"
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 10
