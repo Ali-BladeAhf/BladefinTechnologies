@@ -16,8 +16,9 @@ import {
   cmsNavGroups,
   filterNavGroupsByPermissions,
   findActiveNavItem,
+  getFirstAllowedHref,
 } from '../config/nav'
-import { getCmsPermissions, getCmsUser } from '../lib/cmsAuth'
+import { cmsCanAccessModule, getCmsPermissions, getCmsUser } from '../lib/cmsAuth'
 
 function NavItem({ item, active, onNavigate }) {
   const pathname = usePathname()
@@ -131,17 +132,26 @@ export default function CmsSidebar({ onNavigate }) {
     }
   }, [])
 
-  const groups = useMemo(() => {
+  const { groups, homeHref, canDashboard } = useMemo(() => {
     void tick
     const permissions = getCmsPermissions(getCmsUser())
-    return filterNavGroupsByPermissions(cmsNavGroups, permissions)
+    const filtered = filterNavGroupsByPermissions(cmsNavGroups, permissions)
+    return {
+      groups: filtered,
+      homeHref: getFirstAllowedHref(permissions, cmsNavGroups),
+      canDashboard: cmsCanAccessModule('dashboard', getCmsUser()),
+    }
   }, [tick, pathname])
 
   const active = findActiveNavItem(pathname, groups)
 
   return (
     <aside className="cms-shell__sidebar" aria-label="CMS navigation">
-      <Link href="/cms" className="cms-shell__brand" onClick={onNavigate}>
+      <Link
+        href={canDashboard ? '/cms' : homeHref}
+        className="cms-shell__brand"
+        onClick={onNavigate}
+      >
         <img className="cms-shell__logo" src={logoSrc} alt="" />
         <span className="cms-shell__brand-text">
           <span className="cms-shell__brand-name">{siteName}</span>
