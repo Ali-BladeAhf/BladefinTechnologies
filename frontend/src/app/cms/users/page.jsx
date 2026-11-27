@@ -1,10 +1,9 @@
-import { redirect } from 'next/navigation'
+import UsersManager from '../../../cms/components/users/UsersManager'
 
 export const metadata = {
-  title: 'Users',
+  title: 'Staff',
 }
 
-/** Users/RBAC is not part of this CMS — redirect away from the old stub. */
-export default function Page() {
-  redirect('/cms')
+export default function StaffPage() {
+  return <UsersManager />
 }
