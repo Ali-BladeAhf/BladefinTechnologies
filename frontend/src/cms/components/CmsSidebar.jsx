@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import AppIcon from '../../components/AppIcon'
@@ -12,7 +12,12 @@ import {
   selectSiteLogo,
   selectSiteName,
 } from '../../store/slices/siteSettingsSlice'
-import { cmsNavGroups, findActiveNavItem } from '../config/nav'
+import {
+  cmsNavGroups,
+  filterNavGroupsByPermissions,
+  findActiveNavItem,
+} from '../config/nav'
+import { getCmsPermissions, getCmsUser } from '../lib/cmsAuth'
 
 function NavItem({ item, active, onNavigate }) {
   const pathname = usePathname()
@@ -47,7 +52,6 @@ function NavItem({ item, active, onNavigate }) {
     )
   }
 
-  // Parent label stays visually neutral while a child page is active.
   const parentExactActive =
     !childActive && (pathname === item.href || active?.id === item.id)
 
@@ -110,10 +114,30 @@ function NavItem({ item, active, onNavigate }) {
 
 export default function CmsSidebar({ onNavigate }) {
   const pathname = usePathname()
-  const active = findActiveNavItem(pathname)
   const siteName = useAppSelector(selectSiteName)
   const siteLogo = useAppSelector(selectSiteLogo)
   const logoSrc = resolveMediaUrl(siteLogo) || assetSrc(logoFallback)
+  const [tick, setTick] = useState(0)
+
+  useEffect(() => {
+    function refresh() {
+      setTick((value) => value + 1)
+    }
+    window.addEventListener('cms:auth-expired', refresh)
+    window.addEventListener('storage', refresh)
+    return () => {
+      window.removeEventListener('cms:auth-expired', refresh)
+      window.removeEventListener('storage', refresh)
+    }
+  }, [])
+
+  const groups = useMemo(() => {
+    void tick
+    const permissions = getCmsPermissions(getCmsUser())
+    return filterNavGroupsByPermissions(cmsNavGroups, permissions)
+  }, [tick, pathname])
+
+  const active = findActiveNavItem(pathname, groups)
 
   return (
     <aside className="cms-shell__sidebar" aria-label="CMS navigation">
@@ -128,7 +152,7 @@ export default function CmsSidebar({ onNavigate }) {
       </Link>
 
       <nav className="cms-shell__nav">
-        {cmsNavGroups.map((group) => (
+        {groups.map((group) => (
           <div key={group.id} className="cms-shell__group">
             <p className="cms-shell__group-label">{group.label}</p>
             <ul className="cms-shell__list">
