@@ -2,6 +2,33 @@
  * CMS sidebar navigation — matches Mongo content + API resources.
  * `module` gates visibility via any of read/write/execute on that module.
  */
+
+/** Longest-prefix wins. Used for AuthGate route checks. */
+export const CMS_PATH_MODULES = [
+  ['/cms/access-roles', 'roles'],
+  ['/cms/users', 'users'],
+  ['/cms/settings', 'settings'],
+  ['/cms/media', 'media'],
+  ['/cms/leads', 'leads'],
+  ['/cms/applications', 'applications'],
+  ['/cms/services', 'services'],
+  ['/cms/roles', 'jobs'],
+  ['/cms/legal', 'legal'],
+  ['/cms/content/home', 'home'],
+  ['/cms/content/about', 'about'],
+  ['/cms/content/work', 'work'],
+  ['/cms/content/industries', 'industries'],
+  ['/cms/content/contact', 'contact'],
+  ['/cms/content/location', 'contact'],
+  ['/cms/content/careers', 'careers'],
+  ['/cms/content/consultation', 'home'],
+  ['/cms/content/platforms', 'home'],
+  ['/cms/content/our-services', 'home'],
+  ['/cms/content/who-we-are', 'home'],
+  ['/cms/content/why-choose-us', 'home'],
+  ['/cms/content', 'home'],
+]
+
 export const cmsNavGroups = [
   {
     id: 'overview',
@@ -180,18 +207,30 @@ export const cmsNavGroups = [
   },
 ]
 
-export function filterNavGroupsByPermissions(groups = cmsNavGroups, permissions = []) {
-  const allowed = new Set(permissions || [])
-  const canModule = (module) =>
-    !module ||
-    ['read', 'write', 'execute'].some((action) =>
-      allowed.has(`${module}.${action}`),
-    )
+function canAccessModule(permissions, module) {
+  if (!module) return true
+  const allowed = Array.isArray(permissions) ? permissions : []
+  return ['read', 'write', 'execute'].some((action) =>
+    allowed.includes(`${module}.${action}`),
+  )
+}
 
+function filterNavItem(item, permissions) {
+  if (!canAccessModule(permissions, item.module)) return null
+  if (!item.children?.length) return item
+  const children = item.children
+    .map((child) => filterNavItem(child, permissions))
+    .filter(Boolean)
+  return { ...item, children }
+}
+
+export function filterNavGroupsByPermissions(groups = cmsNavGroups, permissions = []) {
   return groups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => canModule(item.module)),
+      items: group.items
+        .map((item) => filterNavItem(item, permissions))
+        .filter(Boolean),
     }))
     .filter((group) => group.items.length > 0)
 }
@@ -237,7 +276,6 @@ export function getBreadcrumbs(pathname, groups = cmsNavGroups) {
     ]
   }
 
-  // Role permissions detail
   if (pathname.startsWith('/cms/access-roles/')) {
     return [
       { label: 'Dashboard', href: '/cms' },
@@ -255,13 +293,61 @@ export function getBreadcrumbs(pathname, groups = cmsNavGroups) {
   ]
 }
 
+/**
+ * Module required for a CMS path.
+ * - `null` → any signed-in user (e.g. change-password)
+ * - `'__denied__'` → no matching module; block non-admin
+ * - otherwise a module key like `media`
+ */
 export function getRequiredModuleForPath(pathname = '') {
   const path = typeof pathname === 'string' ? pathname : ''
-  if (!path || path === '/cms') return 'dashboard'
-  // Any signed-in user can open change-password.
+  if (!path || path === '/cms' || path === '/cms/') return 'dashboard'
+
+  // Unrestricted for any authenticated session
   if (path.startsWith('/cms/change-password')) return null
-  if (path.startsWith('/cms/access-roles')) return 'roles'
-  if (path.startsWith('/cms/users')) return 'users'
+
+  // AuthGate-only routes (no shell) — no module gate while unauthenticated
+  if (
+    path.startsWith('/cms/forgot-password') ||
+    path.startsWith('/cms/reset-password') ||
+    path.startsWith('/cms/activate')
+  ) {
+    return null
+  }
+
+  const sorted = [...CMS_PATH_MODULES].sort((a, b) => b[0].length - a[0].length)
+  for (const [prefix, module] of sorted) {
+    if (path === prefix || path.startsWith(`${prefix}/`)) return module
+  }
+
   const active = findActiveNavItem(path)
-  return active?.module || null
+  if (active?.module) return active.module
+
+  if (path.startsWith('/cms')) return '__denied__'
+  return null
+}
+
+/** First sidebar href the user can open (falls back to /cms). */
+export function getFirstAllowedHref(permissions = [], groups = cmsNavGroups) {
+  const filtered = filterNavGroupsByPermissions(groups, permissions)
+  const items = flattenNavItems(filtered)
+  return items[0]?.href || '/cms'
+}
+
+export function getDashboardQuickLinks(permissions = []) {
+  const candidates = [
+    { href: '/cms/content/home', label: 'Edit home', module: 'home' },
+    { href: '/cms/content/about', label: 'Edit about', module: 'about' },
+    { href: '/cms/content/work', label: 'Edit work page', module: 'work' },
+    { href: '/cms/content/careers', label: 'Edit careers', module: 'careers' },
+    { href: '/cms/services', label: 'Manage services', module: 'services' },
+    { href: '/cms/roles', label: 'Open roles', module: 'jobs' },
+    { href: '/cms/leads', label: 'View leads', module: 'leads' },
+    { href: '/cms/media', label: 'Media library', module: 'media' },
+    { href: '/cms/legal/faq', label: 'Edit FAQ', module: 'legal' },
+    { href: '/cms/settings', label: 'Settings', module: 'settings' },
+    { href: '/cms/access-roles', label: 'Access roles', module: 'roles' },
+    { href: '/cms/users', label: 'Staff', module: 'users' },
+  ]
+  return candidates.filter((link) => canAccessModule(permissions, link.module))
 }
