@@ -1,35 +1,87 @@
+import crypto from 'crypto'
 import jwt from 'jsonwebtoken'
 import env from '../config/env.js'
 import User from '../models/User.js'
+import Role from '../models/Role.js'
+import { getDemoQuickFillPublic } from '../config/demoAccounts.js'
+import { serializeAuthUser } from '../rbac/access.js'
+import { sendMail, isMailConfigured } from '../services/mailer.js'
+
+/** Public demo quick-fill cards (labels match seeded Access Roles / Staff). */
+export async function demoAccounts(_req, res) {
+  res.json({
+    success: true,
+    data: getDemoQuickFillPublic(),
+  })
+}
 
 function signToken(user) {
-  return jwt.sign({ id: user._id, role: user.role }, env.jwtSecret, {
-    expiresIn: env.jwtExpiresIn,
-  })
+  return jwt.sign(
+    { id: user._id, role: user.role, roleId: user.roleId || null },
+    env.jwtSecret,
+    { expiresIn: env.jwtExpiresIn },
+  )
+}
+
+async function resolveRoleAssignment({ role, roleId }) {
+  if (roleId) {
+    const doc = await Role.findById(roleId)
+    if (!doc || !doc.isActive) {
+      throw Object.assign(new Error('Role not found or inactive'), { status: 400 })
+    }
+    return { roleId: doc._id, role: doc.slug }
+  }
+
+  const slug = String(role || 'editor').toLowerCase().trim()
+  const doc = await Role.findOne({ slug, isActive: true })
+  if (doc) return { roleId: doc._id, role: doc.slug }
+  return { roleId: null, role: slug || 'editor' }
+}
+
+function otpEmailHtml({ title, intro, otp, linkUrl, linkLabel, expiresMinutes = 30 }) {
+  return `
+    <div style="font-family:system-ui,sans-serif;max-width:32rem;margin:0 auto;color:#003a3e">
+      <h2 style="margin:0 0 0.75rem">${title}</h2>
+      <p style="margin:0 0 1rem;line-height:1.5;color:#4a5c5e">${intro}</p>
+      <p style="margin:0 0 0.35rem;font-size:0.85rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#6b7c7e">Verification code</p>
+      <p style="margin:0 0 1.25rem;font-size:1.85rem;font-weight:700;letter-spacing:0.28em">${otp}</p>
+      <p style="margin:0 0 1rem;line-height:1.5;color:#4a5c5e">This code expires in <strong>${expiresMinutes} minutes</strong>.</p>
+      ${
+        linkUrl
+          ? `<p style="margin:0 0 1rem"><a href="${linkUrl}" style="color:#0a8a8f">${linkLabel || linkUrl}</a></p>`
+          : ''
+      }
+      <p style="margin:0;font-size:0.85rem;color:#6b7c7e">If you did not request this, you can ignore this email.</p>
+    </div>
+  `
 }
 
 export async function register(req, res, next) {
   try {
-    const { name, email, password, role } = req.body
+    const { name, email, password, role, roleId } = req.body
     const exists = await User.findOne({ email })
     if (exists) {
-      return res.status(409).json({ success: false, message: 'Email already registered' })
+      return res
+        .status(409)
+        .json({ success: false, message: 'Email already registered' })
     }
 
+    const assignment = await resolveRoleAssignment({ role, roleId })
     const user = await User.create({
       name,
       email,
       password,
-      role: role === 'admin' ? 'admin' : 'editor',
+      role: assignment.role,
+      roleId: assignment.roleId,
     })
 
     const token = signToken(user)
-    res.status(201).json({
-      success: true,
-      token,
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
-    })
+    const authUser = await serializeAuthUser(user)
+    res.status(201).json({ success: true, token, user: authUser })
   } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ success: false, message: err.message })
+    }
     next(err)
   }
 }
@@ -39,33 +91,499 @@ export async function login(req, res, next) {
     const { email, password } = req.body
     const user = await User.findOne({ email }).select('+password')
 
-    if (!user || !(await user.comparePassword(password))) {
-      return res.status(401).json({ success: false, message: 'Invalid email or password' })
+    if (!user) {
+      return res
+        .status(401)
+        .json({ success: false, message: 'Invalid email or password' })
     }
 
     if (!user.isActive) {
-      return res.status(403).json({ success: false, message: 'Account is inactive' })
+      return res
+        .status(403)
+        .json({ success: false, message: 'Account is inactive' })
     }
 
+    if (!user.password) {
+      return res.status(403).json({
+        success: false,
+        message:
+          'Account is not activated yet. Use the invite link from your email to verify your OTP and set a password.',
+      })
+    }
+
+    if (!(await user.comparePassword(password))) {
+      return res
+        .status(401)
+        .json({ success: false, message: 'Invalid email or password' })
+    }
+
+    user.lastLoginAt = new Date()
+    await user.save({ validateBeforeSave: false })
+
     const token = signToken(user)
+    const authUser = await serializeAuthUser(user)
+    res.json({ success: true, token, user: authUser })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function me(req, res, next) {
+  try {
+    const authUser = await serializeAuthUser(req.user)
+    res.json({ success: true, user: authUser })
+  } catch (err) {
+    next(err)
+  }
+}
+
+/**
+ * Step 1 — send a 6-digit reset OTP (30 min).
+ */
+export async function forgotPassword(req, res, next) {
+  try {
+    const email = String(req.body.email || '')
+      .trim()
+      .toLowerCase()
+    if (!email) {
+      return res
+        .status(400)
+        .json({ success: false, message: 'Email is required' })
+    }
+
+    const generic = {
+      success: true,
+      message:
+        'If an account exists for that email, a verification code has been sent.',
+    }
+
+    const user = await User.findOne({ email }).select(
+      '+otpHash +otpExpires +otpPurpose +password',
+    )
+    if (!user || !user.isActive || !user.password) {
+      return res.json(generic)
+    }
+
+    if (!isMailConfigured()) {
+      return res.status(503).json({
+        success: false,
+        message:
+          'Password reset email is unavailable (SMTP is not configured on the server).',
+      })
+    }
+
+    const otp = user.createOtp('reset')
+    await user.save({ validateBeforeSave: false })
+
+    const verifyUrl = `${env.clientUrl.replace(/\/$/, '')}/cms/forgot-password?email=${encodeURIComponent(user.email)}&step=verify`
+
+    await sendMail({
+      to: user.email,
+      subject: 'Your Bladefin CMS password reset code',
+      text: `Your verification code is ${otp}. It expires in 30 minutes.\n\nOpen: ${verifyUrl}\n`,
+      html: otpEmailHtml({
+        title: 'Reset your password',
+        intro: 'Enter this verification code to continue resetting your Bladefin CMS password.',
+        otp,
+        linkUrl: verifyUrl,
+        linkLabel: 'Continue password reset',
+      }),
+      replyTo: env.smtp.from || env.smtp.user,
+    })
+
+    res.json(generic)
+  } catch (err) {
+    next(err)
+  }
+}
+
+/**
+ * Step 2 — verify reset OTP; returns a short-lived reset ticket.
+ */
+export async function verifyResetOtp(req, res, next) {
+  try {
+    const email = String(req.body.email || '')
+      .trim()
+      .toLowerCase()
+    const otp = String(req.body.otp || '').trim()
+
+    if (!email || !/^\d{6}$/.test(otp)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and a 6-digit verification code are required.',
+      })
+    }
+
+    const user = await User.findOne({ email }).select(
+      '+otpHash +otpExpires +otpPurpose',
+    )
+    if (!user || !user.isActive) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired verification code.',
+      })
+    }
+
+    if (user.isOtpExpired()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Verification code has expired. Request a new code.',
+        expired: true,
+      })
+    }
+
+    if (!user.verifyOtp(otp, 'reset')) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired verification code.',
+      })
+    }
+
+    const resetTicket = jwt.sign(
+      { id: user._id, purpose: 'password-reset' },
+      env.jwtSecret,
+      { expiresIn: '15m' },
+    )
+
     res.json({
       success: true,
-      token,
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
+      message: 'Code verified. Set your new password.',
+      resetTicket,
     })
   } catch (err) {
     next(err)
   }
 }
 
-export async function me(req, res) {
-  res.json({
-    success: true,
-    user: {
-      id: req.user._id,
-      name: req.user.name,
-      email: req.user.email,
-      role: req.user.role,
-    },
-  })
+/**
+ * Step 3 — set password with reset ticket (OTP flow) or legacy link token.
+ */
+export async function resetPassword(req, res, next) {
+  try {
+    const password = String(req.body.password || '')
+    const resetTicket = String(req.body.resetTicket || '').trim()
+    const token = String(req.body.token || '').trim()
+
+    if (password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters.',
+      })
+    }
+
+    let user = null
+
+    if (resetTicket) {
+      let decoded
+      try {
+        decoded = jwt.verify(resetTicket, env.jwtSecret)
+      } catch {
+        return res.status(400).json({
+          success: false,
+          message: 'Reset session is invalid or has expired. Start again.',
+        })
+      }
+      if (decoded.purpose !== 'password-reset') {
+        return res.status(400).json({
+          success: false,
+          message: 'Reset session is invalid or has expired. Start again.',
+        })
+      }
+      user = await User.findById(decoded.id).select(
+        '+password +otpHash +otpExpires +otpPurpose +passwordResetToken +passwordResetExpires',
+      )
+    } else if (token) {
+      const hashed = crypto.createHash('sha256').update(token).digest('hex')
+      user = await User.findOne({
+        passwordResetToken: hashed,
+        passwordResetExpires: { $gt: new Date() },
+      }).select(
+        '+password +passwordResetToken +passwordResetExpires +otpHash +otpExpires +otpPurpose',
+      )
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid reset session or token is required.',
+      })
+    }
+
+    if (!user || !user.isActive) {
+      return res.status(400).json({
+        success: false,
+        message: 'Reset link is invalid or has expired.',
+      })
+    }
+
+    user.password = password
+    user.passwordResetToken = undefined
+    user.passwordResetExpires = undefined
+    user.clearOtp()
+    await user.save()
+
+    const jwtToken = signToken(user)
+    const authUser = await serializeAuthUser(user)
+    res.json({
+      success: true,
+      message: 'Password updated. You are now signed in.',
+      token: jwtToken,
+      user: authUser,
+    })
+  } catch (err) {
+    next(err)
+  }
 }
+
+/**
+ * Authenticated change password (current + new).
+ */
+export async function changePassword(req, res, next) {
+  try {
+    const currentPassword = String(req.body.currentPassword || '')
+    const newPassword = String(req.body.newPassword || '')
+
+    if (!currentPassword || newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'Current password and a new password (min 8 characters) are required.',
+      })
+    }
+
+    const user = await User.findById(req.user._id).select('+password')
+    if (!user || !user.password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password change is not available for this account.',
+      })
+    }
+
+    if (!(await user.comparePassword(currentPassword))) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password is incorrect.',
+      })
+    }
+
+    user.password = newPassword
+    user.clearOtp()
+    user.passwordResetToken = undefined
+    user.passwordResetExpires = undefined
+    await user.save()
+
+    res.json({ success: true, message: 'Password updated successfully.' })
+  } catch (err) {
+    next(err)
+  }
+}
+
+/**
+ * Invite activation — verify OTP from staff invite email.
+ */
+export async function verifyInviteOtp(req, res, next) {
+  try {
+    const email = String(req.body.email || '')
+      .trim()
+      .toLowerCase()
+    const otp = String(req.body.otp || '').trim()
+
+    if (!email || !/^\d{6}$/.test(otp)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and a 6-digit verification code are required.',
+      })
+    }
+
+    const user = await User.findOne({ email }).select(
+      '+otpHash +otpExpires +otpPurpose +password',
+    )
+    if (!user || !user.isActive) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired verification code.',
+      })
+    }
+
+    if (user.password) {
+      return res.status(400).json({
+        success: false,
+        message: 'This account is already activated. Please sign in.',
+      })
+    }
+
+    if (user.isOtpExpired()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Verification code has expired. Request a new code.',
+        expired: true,
+      })
+    }
+
+    if (!user.verifyOtp(otp, 'invite')) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired verification code.',
+      })
+    }
+
+    const activateTicket = jwt.sign(
+      { id: user._id, purpose: 'invite-activate' },
+      env.jwtSecret,
+      { expiresIn: '30m' },
+    )
+
+    res.json({
+      success: true,
+      message: 'Code verified. Set your sign-in credentials.',
+      activateTicket,
+      email: user.email,
+      name: user.name,
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+/**
+ * After invite OTP — set password and sign in.
+ */
+export async function activateInvite(req, res, next) {
+  try {
+    const activateTicket = String(req.body.activateTicket || '').trim()
+    const password = String(req.body.password || '')
+
+    if (!activateTicket || password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'A valid activation session and password (min 8 characters) are required.',
+      })
+    }
+
+    let decoded
+    try {
+      decoded = jwt.verify(activateTicket, env.jwtSecret)
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: 'Activation session is invalid or has expired.',
+      })
+    }
+
+    if (decoded.purpose !== 'invite-activate') {
+      return res.status(400).json({
+        success: false,
+        message: 'Activation session is invalid or has expired.',
+      })
+    }
+
+    const user = await User.findById(decoded.id).select(
+      '+password +otpHash +otpExpires +otpPurpose',
+    )
+    if (!user || !user.isActive) {
+      return res.status(400).json({
+        success: false,
+        message: 'Account not found or inactive.',
+      })
+    }
+
+    user.password = password
+    user.clearOtp()
+    user.passwordResetToken = undefined
+    user.passwordResetExpires = undefined
+    user.lastLoginAt = new Date()
+    await user.save()
+
+    const token = signToken(user)
+    const authUser = await serializeAuthUser(user)
+    res.json({
+      success: true,
+      message: 'Account activated. You are now signed in.',
+      token,
+      user: authUser,
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+/**
+ * Resend invite OTP (allowed anytime; useful after expiry).
+ */
+export async function resendInviteOtp(req, res, next) {
+  try {
+    const email = String(req.body.email || '')
+      .trim()
+      .toLowerCase()
+    if (!email) {
+      return res
+        .status(400)
+        .json({ success: false, message: 'Email is required' })
+    }
+
+    const generic = {
+      success: true,
+      message:
+        'If an unactivated account exists for that email, a new code has been sent.',
+    }
+
+    const user = await User.findOne({ email }).select(
+      '+password +otpHash +otpExpires +otpPurpose',
+    )
+    if (!user || !user.isActive || user.password) {
+      return res.json(generic)
+    }
+
+    if (!isMailConfigured()) {
+      return res.status(503).json({
+        success: false,
+        message: 'SMTP is not configured — cannot resend the activation code.',
+      })
+    }
+
+    const otp = user.createOtp('invite')
+    await user.save({ validateBeforeSave: false })
+
+    const activateUrl = `${env.clientUrl.replace(/\/$/, '')}/cms/activate?email=${encodeURIComponent(user.email)}`
+
+    await sendMail({
+      to: user.email,
+      subject: 'Your new Bladefin CMS activation code',
+      text: `Your new verification code is ${otp}. It expires in 30 minutes.\n\nOpen: ${activateUrl}\n`,
+      html: otpEmailHtml({
+        title: 'Activate your CMS account',
+        intro: `Hi ${user.name}, here is a new verification code to finish setting up your Bladefin CMS account.`,
+        otp,
+        linkUrl: activateUrl,
+        linkLabel: 'Continue activation',
+      }),
+      replyTo: env.smtp.from || env.smtp.user,
+    })
+
+    res.json(generic)
+  } catch (err) {
+    next(err)
+  }
+}
+
+/**
+ * Resend reset OTP after expiry (or on request).
+ */
+export async function resendResetOtp(req, res, next) {
+  try {
+    const email = String(req.body.email || '')
+      .trim()
+      .toLowerCase()
+    if (!email) {
+      return res
+        .status(400)
+        .json({ success: false, message: 'Email is required' })
+    }
+
+    // Reuse forgotPassword logic
+    req.body = { email }
+    return forgotPassword(req, res, next)
+  } catch (err) {
+    next(err)
+  }
+}
+
