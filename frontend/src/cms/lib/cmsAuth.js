@@ -34,14 +34,63 @@ export function setCmsTokenSession(token, user) {
   window.sessionStorage.removeItem(SESSION_KEY)
 }
 
-export function setCmsApiKeySession(apiKey) {
+export function setCmsUser(user) {
+  if (typeof window === 'undefined') return
+  if (user) {
+    window.localStorage.setItem(USER_KEY, JSON.stringify(user))
+  } else {
+    window.localStorage.removeItem(USER_KEY)
+  }
+}
+
+export function setCmsApiKeySession(apiKey, user = null) {
   window.sessionStorage.setItem(SESSION_KEY, apiKey)
   window.localStorage.removeItem(TOKEN_KEY)
-  window.localStorage.removeItem(USER_KEY)
+  if (user) {
+    window.localStorage.setItem(USER_KEY, JSON.stringify(user))
+  } else {
+    window.localStorage.removeItem(USER_KEY)
+  }
 }
 
 export function clearCmsAuth() {
   window.localStorage.removeItem(TOKEN_KEY)
   window.localStorage.removeItem(USER_KEY)
   window.sessionStorage.removeItem(SESSION_KEY)
+}
+
+export function getCmsPermissions(user = getCmsUser()) {
+  if (!user) return []
+  if (Array.isArray(user.permissions)) return user.permissions
+  return []
+}
+
+function permissionSatisfied(list, key) {
+  if (list.includes(key)) return true
+  if (String(key).endsWith('.read')) {
+    const module = String(key).slice(0, -'.read'.length)
+    return list.includes(`${module}.write`) || list.includes(`${module}.execute`)
+  }
+  return false
+}
+
+export function cmsHasPermission(permission, user = getCmsUser()) {
+  if (!permission) return true
+  const list = getCmsPermissions(user)
+  if (Array.isArray(permission)) {
+    return permission.some((key) => permissionSatisfied(list, key))
+  }
+  return permissionSatisfied(list, permission)
+}
+
+export function cmsHasAnyPermission(permissions = [], user = getCmsUser()) {
+  return permissions.some((key) => cmsHasPermission(key, user))
+}
+
+/** Nav/module access: any of read/write/execute on the module. */
+export function cmsCanAccessModule(module, user = getCmsUser()) {
+  if (!module) return true
+  return ['read', 'write', 'execute'].some((action) =>
+    cmsHasPermission(`${module}.${action}`, user),
+  )
 }
