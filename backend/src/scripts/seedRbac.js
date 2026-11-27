@@ -16,11 +16,26 @@ import {
   DEMO_QUICK_FILL,
 } from '../config/demoAccounts.js'
 import {
+  ADMIN_ONLY_MODULES,
   ALL_PERMISSIONS,
   DUMMY_ROLE_SEEDS,
   EDITOR_PERMISSIONS,
   VIEWER_PERMISSIONS,
 } from '../rbac/permissions.js'
+
+/** Non-admin roles never keep users.* / roles.* even if a seed lists them. */
+function scopedPermissions(seed) {
+  const list = Array.isArray(seed.permissions) ? seed.permissions : []
+  if (seed.slug === 'admin') return list
+  return list.filter(
+    (key) =>
+      !ADMIN_ONLY_MODULES.some(
+        (module) =>
+          key === module ||
+          String(key).startsWith(`${module}.`),
+      ),
+  )
+}
 
 const SYSTEM_ROLE_SEEDS = [
   {
@@ -47,13 +62,14 @@ const SYSTEM_ROLE_SEEDS = [
 ]
 
 async function upsertRole(seed) {
+  const permissions = scopedPermissions(seed)
   const role = await Role.findOneAndUpdate(
     { slug: seed.slug },
     {
       $set: {
         name: seed.name,
         description: seed.description || '',
-        permissions: seed.permissions,
+        permissions,
         isSystem: Boolean(seed.isSystem),
         isActive: true,
       },
