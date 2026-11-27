@@ -1,9 +1,12 @@
-# Bladefin Technologies — local full stack
+# Bladefin Technologies — Docker local stack
+# Ports intentionally differ from npm local (3000/5000/27017):
+#   Docker defaults → web 3100 · api 5100 · mongo 27018
+#
 # Usage:
 #   cp .env.docker.example .env.docker
-#   docker compose --env-file .env.docker up --build -d
-#   curl -s http://localhost:5000/api/health
-#   open http://localhost:3000
+#   # Prefer MONGO_TARGET=atlas + MONGODB_URI_ATLAS for real CMS content
+#   ./scripts/docker-up.sh
+#   open http://localhost:3100
 
 name: bladefin
 
@@ -13,7 +16,7 @@ services:
     container_name: bladefin-mongo
     restart: unless-stopped
     ports:
-      - "${MONGO_HOST_PORT:-27017}:27017"
+      - "${MONGO_HOST_PORT:-27018}:27017"
     volumes:
       - bladefin_mongo_data:/data/db
     healthcheck:
@@ -33,16 +36,17 @@ services:
       mongo:
         condition: service_healthy
     ports:
-      - "${API_HOST_PORT:-5000}:5000"
+      - "${API_HOST_PORT:-5100}:5000"
     environment:
       NODE_ENV: production
       PORT: 5000
-      MONGO_TARGET: local
+      # atlas = use Atlas content (recommended); local = Docker mongo (seed if empty)
+      MONGO_TARGET: ${MONGO_TARGET:-local}
       MONGODB_URI_LOCAL: mongodb://mongo:27017/bladefin_cms
       MONGODB_URI_ATLAS: ${MONGODB_URI_ATLAS:-}
       JWT_SECRET: ${JWT_SECRET:-change-me-docker-dev-secret}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
-      CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:3100}
       CMS_API_KEY: ${CMS_API_KEY:-bladefin-cms-dev-key}
       UPLOAD_DIR: uploads
       MAX_FILE_SIZE_MB: ${MAX_FILE_SIZE_MB:-10}
@@ -53,14 +57,14 @@ services:
       interval: 30s
       timeout: 5s
       retries: 5
-      start_period: 25s
+      start_period: 40s
 
   web:
     build:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:5000/api}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:5100/api}
         NEXT_PUBLIC_CMS_API_KEY: ${CMS_API_KEY:-bladefin-cms-dev-key}
         NEXT_PUBLIC_ANALYTICS_ID: ${NEXT_PUBLIC_ANALYTICS_ID:-}
     container_name: bladefin-web
@@ -69,7 +73,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "${WEB_HOST_PORT:-3000}:3000"
+      - "${WEB_HOST_PORT:-3100}:3000"
 
 volumes:
   bladefin_mongo_data:

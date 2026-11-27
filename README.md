@@ -11,6 +11,8 @@ Monorepo for the Bladefin public site + CMS:
 
 ## Local development (npm)
 
+Use this for day-to-day coding. Ports: **web 3000 · API 5000 · mongo 27017**.
+
 ```bash
 # Terminal 1 — API
 cd backend
@@ -31,24 +33,39 @@ npm run dev            # http://localhost:3000
 
 ## Docker (daily local stack)
 
+Docker uses **different host ports** so it never steals npm’s 3000/5000:
+
+| | npm local | Docker |
+|---|---|---|
+| Web | `http://localhost:3000` | `http://localhost:3100` |
+| API | `http://localhost:5000` | `http://localhost:5100` |
+| Mongo | `27017` | `27018` |
+
 ```bash
 # First time
 cp .env.docker.example .env.docker
+# Recommended: set MONGODB_URI_ATLAS and MONGO_TARGET=atlas
+# so the Docker API has the same CMS content as production.
 
-# Start (build + health check)
-chmod +x scripts/docker-up.sh scripts/docker-down.sh
+chmod +x scripts/docker-*.sh
 ./scripts/docker-up.sh
 
-# Or manually:
-docker compose --env-file .env.docker up --build -d
-curl -s http://localhost:5000/api/health
-open http://localhost:3000
-open http://localhost:3000/cms
+# Site / CMS / health
+open http://localhost:3100
+open http://localhost:3100/cms
+curl -s http://localhost:5100/api/health
 
-# Logs / stop
+# If you use MONGO_TARGET=local and content is empty:
+./scripts/docker-seed.sh
+
+# Status / logs / stop
+./scripts/docker-status.sh
 docker compose --env-file .env.docker logs -f api
 ./scripts/docker-down.sh
 ```
+
+**Do not point npm frontend at Docker API (or the reverse) unless ports match.**  
+A blank public page with only the navbar usually means the API DB has no page sections — check `./scripts/docker-status.sh` and `/api/home/hero`.
 
 ---
 
