@@ -82,6 +82,9 @@ function moduleKeys(module, actions = ['read', 'write', 'execute']) {
   return actions.map((action) => `${module}.${action}`)
 }
 
+/** Admin-only modules — never granted to Editor/Viewer/demo staff seeds. */
+export const ADMIN_ONLY_MODULES = ['users', 'roles']
+
 export const EDITOR_PERMISSIONS = RBAC_MODULES.filter(
   (mod) => !['users', 'roles', 'settings'].includes(mod.key),
 ).flatMap((mod) => moduleKeys(mod.key))
@@ -106,25 +109,25 @@ export const MEDIA_PERMISSIONS = [
 
 /**
  * Extra CMS roles (beyond system Administrator / Editor / Viewer).
- * Names map to dashboard areas: Pages, Catalog, Legal, Inbox, Media, System.
+ * Only Administrator receives users/roles permissions.
  */
 export const DUMMY_ROLE_SEEDS = [
   {
     name: 'HR Administrator',
     slug: 'hr-administrator',
-    description: 'Careers page, open roles, applications, and related inbox',
+    description: 'Careers, open roles, applications inbox, and media uploads',
     permissions: HR_PERMISSIONS,
   },
   {
     name: 'Media Specialist',
     slug: 'media-specialist',
-    description: 'Media library upload and management',
+    description: 'Media library only (plus dashboard)',
     permissions: MEDIA_PERMISSIONS,
   },
   {
     name: 'Inbox Manager',
     slug: 'inbox-manager',
-    description: 'Contact leads, career applications, and contact page',
+    description: 'Leads inbox, applications, and contact page',
     permissions: [
       ...moduleKeys('dashboard', ['read']),
       ...moduleKeys('contact', ['read', 'write']),
@@ -170,11 +173,10 @@ export const DUMMY_ROLE_SEEDS = [
   {
     name: 'Settings Manager',
     slug: 'settings-manager',
-    description: 'Site settings with staff read access',
+    description: 'Site settings only (no staff or roles access)',
     permissions: [
       ...moduleKeys('dashboard', ['read']),
       ...moduleKeys('settings'),
-      ...moduleKeys('users', ['read']),
     ],
   },
   {
