@@ -1,13 +1,97 @@
 'use client'
 
+import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import AppIcon from '../../components/AppIcon'
 import { getBreadcrumbs } from '../config/nav'
+import { clearCmsAuth, getCmsToken, getCmsUser } from '../lib/cmsAuth'
+import '../styles/CmsHome.css'
+
+function initials(name = '', email = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean)
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+  }
+  if (parts.length === 1 && parts[0].length >= 2) {
+    return parts[0].slice(0, 2).toUpperCase()
+  }
+  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase()
+  const local = String(email).split('@')[0] || 'CM'
+  return local.slice(0, 2).toUpperCase()
+}
 
 export default function CmsHeader({ onMenuClick }) {
   const pathname = usePathname()
+  const router = useRouter()
   const breadcrumbs = getBreadcrumbs(pathname)
+  const [user, setUser] = useState(null)
+  const [open, setOpen] = useState(false)
+  const [menuMessage, setMenuMessage] = useState('')
+  const [menuError, setMenuError] = useState('')
+  const menuRef = useRef(null)
+  const menuId = useId()
+
+  useEffect(() => {
+    setUser(getCmsUser())
+    function refresh() {
+      setUser(getCmsUser())
+    }
+    window.addEventListener('cms:auth-expired', refresh)
+    window.addEventListener('storage', refresh)
+    return () => {
+      window.removeEventListener('cms:auth-expired', refresh)
+      window.removeEventListener('storage', refresh)
+    }
+  }, [pathname])
+
+  useEffect(() => {
+    setOpen(false)
+    setMenuMessage('')
+    setMenuError('')
+  }, [pathname])
+
+  useEffect(() => {
+    if (!open) return undefined
+
+    function onPointerDown(event) {
+      if (!menuRef.current?.contains(event.target)) setOpen(false)
+    }
+    function onKeyDown(event) {
+      if (event.key === 'Escape') setOpen(false)
+    }
+
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  function handleSignOut() {
+    clearCmsAuth()
+    setOpen(false)
+    window.dispatchEvent(new CustomEvent('cms:auth-expired'))
+  }
+
+  function handleChangePassword() {
+    setOpen(false)
+    setMenuMessage('')
+    setMenuError('')
+    if (!getCmsToken()) {
+      setMenuError(
+        'No account email on this session. Use Forgot password on the login screen.',
+      )
+      return
+    }
+    router.push('/cms/change-password')
+  }
+
+  const displayName = user?.name || user?.email || 'CMS user'
+  const displayRole = user?.roleName || user?.role || 'User'
+  const avatarText = initials(user?.name, user?.email)
+  const hasToken = Boolean(getCmsToken())
 
   return (
     <header className="cms-shell__header">
@@ -65,14 +149,68 @@ export default function CmsHeader({ onMenuClick }) {
           </span>
         </Link>
 
-        <div className="cms-shell__user" aria-label="Signed-in user placeholder">
-          <span className="cms-shell__user-avatar" aria-hidden="true">
-            <AppIcon icon="lucide:user" size={14} />
-          </span>
-          <span className="cms-shell__user-meta">
-            <span className="cms-shell__user-name">CMS Admin</span>
-            <span className="cms-shell__user-role">Editor</span>
-          </span>
+        <div className="cms-shell__user-menu" ref={menuRef}>
+          <button
+            type="button"
+            className={`cms-shell__user-trigger${open ? ' is-open' : ''}`}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-controls={menuId}
+            onClick={() => {
+              setOpen((value) => !value)
+              setMenuMessage('')
+              setMenuError('')
+            }}
+          >
+            <span className="cms-shell__user-avatar" aria-hidden="true">
+              {avatarText}
+            </span>
+            <span className="cms-shell__user-name">{displayName}</span>
+            <AppIcon
+              icon={open ? 'lucide:chevron-up' : 'lucide:chevron-down'}
+              size={14}
+              className="cms-shell__user-chevron"
+            />
+          </button>
+
+          {open ? (
+            <div className="cms-shell__user-dropdown" id={menuId} role="menu">
+              <div className="cms-shell__user-dropdown-head">
+                <p className="cms-shell__user-dropdown-name">{displayName}</p>
+                <p className="cms-shell__user-dropdown-role">{displayRole}</p>
+              </div>
+              <div className="cms-shell__user-dropdown-actions">
+                {hasToken ? (
+                  <button
+                    type="button"
+                    className="cms-shell__user-dropdown-item"
+                    role="menuitem"
+                    onClick={handleChangePassword}
+                  >
+                    <AppIcon icon="lucide:key-round" size={15} />
+                    <span>Change password</span>
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="cms-shell__user-dropdown-item is-danger"
+                  role="menuitem"
+                  onClick={handleSignOut}
+                >
+                  <AppIcon icon="lucide:log-out" size={15} />
+                  <span>Sign out</span>
+                </button>
+              </div>
+              {menuMessage ? (
+                <p className="cms-shell__user-dropdown-note">{menuMessage}</p>
+              ) : null}
+              {menuError ? (
+                <p className="cms-shell__user-dropdown-note is-error">
+                  {menuError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
     </header>
