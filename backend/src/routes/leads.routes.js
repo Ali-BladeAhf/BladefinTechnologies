@@ -4,12 +4,13 @@ import {
   listLeads,
   updateLead,
 } from '../controllers/leads.controller.js'
-import { authorize, protect } from '../middleware/auth.js'
+import { protect, requirePermission } from '../middleware/auth.js'
 
 const router = Router()
+const canView = [protect, requirePermission('leads.read')]
 
 router.post('/', createLead)
-router.get('/', protect, authorize('admin', 'editor'), listLeads)
-router.put('/:id', protect, authorize('admin', 'editor'), updateLead)
+router.get('/', ...canView, listLeads)
+router.put('/:id', ...canView, updateLead)
 
 export default router
