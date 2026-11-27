@@ -4,6 +4,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import morgan from 'morgan'
 import env from './config/env.js'
+import { isAllowedCorsOrigin } from './config/corsOrigins.js'
 import apiRoutes from './routes/index.js'
 import { errorHandler, notFound } from './middleware/errorHandler.js'
 
@@ -11,7 +12,10 @@ const app = express()
 
 app.use(
   cors({
-    origin: env.clientUrl,
+    origin(origin, callback) {
+      if (isAllowedCorsOrigin(origin)) return callback(null, true)
+      return callback(new Error(`CORS blocked for origin: ${origin}`))
+    },
     credentials: true,
   })
 )
