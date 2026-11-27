@@ -6,6 +6,7 @@ const leadSchema = new mongoose.Schema(
     email: { type: String, required: true, lowercase: true, trim: true },
     phone: String,
     company: String,
+    service: { type: String, trim: true },
     message: String,
     source: { type: String, default: 'website' },
     page: String,
@@ -14,8 +15,10 @@ const leadSchema = new mongoose.Schema(
       enum: ['new', 'reviewed', 'contacted', 'closed'],
       default: 'new',
     },
+    emailedAt: Date,
+    emailError: String,
   },
-  { timestamps: true }
+  { timestamps: true },
 )
 
 export default mongoose.model('Lead', leadSchema)

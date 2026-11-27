@@ -1,9 +1,61 @@
 import Lead from '../models/Lead.js'
+import { sendContactEnquiryEmail } from '../services/mailer.js'
+
+function normalizeContactPayload(body = {}) {
+  return {
+    name: String(body.name || '').trim(),
+    email: String(body.email || '').trim().toLowerCase(),
+    phone: String(body.phone || '').trim(),
+    company: String(body.company || '').trim(),
+    service: String(body.service || '').trim(),
+    message: String(body.message || '').trim(),
+    source: String(body.source || 'website').trim() || 'website',
+    page: String(body.page || '/contact').trim() || '/contact',
+  }
+}
 
 export async function createLead(req, res, next) {
   try {
-    const lead = await Lead.create(req.body)
-    res.status(201).json({ success: true, data: lead })
+    const payload = normalizeContactPayload(req.body)
+
+    if (!payload.email || !payload.name || !payload.message) {
+      return res.status(400).json({
+        success: false,
+        message: 'Name, email, and message are required.',
+      })
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address.',
+      })
+    }
+
+    const lead = await Lead.create(payload)
+
+    try {
+      await sendContactEnquiryEmail(payload)
+      lead.emailedAt = new Date()
+      lead.emailError = undefined
+      await lead.save()
+    } catch (mailErr) {
+      lead.emailError = mailErr.message || 'Failed to send enquiry email'
+      await lead.save()
+      console.error('[mailer] contact enquiry failed:', mailErr.message)
+      return res.status(502).json({
+        success: false,
+        message:
+          'Your message was saved, but we could not email the team. Please try again shortly or write to hr@bladefintechnologies.com.',
+        data: { id: lead._id },
+      })
+    }
+
+    res.status(201).json({
+      success: true,
+      message: 'Thank you — your message has been sent to our team.',
+      data: { id: lead._id },
+    })
   } catch (err) {
     next(err)
   }

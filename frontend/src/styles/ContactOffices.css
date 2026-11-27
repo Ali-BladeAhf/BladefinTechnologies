@@ -921,6 +921,19 @@
   padding-top: 0.35rem;
 }
 
+.contact-offices__form-status {
+  grid-column: 1 / -1;
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-accent-mid, #0a8a8f);
+}
+
+.contact-offices__form-status.is-error {
+  color: #b42318;
+}
+
 .contact-offices__submit {
   display: inline-flex;
   align-items: center;

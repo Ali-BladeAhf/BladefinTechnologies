@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import AppIcon from './AppIcon'
 import ContactDotMap from './ContactDotMap'
 import { resolveMediaUrl } from '../lib/mediaUrl'
+import publicAxios from '../store/api/publicAxios'
 import { useAppSelector } from '../store/hooks'
 import { selectContentData } from '../store/slices/contentSlice'
 import { selectContactOfficesSection } from '../store/slices/contact/contactOfficesSlice'
@@ -51,6 +52,9 @@ export default function ContactOffices() {
   const [form, setForm] = useState(initialForm)
   const [activeId, setActiveId] = useState('kent')
   const [serviceOpen, setServiceOpen] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [status, setStatus] = useState('')
+  const [statusError, setStatusError] = useState(false)
   const serviceRef = useRef(null)
   const messageRef = useRef(null)
   const serviceListId = useId()
@@ -118,8 +122,55 @@ export default function ContactOffices() {
     setServiceOpen(false)
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    if (submitting) return
+
+    if (!form.name.trim() || !form.email.trim() || !form.phone.trim()) {
+      setStatusError(true)
+      setStatus('Please complete your name, email, and phone number.')
+      return
+    }
+    if (!form.service.trim()) {
+      setStatusError(true)
+      setStatus('Please select the service you are interested in.')
+      return
+    }
+    if (!form.message.trim()) {
+      setStatusError(true)
+      setStatus('Please include a short message for our team.')
+      return
+    }
+
+    setSubmitting(true)
+    setStatusError(false)
+    setStatus('Sending your message…')
+
+    try {
+      const { data } = await publicAxios.post('/leads', {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        service: form.service.trim(),
+        message: form.message.trim(),
+        source: 'contact',
+        page: '/contact',
+      })
+      setForm(initialForm)
+      setStatusError(false)
+      setStatus(
+        data?.message ||
+          'Thank you — your message has been sent to our team.',
+      )
+    } catch (err) {
+      setStatusError(true)
+      setStatus(
+        err.message ||
+          'We could not send your message. Please try again or email hr@bladefintechnologies.com.',
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   if (!section) return null
@@ -404,13 +455,32 @@ export default function ContactOffices() {
                 </div>
 
                 <div className="contact-offices__actions">
-                  <button className="contact-offices__submit" type="submit">
-                    <span>{formCopy.submitLabel || 'Send Message'}</span>
+                  <button
+                    className="contact-offices__submit"
+                    type="submit"
+                    disabled={submitting}
+                  >
+                    <span>
+                      {submitting
+                        ? 'Sending…'
+                        : formCopy.submitLabel || 'Send Message'}
+                    </span>
                     <span className="contact-offices__submit-icon" aria-hidden="true">
                       <span className="contact-offices__submit-arrow">→</span>
                     </span>
                   </button>
                 </div>
+                {status ? (
+                  <p
+                    className={`contact-offices__form-status${
+                      statusError ? ' is-error' : ''
+                    }`}
+                    role="status"
+                    aria-live="polite"
+                  >
+                    {status}
+                  </p>
+                ) : null}
               </form>
             </aside>
           </div>
