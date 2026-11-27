@@ -1,0 +1,201 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import cmsAxios from '../../../store/api/cmsAxios'
+import '../../styles/CmsHome.css'
+import '../../styles/CmsRbac.css'
+
+const ACTIONS = [
+  { key: 'read', label: 'Read' },
+  { key: 'write', label: 'Write' },
+  { key: 'execute', label: 'Execute' },
+]
+
+function PermissionSwitch({ on, onToggle, label }) {
+  return (
+    <label className="cms-home__toggle-row cms-rbac__perm-toggle">
+      <span className="cms-home__toggle">
+        <input
+          className="cms-home__toggle-input"
+          type="checkbox"
+          checked={on}
+          onChange={onToggle}
+          aria-label={label}
+        />
+        <span className="cms-home__toggle-track" aria-hidden="true" />
+      </span>
+      <span className="cms-home__toggle-text">{label}</span>
+    </label>
+  )
+}
+
+export default function RolePermissionsManager({ roleId }) {
+  const router = useRouter()
+  const [role, setRole] = useState(null)
+  const [modules, setModules] = useState([])
+  const [selected, setSelected] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const [roleRes, catalogRes] = await Promise.all([
+        cmsAxios.get(`/roles/${roleId}`),
+        cmsAxios.get('/roles/permissions'),
+      ])
+      const nextRole = roleRes.data?.data
+      setRole(nextRole)
+      setSelected([...(nextRole?.permissions || [])])
+      setModules(catalogRes.data?.modules || [])
+    } catch (err) {
+      setError(err.message || 'Failed to load role permissions')
+    } finally {
+      setLoading(false)
+    }
+  }, [roleId])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const dirty = useMemo(() => {
+    const current = [...(role?.permissions || [])].sort().join('|')
+    const next = [...selected].sort().join('|')
+    return current !== next
+  }, [role, selected])
+
+  function has(module, action) {
+    return selected.includes(`${module}.${action}`)
+  }
+
+  function toggle(module, action) {
+    const key = `${module}.${action}`
+    setSelected((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
+    )
+  }
+
+  function selectAll(module) {
+    const keys = ACTIONS.map((action) => `${module}.${action.key}`)
+    const allOn = keys.every((key) => selected.includes(key))
+    setSelected((prev) => {
+      if (allOn) return prev.filter((key) => !keys.includes(key))
+      const set = new Set(prev)
+      keys.forEach((key) => set.add(key))
+      return [...set]
+    })
+  }
+
+  function moduleFullySelected(module) {
+    return ACTIONS.every((action) => has(module, action.key))
+  }
+
+  async function handleSave() {
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const { data } = await cmsAxios.put(`/roles/${roleId}`, {
+        permissions: selected,
+      })
+      setRole(data?.data || role)
+      setSelected([...(data?.data?.permissions || selected)])
+      setMessage('Permissions saved.')
+    } catch (err) {
+      setError(err.message || 'Could not save permissions')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (loading) {
+    return <p className="cms-home__status">Loading permissions…</p>
+  }
+
+  if (!role) {
+    return (
+      <div className="cms-rbac">
+        <p className="cms-home__status is-error">{error || 'Role not found'}</p>
+        <button
+          type="button"
+          className="cms-home__ghost-btn"
+          onClick={() => router.push('/cms/access-roles')}
+        >
+          Back to roles
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="cms-rbac__perm-page">
+      <div className="cms-rbac__perm-top">
+        <div>
+          <h1 className="cms-rbac__title">{role.name}</h1>
+          <p className="cms-rbac__intro">
+            Toggle Read / Write / Execute for each CMS module.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="cms-home__ghost-btn"
+          onClick={() => router.push('/cms/access-roles')}
+        >
+          Back to roles
+        </button>
+      </div>
+
+      {error ? <p className="cms-home__status is-error">{error}</p> : null}
+      {message ? <p className="cms-home__status">{message}</p> : null}
+
+      <div className="cms-rbac__perm-modules">
+        {modules.map((mod) => {
+          const allOn = moduleFullySelected(mod.key)
+          return (
+            <section key={mod.key} className="cms-rbac__perm-card">
+              <div className="cms-rbac__perm-card-head">
+                <h3 className="cms-rbac__perm-card-title">{mod.label}</h3>
+                <button
+                  type="button"
+                  className="cms-rbac__perm-select-all"
+                  onClick={() => selectAll(mod.key)}
+                >
+                  {allOn ? 'Clear all' : 'Select all'}
+                </button>
+              </div>
+              <div className="cms-home__toggles cms-rbac__perm-toggles">
+                {ACTIONS.map((action) => (
+                  <PermissionSwitch
+                    key={action.key}
+                    label={action.label}
+                    on={has(mod.key, action.key)}
+                    onToggle={() => toggle(mod.key, action.key)}
+                  />
+                ))}
+              </div>
+            </section>
+          )
+        })}
+      </div>
+
+      <div className="cms-rbac__modal-actions">
+        <button
+          type="button"
+          className="cms-shell__btn cms-shell__btn--primary"
+          onClick={handleSave}
+          disabled={busy || !dirty}
+        >
+          <span>{busy ? 'Saving…' : 'Save permissions'}</span>
+          <span className="cms-shell__btn-icon" aria-hidden="true">
+            <span className="cms-shell__btn-arrow">→</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  )
+}
