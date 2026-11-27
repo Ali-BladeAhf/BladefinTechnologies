@@ -776,6 +776,15 @@ html.lenis.lenis-stopped.is-careers-apply-open {
   color: var(--apply-accent);
 }
 
+.careers-apply__status.is-error {
+  color: #b42318;
+}
+
+.careers-apply__submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 .careers-apply__actions {
   display: flex;
   justify-content: flex-start;

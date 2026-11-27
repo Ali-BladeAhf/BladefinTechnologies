@@ -6,6 +6,7 @@ import jobsRoutes from './jobs.routes.js'
 import mediaRoutes from './media.routes.js'
 import settingsRoutes from './settings.routes.js'
 import leadsRoutes from './leads.routes.js'
+import applicationsRoutes from './applications.routes.js'
 import contentRoutes from './content.routes.js'
 import homeRoutes from './home.routes.js'
 import aboutRoutes from './about.routes.js'
@@ -27,6 +28,7 @@ router.use('/jobs', jobsRoutes)
 router.use('/media', mediaRoutes)
 router.use('/settings', settingsRoutes)
 router.use('/leads', leadsRoutes)
+router.use('/applications', applicationsRoutes)
 router.use('/home', homeRoutes)
 router.use('/about', aboutRoutes)
 router.use('/industries', industriesRoutes)

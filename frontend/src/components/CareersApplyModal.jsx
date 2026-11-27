@@ -10,6 +10,7 @@ import hrHandshake from '../assets/images/careers/hr-handshake.jpg'
 import hrInterview from '../assets/images/careers/hr-interview.jpg'
 import { assetSrc } from '../lib/asset'
 import { lenisEase } from '../lib/motion'
+import publicAxios from '../store/api/publicAxios'
 import '../styles/CareersApplyModal.css'
 import '../styles/DialogCloseButton.css'
 
@@ -149,6 +150,8 @@ export default function CareersApplyModal({ open, roleTitle, roleLocation, onClo
   const [genderOpen, setGenderOpen] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [status, setStatus] = useState('')
+  const [statusError, setStatusError] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   const clearUploadSimulation = () => {
     if (uploadRafRef.current != null) {
@@ -178,6 +181,8 @@ export default function CareersApplyModal({ open, roleTitle, roleLocation, onClo
     setGenderOpen(false)
     setIsDragging(false)
     setStatus('')
+    setStatusError(false)
+    setSubmitting(false)
   }, [open, roleTitle, roleLocation])
 
   useEffect(() => () => clearUploadSimulation(), [])
@@ -670,22 +675,58 @@ export default function CareersApplyModal({ open, roleTitle, roleLocation, onClo
     openFilePicker()
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
+    if (submitting || cvPhase === 'uploading') return
 
     if (!form.fullName.trim() || !form.email.trim()) {
+      setStatusError(true)
       setStatus('Please fill in your name and email.')
       return
     }
 
     if (!cvFile) {
+      setStatusError(true)
       setStatus('Please attach your CV before submitting.')
       return
     }
 
-    setStatus('Thanks — your application is ready to send to HR.')
-    // Same reverse open animation used by the close button.
-    window.setTimeout(() => closeWithMotionRef.current(), 450)
+    setSubmitting(true)
+    setStatusError(false)
+    setStatus('Sending your application to HR…')
+
+    try {
+      const body = new FormData()
+      body.append('fullName', form.fullName.trim())
+      body.append('email', form.email.trim())
+      body.append('phone', form.phone.trim())
+      body.append('gender', form.gender.trim())
+      body.append('currentTitle', form.currentTitle.trim())
+      body.append('desiredRole', form.desiredRole.trim())
+      body.append('roleType', form.roleType.trim())
+      body.append('notes', form.notes.trim())
+      body.append('cv', cvFile)
+
+      const { data } = await publicAxios.post('/applications', body, {
+        headers: { 'Content-Type': undefined },
+        timeout: 60000,
+      })
+
+      setStatusError(false)
+      setStatus(
+        data?.message ||
+          'Thank you — your application has been sent to our hiring team.',
+      )
+      window.setTimeout(() => closeWithMotionRef.current(), 900)
+    } catch (err) {
+      setStatusError(true)
+      setStatus(
+        err.message ||
+          'We could not send your application. Please try again or email hr@bladefintechnologies.com.',
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return createPortal(
@@ -1051,11 +1092,27 @@ export default function CareersApplyModal({ open, roleTitle, roleLocation, onClo
                 </div>
               </div>
 
-              {status ? <p className="careers-apply__status">{status}</p> : null}
+              {status ? (
+                <p
+                  className={`careers-apply__status${
+                    statusError ? ' is-error' : ''
+                  }`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  {status}
+                </p>
+              ) : null}
 
               <div className="careers-apply__actions">
-                <button className="careers-apply__submit" type="submit">
-                  <span>Submit Application</span>
+                <button
+                  className="careers-apply__submit"
+                  type="submit"
+                  disabled={submitting || cvPhase === 'uploading'}
+                >
+                  <span>
+                    {submitting ? 'Sending…' : 'Submit Application'}
+                  </span>
                   <span className="careers-apply__submit-icon" aria-hidden="true">
                     <span className="careers-apply__submit-arrow">→</span>
                   </span>
