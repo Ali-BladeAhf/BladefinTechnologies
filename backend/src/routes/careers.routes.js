@@ -8,33 +8,19 @@ import {
   upsertCareersPage,
   upsertCareersSection,
 } from '../controllers/careers.controller.js'
-import { authorize, protectCms } from '../middleware/auth.js'
+import { protectCms, requirePermission } from '../middleware/auth.js'
 
 const router = Router()
+const canManage = [protectCms, requirePermission('careers.write')]
 
 router.get('/', getCareersPage)
 router.get('/meta', getCareersMeta)
-router.put('/meta', protectCms, authorize('admin', 'editor'), upsertCareersMeta)
-router.put('/', protectCms, authorize('admin', 'editor'), upsertCareersPage)
+router.put('/meta', ...canManage, upsertCareersMeta)
+router.put('/', ...canManage, upsertCareersPage)
 
 router.get('/:sectionId', getCareersSection)
-router.put(
-  '/:sectionId',
-  protectCms,
-  authorize('admin', 'editor'),
-  upsertCareersSection
-)
-router.patch(
-  '/:sectionId',
-  protectCms,
-  authorize('admin', 'editor'),
-  upsertCareersSection
-)
-router.delete(
-  '/:sectionId',
-  protectCms,
-  authorize('admin', 'editor'),
-  deleteCareersSection
-)
+router.put('/:sectionId', ...canManage, upsertCareersSection)
+router.patch('/:sectionId', ...canManage, upsertCareersSection)
+router.delete('/:sectionId', ...canManage, deleteCareersSection)
 
 export default router
