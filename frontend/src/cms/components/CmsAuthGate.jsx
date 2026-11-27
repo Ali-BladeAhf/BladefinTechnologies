@@ -7,6 +7,7 @@ import AppIcon from '../../components/AppIcon'
 import {
   clearCmsAuth,
   cmsCanAccessModule,
+  getCmsPermissions,
   getCmsToken,
   getCmsUser,
   isCmsAuthenticated,
@@ -14,7 +15,10 @@ import {
   setCmsTokenSession,
   setCmsUser,
 } from '../lib/cmsAuth'
-import { getRequiredModuleForPath } from '../config/nav'
+import {
+  getFirstAllowedHref,
+  getRequiredModuleForPath,
+} from '../config/nav'
 import { CMS_DEMO_ACCOUNTS } from '../config/demoAccounts'
 import { getApiBaseUrl } from '../../lib/apiBase'
 import '../styles/CmsHome.css'
@@ -323,9 +327,20 @@ export default function CmsAuthGate({ children }) {
   )
 
   const allowedForRoute = useMemo(() => {
-    if (!authed || !requiredModule) return true
+    if (!authed) return true
+    // null = unrestricted (e.g. change-password)
+    if (requiredModule === null) return true
+    // Unknown CMS path — block everyone except Administrator
+    if (requiredModule === '__denied__') {
+      return user?.role === 'admin' || cmsCanAccessModule('roles', user)
+    }
     return cmsCanAccessModule(requiredModule, user)
   }, [authed, requiredModule, user])
+
+  const homeHref = useMemo(
+    () => getFirstAllowedHref(getCmsPermissions(user), undefined),
+    [user],
+  )
 
   function goLogin() {
     setMode('login')
@@ -347,7 +362,7 @@ export default function CmsAuthGate({ children }) {
     setPassword('')
     setConfirmPassword('')
     setCurrentPassword('')
-    router.replace('/cms')
+    router.replace(getFirstAllowedHref(getCmsPermissions(getCmsUser())))
   }
 
   async function handleChangePassword(event) {
@@ -378,7 +393,10 @@ export default function CmsAuthGate({ children }) {
       setCurrentPassword('')
       setPassword('')
       setConfirmPassword('')
-      setTimeout(() => router.replace('/cms'), 1000)
+      setTimeout(
+        () => router.replace(getFirstAllowedHref(getCmsPermissions(getCmsUser()))),
+        1000,
+      )
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -397,6 +415,12 @@ export default function CmsAuthGate({ children }) {
     setInfo(`Filled ${account.label} demo credentials.`)
   }
 
+  function enterCms(nextUser) {
+    setUser(nextUser || null)
+    setAuthed(true)
+    router.replace(getFirstAllowedHref(getCmsPermissions(nextUser)))
+  }
+
   async function handleLogin(event) {
     event.preventDefault()
     setError('')
@@ -409,10 +433,8 @@ export default function CmsAuthGate({ children }) {
       })
       if (!data?.token) throw new Error('Login did not return a token')
       setCmsTokenSession(data.token, data.user)
-      setUser(data.user || null)
-      setAuthed(true)
       setPassword('')
-      router.replace('/cms')
+      enterCms(data.user)
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Login failed')
     } finally {
@@ -519,11 +541,9 @@ export default function CmsAuthGate({ children }) {
       )
       if (data?.token) {
         setCmsTokenSession(data.token, data.user)
-        setUser(data.user || null)
-        setAuthed(true)
         setPassword('')
         setConfirmPassword('')
-        router.replace('/cms')
+        enterCms(data.user)
       } else {
         setInfo(data?.message || 'Password updated. You can sign in now.')
         goLogin()
@@ -605,11 +625,9 @@ export default function CmsAuthGate({ children }) {
       )
       if (!data?.token) throw new Error('Activation did not return a token')
       setCmsTokenSession(data.token, data.user)
-      setUser(data.user || null)
-      setAuthed(true)
       setPassword('')
       setConfirmPassword('')
-      router.replace('/cms')
+      enterCms(data.user)
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -680,9 +698,8 @@ export default function CmsAuthGate({ children }) {
         ],
       }
       setCmsApiKeySession(key, stubUser)
-      setUser(stubUser)
-      setAuthed(true)
       setApiKey('')
+      enterCms(stubUser)
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -1238,9 +1255,9 @@ export default function CmsAuthGate({ children }) {
             <button
               type="button"
               className="cms-shell__btn cms-shell__btn--primary"
-              onClick={() => router.replace('/cms')}
+              onClick={() => router.replace(homeHref)}
             >
-              <span>Back to dashboard</span>
+              <span>Go to allowed page</span>
               <span className="cms-shell__btn-icon" aria-hidden="true">
                 <span className="cms-shell__btn-arrow">→</span>
               </span>
