@@ -20,19 +20,23 @@ import {
   ALL_PERMISSIONS,
   DUMMY_ROLE_SEEDS,
   EDITOR_PERMISSIONS,
+  OBSOLETE_ROLE_REMAP,
+  PERMISSION_KEYS,
+  sanitizePermissions,
   VIEWER_PERMISSIONS,
 } from '../rbac/permissions.js'
 
-/** Non-admin roles never keep users.* / roles.* even if a seed lists them. */
+const PERMISSION_KEY_SET = new Set(PERMISSION_KEYS)
+
+/** Non-admin seeded roles never keep users.* / roles.* from the seed catalog. */
 function scopedPermissions(seed) {
-  const list = Array.isArray(seed.permissions) ? seed.permissions : []
-  if (seed.slug === 'admin') return list
+  const list = sanitizePermissions(seed.permissions || [])
+  if (seed.slug === 'admin') return [...ALL_PERMISSIONS]
   return list.filter(
     (key) =>
       !ADMIN_ONLY_MODULES.some(
         (module) =>
-          key === module ||
-          String(key).startsWith(`${module}.`),
+          key === module || String(key).startsWith(`${module}.`),
       ),
   )
 }
@@ -48,17 +52,30 @@ const SYSTEM_ROLE_SEEDS = [
   {
     name: 'Editor',
     slug: 'editor',
-    description: 'Manage pages, catalog, legal, media, and inbox',
+    description: 'Manage pages, catalog, legal, media, and inbox (not staff/roles/settings)',
     permissions: EDITOR_PERMISSIONS,
     isSystem: true,
   },
   {
     name: 'Viewer',
     slug: 'viewer',
-    description: 'Read-only content browse',
+    description: 'Read-only browse of pages, catalog, legal, and media',
     permissions: VIEWER_PERMISSIONS,
     isSystem: true,
   },
+]
+
+const CANONICAL_SLUGS = new Set([
+  ...SYSTEM_ROLE_SEEDS.map((seed) => seed.slug),
+  ...DUMMY_ROLE_SEEDS.map((seed) => seed.slug),
+])
+
+const LEGACY_DEMO_EMAILS = [
+  'manager@bladefin.demo',
+  'maintenance@bladefin.demo',
+  'finance@bladefin.demo',
+  'lettings@bladefin.demo',
+  'warehouse@bladefin.demo',
 ]
 
 async function upsertRole(seed) {
@@ -74,7 +91,12 @@ async function upsertRole(seed) {
         isActive: true,
       },
     },
-    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
+    {
+      upsert: true,
+      returnDocument: 'after',
+      setDefaultsOnInsert: true,
+      runValidators: true,
+    },
   )
   console.log(
     `  role ready: ${role.slug} (${role.permissions.length} permissions)`,
@@ -92,6 +114,86 @@ async function upsertRoles() {
     bySlug[seed.slug] = await upsertRole({ ...seed, isSystem: false })
   }
   return bySlug
+}
+
+/**
+ * Reassign staff off obsolete roles, sanitize invalid keys, deactivate leftovers.
+ */
+async function cleanupObsoleteRoles(rolesBySlug) {
+  const allRoles = await Role.find({})
+  for (const role of allRoles) {
+    const remapSlug = OBSOLETE_ROLE_REMAP[role.slug]
+    if (remapSlug && rolesBySlug[remapSlug]) {
+      const target = rolesBySlug[remapSlug]
+      const moved = await User.updateMany(
+        { roleId: role._id },
+        { $set: { roleId: target._id, role: target.slug } },
+      )
+      if (moved.modifiedCount) {
+        console.log(
+          `  remapped ${moved.modifiedCount} staff: ${role.slug} → ${target.slug}`,
+        )
+      }
+      if (!CANONICAL_SLUGS.has(role.slug)) {
+        role.isActive = false
+        role.permissions = sanitizePermissions(role.permissions || []).filter(
+          (key) => PERMISSION_KEY_SET.has(key),
+        )
+        await role.save()
+        console.log(`  deactivated obsolete role: ${role.slug}`)
+      }
+      continue
+    }
+
+    // Drop unknown permission keys (legacy typos like "catalog", "pages")
+    const cleaned = sanitizePermissions(role.permissions || []).filter((key) =>
+      PERMISSION_KEY_SET.has(key),
+    )
+    const scoped =
+      role.slug === 'admin'
+        ? cleaned
+        : cleaned.filter(
+            (key) =>
+              !ADMIN_ONLY_MODULES.some(
+                (module) =>
+                  key === module || String(key).startsWith(`${module}.`),
+              ),
+          )
+
+    // Non-canonical leftovers (not in current seed) → deactivate
+    if (!CANONICAL_SLUGS.has(role.slug)) {
+      const staffCount = await User.countDocuments({ roleId: role._id })
+      if (staffCount === 0) {
+        await role.deleteOne()
+        console.log(`  deleted unused obsolete role: ${role.slug}`)
+      } else {
+        role.isActive = false
+        role.permissions = scoped
+        await role.save()
+        console.log(`  deactivated leftover role: ${role.slug}`)
+      }
+      continue
+    }
+
+    if (
+      scoped.length !== (role.permissions || []).length ||
+      scoped.some((key, index) => key !== role.permissions[index])
+    ) {
+      role.permissions = scoped
+      await role.save()
+      console.log(`  sanitized permissions: ${role.slug}`)
+    }
+  }
+}
+
+async function removeLegacyDemoStaff() {
+  const demoEmails = new Set(DEMO_QUICK_FILL.map((item) => item.email))
+  const legacy = LEGACY_DEMO_EMAILS.filter((email) => !demoEmails.has(email))
+  if (!legacy.length) return
+  const result = await User.deleteMany({ email: { $in: legacy } })
+  if (result.deletedCount) {
+    console.log(`  removed ${result.deletedCount} legacy demo staff`)
+  }
 }
 
 async function upsertAdmin(rolesBySlug, { required = true } = {}) {
@@ -183,6 +285,8 @@ async function upsertDemoStaff(rolesBySlug) {
 export async function ensureRbacSeed() {
   console.log('Ensuring RBAC roles + demo staff…')
   const rolesBySlug = await upsertRoles()
+  await cleanupObsoleteRoles(rolesBySlug)
+  await removeLegacyDemoStaff()
   await upsertAdmin(rolesBySlug, { required: false })
   await upsertDemoStaff(rolesBySlug)
   console.log(`RBAC ensure complete (demo password: ${DEMO_PASSWORD})`)
@@ -195,11 +299,21 @@ async function main() {
   console.log(`Connected: ${mongoose.connection.name}`)
 
   const rolesBySlug = await upsertRoles()
+  await cleanupObsoleteRoles(rolesBySlug)
+  await removeLegacyDemoStaff()
   await upsertAdmin(rolesBySlug, { required: true })
   await upsertDemoStaff(rolesBySlug)
 
   console.log('RBAC seed complete.')
   console.log(`  demo staff password: ${DEMO_PASSWORD}`)
+  console.log('  distinct roles:')
+  for (const seed of [...SYSTEM_ROLE_SEEDS, ...DUMMY_ROLE_SEEDS]) {
+    const role = rolesBySlug[seed.slug]
+    const mods = [
+      ...new Set((role?.permissions || []).map((key) => key.split('.')[0])),
+    ].sort()
+    console.log(`    - ${seed.name}: ${mods.join(', ')}`)
+  }
   await mongoose.disconnect()
 }
 

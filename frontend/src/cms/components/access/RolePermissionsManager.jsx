@@ -63,17 +63,21 @@ export default function RolePermissionsManager({ roleId }) {
     load()
   }, [load])
 
+  const isAdminRole = role?.slug === 'admin'
+
   const dirty = useMemo(() => {
+    if (isAdminRole) return false
     const current = [...(role?.permissions || [])].sort().join('|')
     const next = [...selected].sort().join('|')
     return current !== next
-  }, [role, selected])
+  }, [role, selected, isAdminRole])
 
   function has(module, action) {
     return selected.includes(`${module}.${action}`)
   }
 
   function toggle(module, action) {
+    if (isAdminRole) return
     const key = `${module}.${action}`
     setSelected((prev) =>
       prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
@@ -81,6 +85,7 @@ export default function RolePermissionsManager({ roleId }) {
   }
 
   function selectAll(module) {
+    if (isAdminRole) return
     const keys = ACTIONS.map((action) => `${module}.${action.key}`)
     const allOn = keys.every((key) => selected.includes(key))
     setSelected((prev) => {
@@ -138,7 +143,9 @@ export default function RolePermissionsManager({ roleId }) {
         <div>
           <h1 className="cms-rbac__title">{role.name}</h1>
           <p className="cms-rbac__intro">
-            Toggle Read / Write / Execute for each CMS module.
+            {isAdminRole
+              ? 'Administrator always has full access across every module.'
+              : 'Toggle Read / Write / Execute for each CMS module. Staff on this role pick up changes on their next sign-in.'}
           </p>
         </div>
         <button

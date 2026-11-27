@@ -63,7 +63,7 @@ export default function UsersManager() {
     try {
       const [staffRes, rolesRes] = await Promise.all([
         cmsAxios.get('/users'),
-        cmsAxios.get('/roles'),
+        cmsAxios.get('/roles', { params: { status: 'active' } }),
       ])
       setStaff(staffRes.data?.data || [])
       setRoles(rolesRes.data?.data || [])

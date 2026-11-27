@@ -181,6 +181,16 @@
   flex-shrink: 0;
 }
 
+.cms-rbac__modules {
+  display: inline-block;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  color: var(--color-muted, #6b7c7e);
+}
+
 .cms-rbac__status {
   display: inline-flex;
   align-items: center;

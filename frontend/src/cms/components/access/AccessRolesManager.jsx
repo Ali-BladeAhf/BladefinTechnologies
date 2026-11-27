@@ -32,7 +32,7 @@ export default function AccessRolesManager() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useState('active')
   const [menuId, setMenuId] = useState(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [editRole, setEditRole] = useState(null)
@@ -47,7 +47,9 @@ export default function AccessRolesManager() {
     setLoading(true)
     setError('')
     try {
-      const { data } = await cmsAxios.get('/roles')
+      const { data } = await cmsAxios.get('/roles', {
+        params: { status: 'all' },
+      })
       setRoles(data?.data || [])
     } catch (err) {
       setError(err.message || 'Failed to load roles')
@@ -73,11 +75,16 @@ export default function AccessRolesManager() {
     return roles.filter((role) => {
       if (filter === 'system' && !role.isSystem) return false
       if (filter === 'custom' && role.isSystem) return false
+      if (filter === 'active' && role.isActive === false) return false
+      if (filter === 'inactive' && role.isActive !== false) return false
       if (!q) return true
       return (
         role.name?.toLowerCase().includes(q) ||
         role.slug?.toLowerCase().includes(q) ||
-        role.description?.toLowerCase().includes(q)
+        role.description?.toLowerCase().includes(q) ||
+        (role.modules || []).some((mod) =>
+          String(mod).toLowerCase().includes(q),
+        )
       )
     })
   }, [roles, query, filter])
@@ -196,9 +203,11 @@ export default function AccessRolesManager() {
           label="Filter"
           value={filter}
           options={[
+            { value: 'active', label: 'Active' },
             { value: 'all', label: 'All Roles' },
             { value: 'system', label: 'System' },
             { value: 'custom', label: 'Custom' },
+            { value: 'inactive', label: 'Inactive' },
           ]}
           getOptionLabel={(o) => o.label}
           getOptionValue={(o) => o.value}
@@ -210,9 +219,9 @@ export default function AccessRolesManager() {
           className="cms-home__ghost-btn cms-rbac__filters-clear"
           onClick={() => {
             setQuery('')
-            setFilter('all')
+            setFilter('active')
           }}
-          disabled={!query && filter === 'all'}
+          disabled={!query && filter === 'active'}
           aria-label="Clear filters"
           title="Clear filters"
         >
@@ -227,24 +236,28 @@ export default function AccessRolesManager() {
           <thead>
             <tr>
               <th>Name</th>
+              <th>Modules</th>
               <th>Permissions</th>
               <th>Staff</th>
-              <th>Created</th>
+              <th>Status</th>
               <th className="cms-rbac__col-actions">Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={5}>Loading roles…</td>
+                <td colSpan={6}>Loading roles…</td>
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={5}>No roles found.</td>
+                <td colSpan={6}>No roles found.</td>
               </tr>
             ) : (
               paged.map((role) => {
                 const id = role.id || role._id
+                const modules = role.modules?.length
+                  ? role.modules.join(', ')
+                  : '—'
                 return (
                   <tr key={id}>
                     <td>
@@ -257,9 +270,23 @@ export default function AccessRolesManager() {
                         {role.name}
                       </span>
                     </td>
+                    <td>
+                      <span className="cms-rbac__modules" title={modules}>
+                        {modules}
+                      </span>
+                    </td>
                     <td>{role.permissionCount ?? role.permissions?.length ?? 0}</td>
                     <td>{role.staffCount ?? 0}</td>
-                    <td>{formatDate(role.createdAt)}</td>
+                    <td>
+                      <span
+                        className={`cms-rbac__status${
+                          role.isActive === false ? ' is-inactive' : ''
+                        }`}
+                      >
+                        <span className="cms-rbac__status-dot" />
+                        {role.isActive === false ? 'Inactive' : 'Active'}
+                      </span>
+                    </td>
                     <td className="cms-rbac__col-actions">
                       <div
                         className="cms-rbac__menu"

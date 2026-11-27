@@ -108,26 +108,26 @@ export const MEDIA_PERMISSIONS = [
 ]
 
 /**
- * Extra CMS roles (beyond system Administrator / Editor / Viewer).
- * Only Administrator receives users/roles permissions.
+ * Extra CMS roles — each set is intentionally different (no duplicates of Editor).
+ * Seeded Administrator is the only role that includes users/roles by default.
  */
 export const DUMMY_ROLE_SEEDS = [
   {
     name: 'HR Administrator',
     slug: 'hr-administrator',
-    description: 'Careers, open roles, applications inbox, and media uploads',
+    description: 'Careers page, open roles, applications, leads, and media uploads',
     permissions: HR_PERMISSIONS,
   },
   {
     name: 'Media Specialist',
     slug: 'media-specialist',
-    description: 'Media library only (plus dashboard)',
+    description: 'Media library only (plus dashboard overview)',
     permissions: MEDIA_PERMISSIONS,
   },
   {
     name: 'Inbox Manager',
     slug: 'inbox-manager',
-    description: 'Leads inbox, applications, and contact page',
+    description: 'Leads + applications inbox and contact page edits',
     permissions: [
       ...moduleKeys('dashboard', ['read']),
       ...moduleKeys('contact', ['read', 'write']),
@@ -138,7 +138,7 @@ export const DUMMY_ROLE_SEEDS = [
   {
     name: 'Pages Editor',
     slug: 'pages-editor',
-    description: 'Home, About, Work, Industries, Contact, and Careers pages',
+    description: 'Website pages only (Home–Careers) with media uploads',
     permissions: [
       ...moduleKeys('dashboard', ['read']),
       ...moduleKeys('home'),
@@ -153,7 +153,7 @@ export const DUMMY_ROLE_SEEDS = [
   {
     name: 'Catalog Manager',
     slug: 'catalog-manager',
-    description: 'Services catalog and open roles',
+    description: 'Services catalog and open roles only',
     permissions: [
       ...moduleKeys('dashboard', ['read']),
       ...moduleKeys('services'),
@@ -164,7 +164,7 @@ export const DUMMY_ROLE_SEEDS = [
   {
     name: 'Legal Editor',
     slug: 'legal-editor',
-    description: 'FAQ, Privacy, Terms, and Cookies content',
+    description: 'FAQ, Privacy, Terms, and Cookies only',
     permissions: [
       ...moduleKeys('dashboard', ['read']),
       ...moduleKeys('legal'),
@@ -173,19 +173,25 @@ export const DUMMY_ROLE_SEEDS = [
   {
     name: 'Settings Manager',
     slug: 'settings-manager',
-    description: 'Site settings only (no staff or roles access)',
+    description: 'Site settings only',
     permissions: [
       ...moduleKeys('dashboard', ['read']),
       ...moduleKeys('settings'),
     ],
   },
-  {
-    name: 'Content Editor',
-    slug: 'content-editor',
-    description: 'Pages, catalog, legal, media, and inbox (same as Editor)',
-    permissions: EDITOR_PERMISSIONS,
-  },
 ]
+
+/** Old slugs → current seeded slug (staff reassigned on ensure). */
+export const OBSOLETE_ROLE_REMAP = {
+  'account-executive': 'inbox-manager',
+  'analytics-engineer': 'viewer',
+  'billing-administrator': 'settings-manager',
+  'compliance-auditor': 'legal-editor',
+  'customer-success-manager': 'hr-administrator',
+  'content-editor': 'editor',
+  hr: 'hr-administrator',
+  media: 'media-specialist',
+}
 
 export function isValidPermission(key) {
   return PERMISSION_KEYS.includes(String(key || ''))

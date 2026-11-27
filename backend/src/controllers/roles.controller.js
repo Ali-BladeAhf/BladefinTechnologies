@@ -1,6 +1,7 @@
 import Role from '../models/Role.js'
 import User from '../models/User.js'
 import {
+  ALL_PERMISSIONS,
   PERMISSIONS,
   RBAC_MODULES,
   sanitizePermissions,
@@ -23,9 +24,15 @@ export async function listPermissions(_req, res) {
   })
 }
 
-export async function listRoles(_req, res, next) {
+export async function listRoles(req, res, next) {
   try {
-    const roles = await Role.find({}).sort({ isSystem: -1, name: 1 }).lean()
+    const status = String(req.query.status || 'active').toLowerCase()
+    const filter = {}
+    if (status === 'active') filter.isActive = true
+    if (status === 'inactive') filter.isActive = false
+    // status=all → no isActive filter
+
+    const roles = await Role.find(filter).sort({ isSystem: -1, name: 1 }).lean()
     const counts = await User.aggregate([
       { $match: { roleId: { $ne: null } } },
       { $group: { _id: '$roleId', staffCount: { $sum: 1 } } },
@@ -39,6 +46,11 @@ export async function listRoles(_req, res, next) {
       id: role._id,
       permissionCount: (role.permissions || []).length,
       staffCount: countMap.get(String(role._id)) || 0,
+      modules: [
+        ...new Set(
+          (role.permissions || []).map((key) => String(key).split('.')[0]),
+        ),
+      ].sort(),
     }))
 
     res.json({ success: true, count: data.length, data })
@@ -124,9 +136,22 @@ export async function updateRole(req, res, next) {
       role.description = String(req.body.description).trim()
     }
     if (req.body.permissions != null) {
-      role.permissions = sanitizePermissions(req.body.permissions)
+      // Administrator always keeps full access — prevents lockout.
+      if (role.slug === 'admin') {
+        role.permissions = [...ALL_PERMISSIONS]
+      } else {
+        role.permissions = sanitizePermissions(req.body.permissions)
+      }
     }
-    if (req.body.isActive != null) role.isActive = Boolean(req.body.isActive)
+    if (req.body.isActive != null) {
+      if (role.slug === 'admin' && req.body.isActive === false) {
+        return res.status(400).json({
+          success: false,
+          message: 'The Administrator role cannot be deactivated',
+        })
+      }
+      role.isActive = Boolean(req.body.isActive)
+    }
 
     if (!role.isSystem && req.body.slug != null) {
       const nextSlug = slugify(req.body.slug)
