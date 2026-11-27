@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import axios from 'axios'
 import AppIcon from '../../components/AppIcon'
+import ParticlesBackground, {
+  AppParticlesProvider,
+} from '../../components/ParticlesBackground'
 import {
   clearCmsAuth,
   cmsCanAccessModule,
@@ -11,7 +14,6 @@ import {
   getCmsToken,
   getCmsUser,
   isCmsAuthenticated,
-  setCmsApiKeySession,
   setCmsTokenSession,
   setCmsUser,
 } from '../lib/cmsAuth'
@@ -116,72 +118,78 @@ function AuthShell({
   children,
 }) {
   return (
-    <div className="cms-auth">
-      <div className="cms-auth__panel">
-        <div className="cms-auth__shell">
-          <aside className="cms-auth__intro">
-            <div className="cms-auth__badge-wrap">
-              <span className="cms-auth__badge">{badge}</span>
-            </div>
-            <h1 className="cms-auth__intro-title">{introTitle}</h1>
-            <p className="cms-auth__intro-text">{introText}</p>
-            <div className="cms-auth__stage" aria-hidden="true">
-              <span className="cms-auth__stage-glow" />
-              <figure className="cms-auth__shot cms-auth__shot--primary">
-                <span className="cms-auth__shot-border" />
-                <div className="cms-auth__shot-frame">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    className="cms-auth__shot-image"
-                    src={HR_PRIMARY}
-                    alt=""
-                  />
-                </div>
-              </figure>
-              <figure className="cms-auth__shot cms-auth__shot--secondary">
-                <span className="cms-auth__shot-border" />
-                <div className="cms-auth__shot-frame">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    className="cms-auth__shot-image"
-                    src={HR_SECONDARY}
-                    alt=""
-                  />
-                </div>
-              </figure>
-            </div>
-            <p className="cms-auth__photos-caption">{caption}</p>
-          </aside>
-
-          <div className="cms-auth__form-col">
-            {onBack ? (
-              <button type="button" className="cms-auth__back" onClick={onBack}>
-                <AppIcon icon="lucide:arrow-left" size={16} />
-                Back
-              </button>
-            ) : null}
-            <div
-              className={`cms-auth__form-head${
-                formIcon ? ' cms-auth__form-head--with-icon' : ''
-              }`}
-            >
-              {formIcon ? (
-                <span className="cms-auth__change-icon" aria-hidden="true">
-                  <AppIcon icon={formIcon} size={20} />
-                </span>
-              ) : null}
-              <div className="cms-auth__form-head-copy">
-                <h2 className="cms-auth__form-title">{formTitle}</h2>
-                {formText ? (
-                  <p className="cms-auth__form-text">{formText}</p>
-                ) : null}
+    <AppParticlesProvider>
+      <div className="cms-auth">
+        <ParticlesBackground
+          id="cms-auth-particles"
+          className="cms-auth__particles"
+        />
+        <div className="cms-auth__panel">
+          <div className="cms-auth__shell">
+            <aside className="cms-auth__intro">
+              <div className="cms-auth__badge-wrap">
+                <span className="cms-auth__badge">{badge}</span>
               </div>
+              <h1 className="cms-auth__intro-title">{introTitle}</h1>
+              <p className="cms-auth__intro-text">{introText}</p>
+              <div className="cms-auth__stage" aria-hidden="true">
+                <span className="cms-auth__stage-glow" />
+                <figure className="cms-auth__shot cms-auth__shot--primary">
+                  <span className="cms-auth__shot-border" />
+                  <div className="cms-auth__shot-frame">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      className="cms-auth__shot-image"
+                      src={HR_PRIMARY}
+                      alt=""
+                    />
+                  </div>
+                </figure>
+                <figure className="cms-auth__shot cms-auth__shot--secondary">
+                  <span className="cms-auth__shot-border" />
+                  <div className="cms-auth__shot-frame">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      className="cms-auth__shot-image"
+                      src={HR_SECONDARY}
+                      alt=""
+                    />
+                  </div>
+                </figure>
+              </div>
+              <p className="cms-auth__photos-caption">{caption}</p>
+            </aside>
+
+            <div className="cms-auth__form-col">
+              {onBack ? (
+                <button type="button" className="cms-auth__back" onClick={onBack}>
+                  <AppIcon icon="lucide:arrow-left" size={16} />
+                  Back
+                </button>
+              ) : null}
+              <div
+                className={`cms-auth__form-head${
+                  formIcon ? ' cms-auth__form-head--with-icon' : ''
+                }`}
+              >
+                {formIcon ? (
+                  <span className="cms-auth__change-icon" aria-hidden="true">
+                    <AppIcon icon={formIcon} size={20} />
+                  </span>
+                ) : null}
+                <div className="cms-auth__form-head-copy">
+                  <h2 className="cms-auth__form-title">{formTitle}</h2>
+                  {formText ? (
+                    <p className="cms-auth__form-text">{formText}</p>
+                  ) : null}
+                </div>
+              </div>
+              {children}
             </div>
-            {children}
           </div>
         </div>
       </div>
-    </div>
+    </AppParticlesProvider>
   )
 }
 
@@ -221,8 +229,6 @@ export default function CmsAuthGate({ children }) {
   const [resetTicket, setResetTicket] = useState('')
   const [activateTicket, setActivateTicket] = useState('')
   const [legacyToken, setLegacyToken] = useState(resetTokenFromUrl)
-  const [apiKey, setApiKey] = useState('')
-  const [showApiKey, setShowApiKey] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [showCurrent, setShowCurrent] = useState(false)
@@ -639,78 +645,6 @@ export default function CmsAuthGate({ children }) {
     }
   }
 
-  async function handleApiKey(event) {
-    event.preventDefault()
-    setError('')
-    setInfo('')
-    const key = apiKey.trim()
-    if (!key) {
-      setError('Enter the CMS API key.')
-      return
-    }
-    setBusy(true)
-    try {
-      await axios.get(`${getApiBaseUrl()}/media`, {
-        params: { page: 1, limit: 1 },
-        headers: { 'X-CMS-Key': key },
-        timeout: 15000,
-      })
-      const stubUser = {
-        role: 'editor',
-        roleName: 'API key session',
-        via: 'cms-key',
-        permissions: [
-          'dashboard.read',
-          'home.read',
-          'home.write',
-          'home.execute',
-          'about.read',
-          'about.write',
-          'about.execute',
-          'work.read',
-          'work.write',
-          'work.execute',
-          'industries.read',
-          'industries.write',
-          'industries.execute',
-          'contact.read',
-          'contact.write',
-          'contact.execute',
-          'careers.read',
-          'careers.write',
-          'careers.execute',
-          'services.read',
-          'services.write',
-          'services.execute',
-          'jobs.read',
-          'jobs.write',
-          'jobs.execute',
-          'legal.read',
-          'legal.write',
-          'legal.execute',
-          'leads.read',
-          'leads.write',
-          'applications.read',
-          'applications.write',
-          'media.read',
-          'media.write',
-          'media.execute',
-        ],
-      }
-      setCmsApiKeySession(key, stubUser)
-      setApiKey('')
-      enterCms(stubUser)
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          'Invalid CMS API key or API unavailable',
-      )
-    } finally {
-      setBusy(false)
-    }
-  }
-
   function handleLogout() {
     clearCmsAuth()
     setAuthed(false)
@@ -718,7 +652,6 @@ export default function CmsAuthGate({ children }) {
     setEmail('')
     setPassword('')
     setConfirmPassword('')
-    setApiKey('')
     setMode('login')
     setError('')
     setInfo('')
@@ -1135,6 +1068,21 @@ export default function CmsAuthGate({ children }) {
             />
             <span className="cms-home__label">Email</span>
           </label>
+          <div className="cms-auth__field-meta">
+            <button
+              type="button"
+              className="cms-auth__link cms-auth__link--forgot"
+              onClick={() => {
+                setMode('forgot')
+                setForgotStep(0)
+                setError('')
+                setInfo('')
+                router.push('/cms/forgot-password')
+              }}
+            >
+              Forgot password?
+            </button>
+          </div>
           <PasswordField
             id="login-password"
             label="Password"
@@ -1146,70 +1094,19 @@ export default function CmsAuthGate({ children }) {
           />
           {error ? <p className="cms-home__status is-error">{error}</p> : null}
           {info ? <p className="cms-home__status">{info}</p> : null}
-          <button
-            type="submit"
-            className="cms-shell__btn cms-shell__btn--primary cms-auth__submit"
-            disabled={busy}
-          >
-            <span>{busy ? 'Signing in…' : 'Sign in'}</span>
-            <span className="cms-shell__btn-icon" aria-hidden="true">
-              <span className="cms-shell__btn-arrow">→</span>
-            </span>
-          </button>
-          <div className="cms-auth__links">
+          <div className="cms-auth__actions">
             <button
-              type="button"
-              className="cms-auth__link"
-              onClick={() => {
-                setMode('forgot')
-                setForgotStep(0)
-                setError('')
-                setInfo('')
-                router.push('/cms/forgot-password')
-              }}
+              type="submit"
+              className="cms-auth__submit"
+              disabled={busy}
             >
-              Forgot password?
-            </button>
-            <button
-              type="button"
-              className="cms-auth__link"
-              onClick={() => {
-                setShowApiKey((v) => !v)
-                setError('')
-                setInfo('')
-              }}
-            >
-              {showApiKey ? 'Hide API key' : 'Use API key'}
+              <span>{busy ? 'Signing in…' : 'Sign in'}</span>
+              <span className="cms-auth__submit-icon" aria-hidden="true">
+                <span className="cms-auth__submit-arrow">→</span>
+              </span>
             </button>
           </div>
         </form>
-
-        {showApiKey ? (
-          <form className="cms-auth__form" onSubmit={handleApiKey}>
-            <PasswordField
-              id="api-key"
-              label="CMS API key"
-              value={apiKey}
-              onChange={setApiKey}
-              autoComplete="off"
-              show={false}
-              toggleVisible={false}
-            />
-            <p className="cms-auth__hint">
-              Break-glass unlock matching backend <code>CMS_API_KEY</code>.
-            </p>
-            <button
-              type="submit"
-              className="cms-shell__btn cms-shell__btn--primary"
-              disabled={busy}
-            >
-              <span>{busy ? 'Checking…' : 'Unlock CMS'}</span>
-              <span className="cms-shell__btn-icon" aria-hidden="true">
-                <span className="cms-shell__btn-arrow">→</span>
-              </span>
-            </button>
-          </form>
-        ) : null}
 
         <div className="cms-auth__quick">
           <p className="cms-auth__quick-title">Quick fill demos</p>
@@ -1223,7 +1120,7 @@ export default function CmsAuthGate({ children }) {
                 onClick={() => fillDemo(account)}
               >
                 <span className="cms-auth__quick-icon" aria-hidden="true">
-                  <AppIcon icon={account.icon} size={14} />
+                  <AppIcon icon={account.icon} size={16} />
                 </span>
                 <span className="cms-auth__quick-label">{account.label}</span>
                 <span className="cms-auth__quick-hint">Click to fill</span>

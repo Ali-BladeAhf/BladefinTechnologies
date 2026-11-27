@@ -2,40 +2,65 @@
   --auth-brand: var(--color-brand, #003a3e);
   --auth-muted: var(--color-muted, #6b7c7e);
   --auth-accent: var(--color-accent, #0a8a8f);
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
+  min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: 1.25rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
   background:
     radial-gradient(circle at 15% 20%, rgba(10, 138, 143, 0.12), transparent 42%),
     radial-gradient(circle at 85% 80%, rgba(0, 58, 62, 0.1), transparent 40%),
-    var(--color-surface, #f5f7f8);
+    var(--color-surface, #ffffff);
+  overflow: hidden;
+}
+
+.cms-auth__particles {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
+}
+
+.cms-auth__particles canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .cms-auth__panel {
-  width: min(58rem, 100%);
-  border-radius: 1.25rem;
+  position: relative;
+  z-index: 1;
+  width: min(72rem, 100%);
+  border-radius: 1.35rem;
   border: 1px solid rgba(0, 58, 62, 0.1);
-  background: #fff;
-  box-shadow: 0 22px 48px rgba(0, 58, 62, 0.14);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 26px 56px rgba(0, 58, 62, 0.16);
   overflow: hidden;
+  backdrop-filter: blur(6px);
 }
 
 .cms-auth__shell {
   display: grid;
-  grid-template-columns: minmax(15rem, 0.92fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(18rem, 0.95fr) minmax(0, 1.2fr);
   align-items: stretch;
-  min-height: min(36rem, calc(100vh - 2.5rem));
+  min-height: min(44rem, calc(100svh - 2.5rem));
 }
 
 .cms-auth__intro {
-  --intro-w: min(100%, 18.5rem);
+  --intro-w: min(100%, 22rem);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.85rem;
-  padding: clamp(1.5rem, 3vw, 2.25rem);
+  gap: 0.95rem;
+  padding: clamp(1.85rem, 3.5vw, 2.75rem);
   background:
     radial-gradient(circle at 14% 16%, rgba(10, 138, 143, 0.14), transparent 40%),
     radial-gradient(circle at 86% 78%, rgba(0, 58, 62, 0.06), transparent 46%),
@@ -86,8 +111,8 @@
 .cms-auth__stage {
   position: relative;
   width: var(--intro-w);
-  min-height: clamp(12rem, 24vw, 15.5rem);
-  margin-top: 0.65rem;
+  min-height: clamp(14rem, 26vw, 18rem);
+  margin-top: 0.75rem;
   padding: 0.45rem;
   isolation: isolate;
 }
@@ -180,10 +205,10 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.85rem;
+  gap: 0.95rem;
   min-width: 0;
-  padding: clamp(1.5rem, 3vw, 2.35rem) clamp(1.35rem, 3vw, 2.2rem)
-    clamp(1.7rem, 3.2vw, 2.5rem);
+  padding: clamp(2rem, 3.8vw, 3rem) clamp(1.75rem, 3.6vw, 2.85rem)
+    clamp(2.15rem, 4vw, 3.15rem);
   background: #ffffff;
   box-sizing: border-box;
 }
@@ -293,6 +318,12 @@
   line-height: 1.45;
 }
 
+.cms-auth__field-meta {
+  display: flex;
+  justify-content: flex-end;
+  margin: -0.35rem 0 0.1rem;
+}
+
 .cms-auth__links {
   display: flex;
   flex-wrap: wrap;
@@ -313,12 +344,160 @@
   text-decoration: none;
 }
 
+.cms-auth__link--forgot {
+  font-size: 0.78rem;
+}
+
 .cms-auth__link:hover {
   text-decoration: underline;
 }
 
+.cms-auth__actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 0.25rem;
+}
+
+/* Match site-wide CTA (View site / Apply / CMS shell primary) */
 .cms-auth__submit {
-  margin-top: 0.15rem;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: fit-content;
+  margin: 0;
+  padding: 0.3rem 0.35rem 0.3rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(
+    --gradient-cta,
+    linear-gradient(135deg, #0a5a5f 0%, #003a3e 55%, #00282b 100%)
+  );
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 58, 62, 0.2);
+}
+
+.cms-auth__submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+
+.cms-auth__submit-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--auth-brand, #003a3e);
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.cms-auth__submit-arrow {
+  display: inline-block;
+  transform: rotate(-45deg);
+  line-height: 1;
+}
+
+/* Auth screens don't load CmsShell.css — mirror shell primary CTA here */
+.cms-auth .cms-shell__btn {
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0.3rem 0.35rem 0.3rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 58, 62, 0.2);
+}
+
+.cms-auth .cms-shell__btn--primary,
+.cms-auth .cms-shell__btn.cms-auth__submit {
+  background: var(
+    --gradient-cta,
+    linear-gradient(135deg, #0a5a5f 0%, #003a3e 55%, #00282b 100%)
+  );
+  color: #ffffff;
+}
+
+.cms-auth .cms-shell__btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.cms-auth .cms-shell__btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--auth-brand, #003a3e);
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.cms-auth .cms-shell__btn-arrow {
+  display: inline-block;
+  transform: rotate(-45deg);
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cms-auth__submit,
+  .cms-auth .cms-shell__btn {
+    transition:
+      filter 0.2s ease,
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .cms-auth__submit-arrow,
+  .cms-auth .cms-shell__btn-arrow {
+    transition: transform 0.35s ease;
+  }
+
+  .cms-auth__submit:hover:not(:disabled),
+  .cms-auth .cms-shell__btn--primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px rgba(0, 58, 62, 0.28);
+  }
+
+  .cms-auth__submit:hover:not(:disabled) .cms-auth__submit-arrow,
+  .cms-auth .cms-shell__btn--primary:hover:not(:disabled) .cms-shell__btn-arrow {
+    transform: rotate(0deg);
+  }
 }
 
 /* Forgot / activate stepper */
@@ -398,25 +577,30 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  text-align: center;
   color: var(--auth-muted);
 }
 
 .cms-auth__quick-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.55rem;
+  gap: 0.65rem;
+  align-items: stretch;
 }
 
 .cms-auth__quick-card {
   appearance: none;
   border: 1px solid rgba(0, 58, 62, 0.1);
   background: #fff;
-  border-radius: 0.7rem;
-  padding: 0.5rem 0.35rem 0.4rem;
+  border-radius: 0.75rem;
+  min-height: 5.75rem;
+  height: 100%;
+  padding: 0.75rem 0.45rem 0.65rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.22rem;
+  justify-content: center;
+  gap: 0.28rem;
   cursor: pointer;
   text-align: center;
   box-shadow: 0 3px 10px rgba(0, 58, 62, 0.04);
@@ -433,8 +617,9 @@
 }
 
 .cms-auth__quick-icon {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
@@ -444,24 +629,30 @@
 }
 
 .cms-auth__quick-label {
-  font-size: 0.65rem;
+  font-size: 0.68rem;
   font-weight: 700;
   color: var(--auth-brand);
-  line-height: 1.2;
+  line-height: 1.25;
+  min-height: 1.7em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .cms-auth__quick-hint {
   font-size: 0.58rem;
   font-weight: 500;
   color: var(--auth-muted);
+  line-height: 1.2;
 }
 
 .cms-auth__quick-accent {
-  width: 1.1rem;
-  height: 0.18rem;
+  width: 1.15rem;
+  height: 0.2rem;
+  flex-shrink: 0;
   border-radius: 999px;
   background: var(--quick-accent, #0a8a8f);
-  margin-top: 0.05rem;
+  margin-top: 0.1rem;
 }
 
 /* Compact card variants (access denied / loading / change password page) */
