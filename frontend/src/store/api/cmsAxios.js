@@ -1,16 +1,16 @@
 import axios from 'axios'
 import {
+  clearCmsAuth,
   getCmsSessionKey,
   getCmsToken,
 } from '../../cms/lib/cmsAuth'
+import { getApiBaseUrl } from '../../lib/apiBase'
 
 /**
  * CMS dashboard HTTP client.
- * Prefer session key/token when present; otherwise use NEXT_PUBLIC_CMS_API_KEY
- * so the CMS works without a login screen.
+ * Sends the session JWT and/or unlock API key — no silent env-key bypass.
  */
 const cmsAxios = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -18,12 +18,12 @@ const cmsAxios = axios.create({
 })
 
 cmsAxios.interceptors.request.use((config) => {
+  config.baseURL = getApiBaseUrl()
+
   if (typeof window !== 'undefined') {
     const sessionKey = getCmsSessionKey()
-    const envKey = process.env.NEXT_PUBLIC_CMS_API_KEY
-    const cmsKey = sessionKey || envKey
-    if (cmsKey) {
-      config.headers['X-CMS-Key'] = cmsKey
+    if (sessionKey) {
+      config.headers['X-CMS-Key'] = sessionKey
     }
 
     const token = getCmsToken()
@@ -38,10 +38,17 @@ cmsAxios.interceptors.request.use((config) => {
 cmsAxios.interceptors.response.use(
   (response) => response,
   (error) => {
+    const status = error.response?.status
+    if (status === 401 && typeof window !== 'undefined') {
+      clearCmsAuth()
+      if (window.location.pathname.startsWith('/cms')) {
+        window.dispatchEvent(new CustomEvent('cms:auth-expired'))
+      }
+    }
     const message =
       error.response?.data?.message || error.message || 'Request failed'
     return Promise.reject(new Error(message))
-  }
+  },
 )
 
 export default cmsAxios
