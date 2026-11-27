@@ -24,6 +24,8 @@ function resolveMongoUri() {
   return localUri
 }
 
+const smtpPort = Number(process.env.SMTP_PORT) || 587
+
 const env = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -37,6 +39,20 @@ const env = {
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
   maxFileSizeMb: Number(process.env.MAX_FILE_SIZE_MB) || 10,
   cmsApiKey: process.env.CMS_API_KEY || 'bladefin-cms-dev-key',
+  smtp: {
+    host: process.env.SMTP_HOST || '',
+    port: smtpPort,
+    // 465 = implicit SSL; 587 = STARTTLS (secure:false)
+    secure:
+      process.env.SMTP_SECURE != null
+        ? String(process.env.SMTP_SECURE).toLowerCase() === 'true'
+        : smtpPort === 465,
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    from: process.env.SMTP_FROM || process.env.SMTP_USER || '',
+    fromName: process.env.SMTP_FROM_NAME || 'Bladefin Technologies',
+    to: process.env.SMTP_TO || process.env.SMTP_USER || '',
+  },
 }
 
 export default env

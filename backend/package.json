@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "nodemon",
     "start": "node src/server.js",
-    "import:content": "node src/scripts/importContent.js"
+    "import:content": "node src/scripts/importContent.js",
+    "seed:docker": "node scripts/seed-docker-mongo.js"
   },
   "engines": {
     "node": ">=20"
@@ -22,7 +23,8 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.0",
     "morgan": "^1.12.1",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
