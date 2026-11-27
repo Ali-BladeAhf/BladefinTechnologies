@@ -8,33 +8,19 @@ import {
   upsertWorkPage,
   upsertWorkSection,
 } from '../controllers/work.controller.js'
-import { authorize, protectCms } from '../middleware/auth.js'
+import { protectCms, requirePermission } from '../middleware/auth.js'
 
 const router = Router()
+const canManage = [protectCms, requirePermission('work.write')]
 
 router.get('/', getWorkPage)
 router.get('/meta', getWorkMeta)
-router.put('/meta', protectCms, authorize('admin', 'editor'), upsertWorkMeta)
-router.put('/', protectCms, authorize('admin', 'editor'), upsertWorkPage)
+router.put('/meta', ...canManage, upsertWorkMeta)
+router.put('/', ...canManage, upsertWorkPage)
 
 router.get('/:sectionId', getWorkSection)
-router.put(
-  '/:sectionId',
-  protectCms,
-  authorize('admin', 'editor'),
-  upsertWorkSection
-)
-router.patch(
-  '/:sectionId',
-  protectCms,
-  authorize('admin', 'editor'),
-  upsertWorkSection
-)
-router.delete(
-  '/:sectionId',
-  protectCms,
-  authorize('admin', 'editor'),
-  deleteWorkSection
-)
+router.put('/:sectionId', ...canManage, upsertWorkSection)
+router.patch('/:sectionId', ...canManage, upsertWorkSection)
+router.delete('/:sectionId', ...canManage, deleteWorkSection)
 
 export default router
