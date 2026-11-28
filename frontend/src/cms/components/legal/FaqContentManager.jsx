@@ -215,6 +215,7 @@ export default function FaqContentManager() {
               type="button"
               className="cms-home__ghost-btn"
               onClick={addSection}
+              disabled={!draft || contentLoading}
             >
               Add question
             </button>
