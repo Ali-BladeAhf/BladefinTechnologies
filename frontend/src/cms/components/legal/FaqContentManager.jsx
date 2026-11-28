@@ -196,19 +196,7 @@ export default function FaqContentManager() {
     }
   }
 
-  if (loadStatus === 'loading' && !draft) {
-    return <p className="cms-home__status">Loading FAQ content…</p>
-  }
-
-  if (!draft) {
-    return (
-      <p className="cms-home__status is-error">
-        {error || 'FAQ content is not available yet. Run the content import.'}
-      </p>
-    )
-  }
-
-  const sections = draft.data.sections
+  const sections = draft?.data?.sections || []
   const active = sections[activeIndex] || null
 
   return (
