@@ -1,0 +1,26 @@
+/* Bladefin CMS loaders — page / table / boot (brand teal) */
+
+.cms-loader {
+  --loader-brand: var(--color-brand, #003a3e);
+  --loader-accent: var(--color-accent, #0a8a8f);
+  --loader-soft: rgba(10, 138, 143, 0.12);
+  box-sizing: border-box;
+}
+
+.cms-loader__mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+}
+
+.cms-loader__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 2px solid var(--loader-soft);
+  border-top-color: var(--loader-accent);
+  animation: cms-loader-spin 0.85s linear infinite;
+}
