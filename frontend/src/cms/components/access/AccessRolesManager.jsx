@@ -246,7 +246,7 @@ export default function AccessRolesManager() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6}>Loading roles…</td>
+                <td colSpan={6}> </td>
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
