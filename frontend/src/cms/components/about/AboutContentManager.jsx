@@ -13,7 +13,9 @@ import {
   selectCmsAboutStatus,
 } from '../../../store/slices/cms/cmsAboutSlice'
 import { ABOUT_CMS_SECTIONS } from '../../config/aboutSections'
+import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsImageField from '../CmsImageField'
+import { CmsContentAreaLoader } from '../CmsLoader'
 import '../../styles/CmsHome.css'
 
 const SECTION_META = ABOUT_CMS_SECTIONS
