@@ -12,10 +12,14 @@ import {
   selectCmsWorkSaveStatus,
   selectCmsWorkStatus,
 } from '../../../store/slices/cms/cmsWorkSlice'
+import { useToast } from '../../../components/toast/ToastProvider'
+import { apiErrorMessage, apiSuccessMessage } from '../../../lib/apiMessage'
 import { WORK_CMS_SECTIONS } from '../../config/workSections'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
+import CmsConfirmDialog from '../CmsConfirmDialog'
 import CmsImageField from '../CmsImageField'
 import { CmsContentAreaLoader } from '../CmsLoader'
+import { scrollCmsToSelector } from '../../utils/cmsScroll'
 import '../../styles/CmsHome.css'
 
 const SECTION_META = WORK_CMS_SECTIONS
@@ -62,6 +66,7 @@ function TextArea({ value, onChange, ...rest }) {
 
 export default function WorkContentManager() {
   const dispatch = useAppDispatch()
+  const toast = useToast()
   const work = useAppSelector(selectCmsWorkData)
   const saveStatus = useAppSelector(selectCmsWorkSaveStatus)
   const error = useAppSelector(selectCmsWorkError)
@@ -126,7 +131,11 @@ export default function WorkContentManager() {
       })
     )
     if (saveCmsWorkDocument.fulfilled.match(result)) {
-      setMessage('Work page saved.')
+      const msg = apiSuccessMessage(result.payload, 'Work page saved.')
+      setMessage(msg)
+      toast.success(msg, 'Saved')
+    } else {
+      toast.error(apiErrorMessage(result.payload || error))
     }
   }
 
@@ -141,7 +150,11 @@ export default function WorkContentManager() {
       })
     )
     if (saveCmsWorkSection.fulfilled.match(result)) {
-      setMessage(`${draft.sections[sectionId].label || sectionId} saved.`)
+      const msg = apiSuccessMessage(result.payload, 'Work section saved.')
+      setMessage(msg)
+      toast.success(msg, 'Saved')
+    } else {
+      toast.error(apiErrorMessage(result.payload || error))
     }
   }
 
@@ -177,41 +190,6 @@ export default function WorkContentManager() {
         ) : null}
       </div>
 
-      
-
-      {!contentLoading && draft ? (
-        <div className="cms-home__grid" style={{ marginBottom: '1rem' }}>
-          <Field label="SEO title">
-            <TextInput
-              value={draft?.seo?.title || ''}
-              onChange={(v) =>
-                setDraft((prev) => {
-                  if (!prev) return prev
-                  return {
-                    ...prev,
-                    seo: { ...(prev.seo || {}), title: v },
-                  }
-                })
-              }
-            />
-          </Field>
-          <Field label="SEO description" full>
-            <TextArea
-              value={draft?.seo?.description || ''}
-              onChange={(v) =>
-                setDraft((prev) => {
-                  if (!prev) return prev
-                  return {
-                    ...prev,
-                    seo: { ...(prev.seo || {}), description: v },
-                  }
-                })
-              }
-            />
-          </Field>
-        </div>
-      ) : null}
-
       <div className="cms-home__tabs-bar">
         <div
           className="cms-home__btn-group"
@@ -243,6 +221,39 @@ export default function WorkContentManager() {
           })}
         </div>
       </div>
+
+      {!contentLoading && draft ? (
+        <div className="cms-home__grid">
+          <Field label="SEO title">
+            <TextInput
+              value={draft?.seo?.title || ''}
+              onChange={(v) =>
+                setDraft((prev) => {
+                  if (!prev) return prev
+                  return {
+                    ...prev,
+                    seo: { ...(prev.seo || {}), title: v },
+                  }
+                })
+              }
+            />
+          </Field>
+          <Field label="SEO description" full>
+            <TextArea
+              value={draft?.seo?.description || ''}
+              onChange={(v) =>
+                setDraft((prev) => {
+                  if (!prev) return prev
+                  return {
+                    ...prev,
+                    seo: { ...(prev.seo || {}), description: v },
+                  }
+                })
+              }
+            />
+          </Field>
+        </div>
+      ) : null}
 
       {contentLoading ? (
         <CmsContentAreaLoader
@@ -539,8 +550,15 @@ function IntroEditor({ section, onChange }) {
   )
 }
 
+function newEngagementId() {
+  return `engagement-${Date.now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 7)}`
+}
+
 function EngagementsEditor({ section, onChange }) {
   const items = section.items || []
+  const [pendingDelete, setPendingDelete] = useState(null)
 
   function updateItem(index, patch) {
     const next = items.map((item, i) => (i === index ? { ...item, ...patch } : item))
@@ -554,6 +572,38 @@ function EngagementsEditor({ section, onChange }) {
       i === fieldIndex ? { ...field, ...patch } : field
     )
     updateItem(itemIndex, { fields: nextFields })
+  }
+
+  function addEngagement() {
+    const id = newEngagementId()
+    onChange({
+      ...section,
+      items: [
+        ...items,
+        {
+          id,
+          client: '',
+          focus: '',
+          tag: '',
+          note: '',
+          image: { src: '', alt: '' },
+          fields: [
+            { label: 'Engagement', text: '' },
+            { label: 'Scope', text: '' },
+          ],
+        },
+      ],
+    })
+    scrollCmsToSelector(`[data-cms-item="${id}"]`)
+  }
+
+  function confirmRemoveEngagement() {
+    if (pendingDelete == null) return
+    onChange({
+      ...section,
+      items: items.filter((_, i) => i !== pendingDelete.index),
+    })
+    setPendingDelete(null)
   }
 
   return (
@@ -579,11 +629,52 @@ function EngagementsEditor({ section, onChange }) {
         </Field>
       </div>
 
-      <h4 className="cms-home__tabpanel-title" style={{ marginTop: '1.25rem' }}>
-        Engagements
-      </h4>
+      <div className="cms-home__tabpanel-head" style={{ marginTop: '1.25rem' }}>
+        <h4 className="cms-home__tabpanel-title">Engagements</h4>
+        <div className="cms-home__actions">
+          <span className="cms-home__section-meta">
+            {items.length} {items.length === 1 ? 'item' : 'items'}
+          </span>
+          <button
+            type="button"
+            className="cms-home__ghost-btn"
+            onClick={addEngagement}
+          >
+            Add engagement
+          </button>
+        </div>
+      </div>
       {items.map((item, index) => (
-        <div key={item.id || index} style={{ marginTop: '1rem' }}>
+        <div
+          key={item.id || index}
+          className="cms-home__repeatable"
+          data-cms-item={item.id || `engagement-${index}`}
+        >
+          <div className="cms-home__tabpanel-head">
+            <h4 className="cms-home__tabpanel-title">
+              <span className="cms-home__item-index" aria-hidden="true">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              {item.client?.trim() ||
+                item.focus?.trim() ||
+                `Engagement ${String(index + 1).padStart(2, '0')}`}
+            </h4>
+            <button
+              type="button"
+              className="cms-home__danger-btn"
+              onClick={() =>
+                setPendingDelete({
+                  index,
+                  label:
+                    item.client?.trim() ||
+                    item.focus?.trim() ||
+                    `Engagement ${String(index + 1).padStart(2, '0')}`,
+                })
+              }
+            >
+              Delete
+            </button>
+          </div>
           <div className="cms-home__grid">
             <Field label="Client">
               <TextInput
@@ -644,16 +735,71 @@ function EngagementsEditor({ section, onChange }) {
           ))}
         </div>
       ))}
+
+      {items.length === 0 ? (
+        <p className="cms-home__hint">
+          No engagements yet. Click Add engagement to create one.
+        </p>
+      ) : null}
+
+      <CmsConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete engagement"
+        description={
+          pendingDelete ? (
+            <>
+              Delete <strong>{pendingDelete.label}</strong>? Save the section
+              afterward so the live Work page updates.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={confirmRemoveEngagement}
+      />
     </>
   )
 }
 
+function newTestimonialId() {
+  return `testimonial-${Date.now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 7)}`
+}
+
 function TestimonialsEditor({ section, onChange }) {
   const items = section.items || []
+  const [pendingDelete, setPendingDelete] = useState(null)
 
   function updateItem(index, patch) {
     const next = items.map((item, i) => (i === index ? { ...item, ...patch } : item))
     onChange({ ...section, items: next })
+  }
+
+  function addTestimonial() {
+    const id = newTestimonialId()
+    onChange({
+      ...section,
+      items: [
+        ...items,
+        {
+          id,
+          quote: '',
+          name: '',
+          role: '',
+        },
+      ],
+    })
+    scrollCmsToSelector(`[data-cms-item="${id}"]`)
+  }
+
+  function confirmRemoveTestimonial() {
+    if (pendingDelete == null) return
+    onChange({
+      ...section,
+      items: items.filter((_, i) => i !== pendingDelete.index),
+    })
+    setPendingDelete(null)
   }
 
   return (
@@ -673,31 +819,94 @@ function TestimonialsEditor({ section, onChange }) {
         </Field>
       </div>
 
-      <h4 className="cms-home__tabpanel-title" style={{ marginTop: '1.25rem' }}>
-        Testimonials
-      </h4>
+      <div className="cms-home__tabpanel-head" style={{ marginTop: '1.25rem' }}>
+        <h4 className="cms-home__tabpanel-title">Testimonials</h4>
+        <div className="cms-home__actions">
+          <span className="cms-home__section-meta">
+            {items.length} {items.length === 1 ? 'item' : 'items'}
+          </span>
+          <button
+            type="button"
+            className="cms-home__ghost-btn"
+            onClick={addTestimonial}
+          >
+            Add testimonial
+          </button>
+        </div>
+      </div>
       {items.map((item, index) => (
-        <div key={item.id || index} className="cms-home__grid" style={{ marginTop: '0.75rem' }}>
-          <Field label="Quote" full>
-            <TextArea
-              value={item.quote}
-              onChange={(v) => updateItem(index, { quote: v })}
-            />
-          </Field>
-          <Field label="Name">
-            <TextInput
-              value={item.name}
-              onChange={(v) => updateItem(index, { name: v })}
-            />
-          </Field>
-          <Field label="Role">
-            <TextInput
-              value={item.role}
-              onChange={(v) => updateItem(index, { role: v })}
-            />
-          </Field>
+        <div
+          key={item.id || index}
+          className="cms-home__repeatable"
+          data-cms-item={item.id || `testimonial-${index}`}
+        >
+          <div className="cms-home__tabpanel-head">
+            <h4 className="cms-home__tabpanel-title">
+              <span className="cms-home__item-index" aria-hidden="true">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              {item.name?.trim() ||
+                `Testimonial ${String(index + 1).padStart(2, '0')}`}
+            </h4>
+            <button
+              type="button"
+              className="cms-home__danger-btn"
+              onClick={() =>
+                setPendingDelete({
+                  index,
+                  label:
+                    item.name?.trim() ||
+                    `Testimonial ${String(index + 1).padStart(2, '0')}`,
+                })
+              }
+            >
+              Delete
+            </button>
+          </div>
+          <div className="cms-home__grid">
+            <Field label="Quote" full>
+              <TextArea
+                value={item.quote}
+                onChange={(v) => updateItem(index, { quote: v })}
+              />
+            </Field>
+            <Field label="Name">
+              <TextInput
+                value={item.name}
+                onChange={(v) => updateItem(index, { name: v })}
+              />
+            </Field>
+            <Field label="Role">
+              <TextInput
+                value={item.role}
+                onChange={(v) => updateItem(index, { role: v })}
+              />
+            </Field>
+          </div>
         </div>
       ))}
+
+      {items.length === 0 ? (
+        <p className="cms-home__hint">
+          No testimonials yet. Click Add testimonial to create one.
+        </p>
+      ) : null}
+
+      <CmsConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete testimonial"
+        description={
+          pendingDelete ? (
+            <>
+              Delete <strong>{pendingDelete.label}</strong>? Save the section
+              afterward so the live Work page updates.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={confirmRemoveTestimonial}
+      />
     </>
   )
 }

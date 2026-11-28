@@ -24,7 +24,7 @@ export const saveCmsIndustriesDocument = createAsyncThunk(
         data,
       })
       dispatch(fetchIndustriesPage())
-      return res.data
+      return { data: res.data, message: res.message }
     } catch (err) {
       return rejectWithValue(err.message)
     }
@@ -43,6 +43,7 @@ export const saveCmsIndustriesSection = createAsyncThunk(
       return {
         section: res.data,
         page: page.data.data,
+        message: res.message,
       }
     } catch (err) {
       return rejectWithValue(err.message)
@@ -88,8 +89,8 @@ const cmsIndustriesSlice = createSlice({
       })
       .addCase(saveCmsIndustriesDocument.fulfilled, (state, action) => {
         state.saveStatus = 'succeeded'
-        state.doc = action.payload
-        state.data = action.payload
+        state.doc = action.payload?.data ?? action.payload
+        state.data = action.payload?.data ?? action.payload
       })
       .addCase(saveCmsIndustriesDocument.rejected, (state, action) => {
         state.saveStatus = 'failed'

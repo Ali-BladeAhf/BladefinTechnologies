@@ -13,10 +13,14 @@ import {
   selectCmsIndustriesStatus,
 } from '../../../store/slices/cms/cmsIndustriesSlice'
 import { INDUSTRIES_CMS_SECTIONS } from '../../config/industriesSections'
+import { useToast } from '../../../components/toast/ToastProvider'
+import { apiErrorMessage, apiSuccessMessage } from '../../../lib/apiMessage'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
+import CmsConfirmDialog from '../CmsConfirmDialog'
 import CmsImageField from '../CmsImageField'
 import { CmsContentAreaLoader } from '../CmsLoader'
 import CmsPagination from '../CmsPagination'
+import { scrollCmsToSelector } from '../../utils/cmsScroll'
 import '../../styles/CmsHome.css'
 
 const SECTION_META = INDUSTRIES_CMS_SECTIONS
@@ -63,6 +67,7 @@ function TextArea({ value, onChange, ...rest }) {
 
 export default function IndustriesContentManager() {
   const dispatch = useAppDispatch()
+  const toast = useToast()
   const industries = useAppSelector(selectCmsIndustriesData)
   const saveStatus = useAppSelector(selectCmsIndustriesSaveStatus)
   const error = useAppSelector(selectCmsIndustriesError)
@@ -94,22 +99,25 @@ export default function IndustriesContentManager() {
     }
   }, [industries])
 
-  const order = useMemo(() => {
-    if (!draft?.order?.length) return SECTION_META.map((s) => s.id)
-    return draft.order
-  }, [draft])
+  const tabs = useMemo(() => SECTION_META, [])
+
+  function sectionDataKey(tabId) {
+    const meta = SECTION_META.find((s) => s.id === tabId)
+    return meta?.dataKey || tabId
+  }
 
   function updateSection(sectionId, updater) {
+    const dataKey = sectionDataKey(sectionId)
     setDraft((prev) => {
       if (!prev) return prev
-      const current = prev.sections?.[sectionId] || { id: sectionId }
+      const current = prev.sections?.[dataKey] || { id: dataKey }
       const nextSection =
         typeof updater === 'function' ? updater(current) : { ...current, ...updater }
       return {
         ...prev,
         sections: {
           ...(prev.sections || {}),
-          [sectionId]: nextSection,
+          [dataKey]: nextSection,
         },
       }
     })
@@ -127,22 +135,34 @@ export default function IndustriesContentManager() {
       })
     )
     if (saveCmsIndustriesDocument.fulfilled.match(result)) {
-      setMessage('Industries page saved.')
+      const msg = apiSuccessMessage(result.payload, 'Industries page saved.')
+      setMessage(msg)
+      toast.success(msg, 'Saved')
+    } else {
+      toast.error(apiErrorMessage(result.payload || error))
     }
   }
 
   async function handleSaveSection(sectionId) {
-    if (!draft?.sections?.[sectionId]) return
+    const dataKey = sectionDataKey(sectionId)
+    if (!draft?.sections?.[dataKey]) return
     setMessage('')
     dispatch(clearCmsIndustriesError())
     const result = await dispatch(
       saveCmsIndustriesSection({
-        sectionId,
-        section: draft.sections[sectionId],
+        sectionId: dataKey,
+        section: draft.sections[dataKey],
       })
     )
     if (saveCmsIndustriesSection.fulfilled.match(result)) {
-      setMessage(`${draft.sections[sectionId].label || sectionId} saved.`)
+      const msg = apiSuccessMessage(
+        result.payload,
+        'Industries section saved.',
+      )
+      setMessage(msg)
+      toast.success(msg, 'Saved')
+    } else {
+      toast.error(apiErrorMessage(result.payload || error))
     }
   }
 
@@ -186,26 +206,23 @@ export default function IndustriesContentManager() {
           role="tablist"
           aria-label="Industries sections"
         >
-          {order.map((sectionId) => {
-            const section = draft?.sections?.[sectionId]
-            const meta = SECTION_META.find((s) => s.id === sectionId)
-            const label = section?.label || meta?.label || sectionId
-            const isActive = activeId === sectionId
+          {tabs.map((tab) => {
+            const isActive = activeId === tab.id
 
             return (
               <button
-                key={sectionId}
+                key={tab.id}
                 type="button"
                 role="tab"
-                id={`industries-tab-${sectionId}`}
+                id={`industries-tab-${tab.id}`}
                 aria-selected={isActive}
-                aria-controls={`industries-panel-${sectionId}`}
+                aria-controls={`industries-panel-${tab.id}`}
                 tabIndex={isActive ? 0 : -1}
                 className={`cms-home__btn-group-item${isActive ? ' is-active' : ''}`}
-                onClick={() => selectTab(sectionId)}
+                onClick={() => selectTab(tab.id)}
                 disabled={pageLoading || (tabLoading && !isActive)}
               >
-                <span className="cms-home__tab-label">{label}</span>
+                <span className="cms-home__tab-label">{tab.label}</span>
               </button>
             )
           })}
@@ -229,54 +246,59 @@ export default function IndustriesContentManager() {
       ) : null}
 
       {!contentLoading && draft
-        ? order.map((sectionId) => {
-        const section = draft.sections?.[sectionId]
-        if (!section || activeId !== sectionId) return null
-        const meta = SECTION_META.find((s) => s.id === sectionId)
-        const label = section.label || meta?.label || sectionId
+        ? tabs.map((tab) => {
+            const dataKey = sectionDataKey(tab.id)
+            const section = draft.sections?.[dataKey]
+            if (!section || activeId !== tab.id) return null
 
-        return (
-          <article
-            key={sectionId}
-            className="cms-home__tabpanel cms-panel"
-            role="tabpanel"
-            id={`industries-panel-${sectionId}`}
-            aria-labelledby={`industries-tab-${sectionId}`}
-          >
-            <div className="cms-home__tabpanel-head">
-              <h3 className="cms-home__tabpanel-title">{label}</h3>
-              <span className="cms-home__section-meta">Edit content</span>
-            </div>
-
-            {sectionId === 'hero' && (
-              <HeroEditor
-                section={section}
-                onChange={(next) => updateSection('hero', next)}
-              />
-            )}
-            {sectionId === 'serve' && (
-              <ServeEditor
-                section={section}
-                onChange={(next) => updateSection('serve', next)}
-              />
-            )}
-
-            <div className="cms-home__actions" style={{ marginTop: '1rem' }}>
-              <button
-                type="button"
-                className="cms-shell__btn cms-shell__btn--primary"
-                onClick={() => handleSaveSection(sectionId)}
-                disabled={saveStatus === 'loading'}
+            return (
+              <article
+                key={tab.id}
+                className="cms-home__tabpanel cms-panel"
+                role="tabpanel"
+                id={`industries-panel-${tab.id}`}
+                aria-labelledby={`industries-tab-${tab.id}`}
               >
-                <span>Save changes</span>
-                <span className="cms-shell__btn-icon" aria-hidden="true">
-                  <span className="cms-shell__btn-arrow">→</span>
-                </span>
-              </button>
-            </div>
-          </article>
-        )
-      })
+                <div className="cms-home__tabpanel-head">
+                  <h3 className="cms-home__tabpanel-title">{tab.label}</h3>
+                  <span className="cms-home__section-meta">Edit content</span>
+                </div>
+
+                {tab.id === 'hero' && (
+                  <HeroEditor
+                    section={section}
+                    onChange={(next) => updateSection('hero', next)}
+                  />
+                )}
+                {tab.id === 'serve' && (
+                  <ServeEditor
+                    section={section}
+                    onChange={(next) => updateSection('serve', next)}
+                  />
+                )}
+                {tab.id === 'footer' && (
+                  <FooterEditor
+                    section={section}
+                    onChange={(next) => updateSection('footer', next)}
+                  />
+                )}
+
+                <div className="cms-home__actions" style={{ marginTop: '1rem' }}>
+                  <button
+                    type="button"
+                    className="cms-shell__btn cms-shell__btn--primary"
+                    onClick={() => handleSaveSection(tab.id)}
+                    disabled={saveStatus === 'loading'}
+                  >
+                    <span>Save changes</span>
+                    <span className="cms-shell__btn-icon" aria-hidden="true">
+                      <span className="cms-shell__btn-arrow">→</span>
+                    </span>
+                  </button>
+                </div>
+              </article>
+            )
+          })
         : null}
     </div>
   )
@@ -388,13 +410,21 @@ function HeroEditor({ section, onChange }) {
   )
 }
 
-const SERVE_CARD_PAGE_SIZES = [4, 6, 8, 12]
+const SERVE_CARD_PAGE_SIZES = [10, 20, 50, 100]
+const RATIO_LETTERS = 'abcdefghijkl'
+
+function newItemId(prefix) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 7)}`
+}
 
 function ServeEditor({ section, onChange }) {
   const leads = section.leads || []
   const industries = section.industries || []
   const [cardPage, setCardPage] = useState(1)
-  const [cardPageSize, setCardPageSize] = useState(6)
+  const [cardPageSize, setCardPageSize] = useState(10)
+  const [pendingDelete, setPendingDelete] = useState(null)
 
   const cardTotalPages = Math.max(1, Math.ceil(industries.length / cardPageSize) || 1)
   const safeCardPage = Math.min(cardPage, cardTotalPages)
@@ -415,6 +445,32 @@ function ServeEditor({ section, onChange }) {
       i === index ? { ...item, ...patch } : item
     )
     onChange({ ...section, industries: next })
+  }
+
+  function addIndustry() {
+    const id = newItemId('industry')
+    const next = [
+      ...industries,
+      {
+        id,
+        title: '',
+        text: '',
+        image: '',
+        alt: '',
+        ratio: RATIO_LETTERS[industries.length % RATIO_LETTERS.length],
+      },
+    ]
+    onChange({ ...section, industries: next })
+    setCardPage(Math.ceil(next.length / cardPageSize) || 1)
+    scrollCmsToSelector(`[data-cms-item="${id}"]`)
+  }
+
+  function confirmRemoveIndustry() {
+    if (pendingDelete == null) return
+    const index = pendingDelete.index
+    const next = industries.filter((_, i) => i !== index)
+    onChange({ ...section, industries: next })
+    setPendingDelete(null)
   }
 
   return (
@@ -441,45 +497,86 @@ function ServeEditor({ section, onChange }) {
 
       <div className="cms-home__tabpanel-head" style={{ marginTop: '1.25rem' }}>
         <h4 className="cms-home__tabpanel-title">Industry cards</h4>
-        <span className="cms-home__section-meta">
-          {industries.length
-            ? `${cardStart + 1}–${Math.min(cardStart + cardPageSize, industries.length)} of ${industries.length}`
-            : '0 cards'}
-        </span>
+        <div className="cms-home__actions">
+          <span className="cms-home__section-meta">
+            {industries.length
+              ? `${cardStart + 1}–${Math.min(cardStart + cardPageSize, industries.length)} of ${industries.length}`
+              : '0 cards'}
+          </span>
+          <button
+            type="button"
+            className="cms-home__ghost-btn"
+            onClick={addIndustry}
+          >
+            Add card
+          </button>
+        </div>
       </div>
       {pagedIndustries.map((item, pageIndex) => {
         const index = cardStart + pageIndex
         return (
-          <div key={item.id || index} className="cms-home__grid" style={{ marginTop: '0.75rem' }}>
-            <Field label="Title">
-              <TextInput
-                value={item.title}
-                onChange={(v) => updateIndustry(index, { title: v })}
+          <div
+            key={item.id || index}
+            className="cms-home__repeatable"
+            data-cms-item={item.id || `card-${index}`}
+          >
+            <div className="cms-home__tabpanel-head">
+              <h4 className="cms-home__tabpanel-title">
+                <span className="cms-home__item-index" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                {item.title?.trim() || `Card ${index + 1}`}
+              </h4>
+              <button
+                type="button"
+                className="cms-home__danger-btn"
+                onClick={() =>
+                  setPendingDelete({
+                    index,
+                    label: item.title?.trim() || `Card ${index + 1}`,
+                  })
+                }
+              >
+                Delete
+              </button>
+            </div>
+            <div className="cms-home__grid">
+              <Field label="Title">
+                <TextInput
+                  value={item.title}
+                  onChange={(v) => updateIndustry(index, { title: v })}
+                />
+              </Field>
+              <Field label="Ratio (a–l)">
+                <TextInput
+                  value={item.ratio}
+                  onChange={(v) => updateIndustry(index, { ratio: v })}
+                />
+              </Field>
+              <Field label="Text" full>
+                <TextArea
+                  value={item.text}
+                  onChange={(v) => updateIndustry(index, { text: v })}
+                />
+              </Field>
+              <CmsImageField
+                label="Card image"
+                folder="industries"
+                value={item.image}
+                altValue={item.alt}
+                onChange={(image) => updateIndustry(index, { image })}
+                onAltChange={(alt) => updateIndustry(index, { alt })}
               />
-            </Field>
-            <Field label="Ratio (a–l)">
-              <TextInput
-                value={item.ratio}
-                onChange={(v) => updateIndustry(index, { ratio: v })}
-              />
-            </Field>
-            <Field label="Text" full>
-              <TextArea
-                value={item.text}
-                onChange={(v) => updateIndustry(index, { text: v })}
-              />
-            </Field>
-            <CmsImageField
-              label="Card image"
-              folder="industries"
-              value={item.image}
-              altValue={item.alt}
-              onChange={(image) => updateIndustry(index, { image })}
-              onAltChange={(alt) => updateIndustry(index, { alt })}
-            />
+            </div>
           </div>
         )
       })}
+
+      {industries.length === 0 ? (
+        <p className="cms-home__hint">
+          No industry cards yet. Click Add card to create one.
+        </p>
+      ) : null}
 
       {industries.length > 0 ? (
         <CmsPagination
@@ -501,39 +598,56 @@ function ServeEditor({ section, onChange }) {
         />
       ) : null}
 
-      <h4 className="cms-home__tabpanel-title" style={{ marginTop: '1.25rem' }}>
-        Footer
-      </h4>
-      <div className="cms-home__grid">
-        <Field label="Footer text" full>
-          <TextArea
-            value={section.footerText}
-            onChange={(v) => onChange({ ...section, footerText: v })}
-          />
-        </Field>
-        <Field label="Footer note" full>
-          <TextArea
-            value={section.footerNote}
-            onChange={(v) => onChange({ ...section, footerNote: v })}
-          />
-        </Field>
-        <Field label="CTA label">
-          <TextInput
-            value={section.cta?.label}
-            onChange={(v) =>
-              onChange({ ...section, cta: { ...section.cta, label: v } })
-            }
-          />
-        </Field>
-        <Field label="CTA href">
-          <TextInput
-            value={section.cta?.href}
-            onChange={(v) =>
-              onChange({ ...section, cta: { ...section.cta, href: v } })
-            }
-          />
-        </Field>
-      </div>
+      <CmsConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete industry card"
+        description={
+          pendingDelete ? (
+            <>
+              Delete <strong>{pendingDelete.label}</strong>? Save the section
+              afterward so the live Industries page updates.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={confirmRemoveIndustry}
+      />
     </>
+  )
+}
+
+function FooterEditor({ section, onChange }) {
+  return (
+    <div className="cms-home__grid">
+      <Field label="Footer text" full>
+        <TextArea
+          value={section.footerText}
+          onChange={(v) => onChange({ ...section, footerText: v })}
+        />
+      </Field>
+      <Field label="Footer note" full>
+        <TextArea
+          value={section.footerNote}
+          onChange={(v) => onChange({ ...section, footerNote: v })}
+        />
+      </Field>
+      <Field label="CTA label">
+        <TextInput
+          value={section.cta?.label}
+          onChange={(v) =>
+            onChange({ ...section, cta: { ...section.cta, label: v } })
+          }
+        />
+      </Field>
+      <Field label="CTA href">
+        <TextInput
+          value={section.cta?.href}
+          onChange={(v) =>
+            onChange({ ...section, cta: { ...section.cta, href: v } })
+          }
+        />
+      </Field>
+    </div>
   )
 }
