@@ -46,7 +46,11 @@ export async function upsertContent(req, res, next) {
       { new: true, upsert: true, runValidators: true }
     )
 
-    res.json({ success: true, data: item })
+    res.json({
+      success: true,
+      message: 'Content saved.',
+      data: item,
+    })
   } catch (err) {
     next(err)
   }

@@ -155,6 +155,7 @@ export async function upsertHomePage(req, res, next) {
 
     res.json({
       success: true,
+      message: 'Home page saved.',
       data: {
         title: meta.title,
         status: meta.status,
@@ -205,7 +206,11 @@ export async function upsertHomeSection(req, res, next) {
       await meta.save()
     }
 
-    res.json({ success: true, data: toSectionPayload(doc) })
+    res.json({
+      success: true,
+      message: `Home section “${sectionId}” saved.`,
+      data: toSectionPayload(doc),
+    })
   } catch (err) {
     next(err)
   }

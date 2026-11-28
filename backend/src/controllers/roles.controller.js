@@ -112,6 +112,7 @@ export async function createRole(req, res, next) {
 
     res.status(201).json({
       success: true,
+      message: 'Access role created.',
       data: {
         ...role.toObject(),
         id: role._id,
@@ -175,6 +176,7 @@ export async function updateRole(req, res, next) {
     const staffCount = await User.countDocuments({ roleId: role._id })
     res.json({
       success: true,
+      message: 'Role updated.',
       data: {
         ...role.toObject(),
         id: role._id,
@@ -209,7 +211,7 @@ export async function deleteRole(req, res, next) {
     }
 
     await role.deleteOne()
-    res.json({ success: true, message: 'Role deleted' })
+    res.json({ success: true, message: 'Role deleted.' })
   } catch (err) {
     next(err)
   }
