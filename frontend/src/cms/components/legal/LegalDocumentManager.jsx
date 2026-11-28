@@ -410,7 +410,7 @@ export default function LegalDocumentManager({ documentId }) {
         label="Section"
         ariaLabel={`${meta.label} sections`}
         value={activeIndex}
-        onChange={setActiveIndex}
+        onChange={(next) => selectTab(Number(next))}
         options={sections.map((section, index) => {
           const heading =
             section.heading?.trim() ||
