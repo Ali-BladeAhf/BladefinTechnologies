@@ -80,8 +80,20 @@ export default function LegalDocumentManager({ documentId }) {
   const error = useAppSelector(selectCmsLegalError)
 
   const [draft, setDraft] = useState(null)
-  const [activeIndex, setActiveIndex] = useState(0)
   const [message, setMessage] = useState('')
+  const {
+    activeId: activeIndex,
+    setActiveId: setActiveIndex,
+    selectTab,
+    tabLoading,
+    pageLoading,
+    contentLoading,
+    loadFailed,
+  } = useCmsContentLoader({
+    hasData: Boolean(draft),
+    loadStatus,
+    initialTabId: 0,
+  })
 
   useEffect(() => {
     dispatch(fetchCmsLegalDocument(contentKey))
