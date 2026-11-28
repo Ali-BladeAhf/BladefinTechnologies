@@ -22,6 +22,8 @@ import {
 } from './cmsFieldHelpers'
 import FaqIconField from './FaqIconField'
 import SectionNavDropdown from './SectionNavDropdown'
+import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
+import { CmsContentAreaLoader } from '../CmsLoader'
 
 const DOC = getLegalDocument('faq')
 const CONTENT_KEY = DOC.key
