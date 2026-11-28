@@ -6,10 +6,15 @@ import AppIcon from '../../../components/AppIcon'
 import FormSelect from '../FormSelect'
 import CmsPagination from '../CmsPagination'
 import cmsAxios from '../../../store/api/cmsAxios'
+import { useToast } from '../../../components/toast/ToastProvider'
+import { toastIfInvalid } from '../../../lib/formToast'
+import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
+import { CmsContentAreaLoader } from '../CmsLoader'
+import CmsConfirmDialog from '../CmsConfirmDialog'
 import '../../styles/CmsHome.css'
 import '../../styles/CmsRbac.css'
 
-const PAGE_SIZES = [10, 20, 50]
+const PAGE_SIZES = [10, 20, 50, 100]
 
 function formatDate(value) {
   if (!value) return '—'
@@ -28,6 +33,7 @@ function formatDate(value) {
 
 export default function AccessRolesManager() {
   const router = useRouter()
+  const toast = useToast()
   const [roles, setRoles] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -61,6 +67,20 @@ export default function AccessRolesManager() {
   useEffect(() => {
     load()
   }, [load])
+
+  const resolvedLoadStatus = loading
+    ? 'loading'
+    : error && roles.length === 0
+      ? 'failed'
+      : 'succeeded'
+  const hasList =
+    roles.length > 0 ||
+    resolvedLoadStatus === 'succeeded' ||
+    resolvedLoadStatus === 'failed'
+  const { contentLoading } = useCmsContentLoader({
+    hasData: hasList,
+    loadStatus: resolvedLoadStatus,
+  })
 
   useEffect(() => {
     function onPointerDown(event) {
@@ -105,7 +125,10 @@ export default function AccessRolesManager() {
 
   async function handleCreate(event) {
     event.preventDefault()
-    if (!name.trim()) return
+    const ok = toastIfInvalid(toast, [
+      { ok: Boolean(name.trim()), message: 'Role name is required.' },
+    ])
+    if (!ok) return
     setBusy(true)
     setError('')
     try {
@@ -116,10 +139,13 @@ export default function AccessRolesManager() {
       setCreateOpen(false)
       setName('')
       await load()
+      toast.success(data?.message || 'Access role created.', 'Created')
       const id = data?.data?.id || data?.data?._id
       if (id) router.push(`/cms/access-roles/${id}`)
     } catch (err) {
-      setError(err.message || 'Could not create role')
+      const msg = err.message || 'Could not create role'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -127,18 +153,25 @@ export default function AccessRolesManager() {
 
   async function handleEdit(event) {
     event.preventDefault()
-    if (!editRole || !name.trim()) return
+    if (!editRole) return
+    const ok = toastIfInvalid(toast, [
+      { ok: Boolean(name.trim()), message: 'Role name is required.' },
+    ])
+    if (!ok) return
     setBusy(true)
     setError('')
     try {
-      await cmsAxios.put(`/roles/${editRole.id || editRole._id}`, {
+      const { data } = await cmsAxios.put(`/roles/${editRole.id || editRole._id}`, {
         name: name.trim(),
       })
       setEditRole(null)
       setName('')
       await load()
+      toast.success(data?.message || 'Role updated.')
     } catch (err) {
-      setError(err.message || 'Could not update role')
+      const msg = err.message || 'Could not update role'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -149,11 +182,16 @@ export default function AccessRolesManager() {
     setBusy(true)
     setError('')
     try {
-      await cmsAxios.delete(`/roles/${deleteRole.id || deleteRole._id}`)
+      const { data } = await cmsAxios.delete(
+        `/roles/${deleteRole.id || deleteRole._id}`,
+      )
       setDeleteRole(null)
       await load()
+      toast.success(data?.message || 'Role deleted.', 'Deleted')
     } catch (err) {
-      setError(err.message || 'Could not delete role')
+      const msg = err.message || 'Could not delete role'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -169,6 +207,7 @@ export default function AccessRolesManager() {
         <button
           type="button"
           className="cms-shell__btn cms-shell__btn--primary"
+          disabled={contentLoading}
           onClick={() => {
             setName('')
             setCreateOpen(true)
@@ -216,129 +255,135 @@ export default function AccessRolesManager() {
         />
       </div>
 
-      {error ? <p className="cms-home__status is-error">{error}</p> : null}
+      {error && !contentLoading ? (
+        <p className="cms-home__status is-error">{error}</p>
+      ) : null}
 
-      <div className="cms-rbac__table-wrap">
-        <table className="cms-rbac__table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Modules</th>
-              <th>Permissions</th>
-              <th>Staff</th>
-              <th>Status</th>
-              <th className="cms-rbac__col-actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+      {contentLoading ? (
+        <CmsContentAreaLoader label="Loading access roles" />
+      ) : (
+        <div className="cms-rbac__table-wrap">
+          <table className="cms-rbac__table">
+            <thead>
               <tr>
-                <td colSpan={6}> </td>
+                <th>Name</th>
+                <th>Modules</th>
+                <th>Permissions</th>
+                <th>Staff</th>
+                <th>Status</th>
+                <th className="cms-rbac__col-actions">Actions</th>
               </tr>
-            ) : filtered.length === 0 ? (
-              <tr>
-                <td colSpan={6}>No roles found.</td>
-              </tr>
-            ) : (
-              paged.map((role) => {
-                const id = role.id || role._id
-                const modules = role.modules?.length
-                  ? role.modules.join(', ')
-                  : '—'
-                return (
-                  <tr key={id}>
-                    <td>
-                      <span className="cms-rbac__name-cell">
-                        <AppIcon
-                          icon="lucide:shield"
-                          size={16}
-                          className="cms-rbac__name-icon"
-                        />
-                        {role.name}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="cms-rbac__modules" title={modules}>
-                        {modules}
-                      </span>
-                    </td>
-                    <td>{role.permissionCount ?? role.permissions?.length ?? 0}</td>
-                    <td>{role.staffCount ?? 0}</td>
-                    <td>
-                      <span
-                        className={`cms-rbac__status${
-                          role.isActive === false ? ' is-inactive' : ''
-                        }`}
-                      >
-                        <span className="cms-rbac__status-dot" />
-                        {role.isActive === false ? 'Inactive' : 'Active'}
-                      </span>
-                    </td>
-                    <td className="cms-rbac__col-actions">
-                      <div
-                        className="cms-rbac__menu"
-                        ref={menuId === id ? menuRef : null}
-                      >
-                        <button
-                          type="button"
-                          className="cms-rbac__menu-btn"
-                          aria-label={`Actions for ${role.name}`}
-                          aria-expanded={menuId === id}
-                          onClick={() =>
-                            setMenuId((current) => (current === id ? null : id))
-                          }
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6}>No roles found.</td>
+                </tr>
+              ) : (
+                paged.map((role) => {
+                  const id = role.id || role._id
+                  const modules = role.modules?.length
+                    ? role.modules.join(', ')
+                    : '—'
+                  return (
+                    <tr key={id}>
+                      <td>
+                        <span className="cms-rbac__name-cell">
+                          <AppIcon
+                            icon="lucide:shield"
+                            size={16}
+                            className="cms-rbac__name-icon"
+                          />
+                          {role.name}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="cms-rbac__modules" title={modules}>
+                          {modules}
+                        </span>
+                      </td>
+                      <td>
+                        {role.permissionCount ?? role.permissions?.length ?? 0}
+                      </td>
+                      <td>{role.staffCount ?? 0}</td>
+                      <td>
+                        <span
+                          className={`cms-rbac__status${
+                            role.isActive === false ? ' is-inactive' : ''
+                          }`}
                         >
-                          <AppIcon icon="lucide:ellipsis" size={16} />
-                        </button>
-                        {menuId === id ? (
-                          <div className="cms-rbac__menu-panel" role="menu">
-                            <button
-                              type="button"
-                              className="cms-rbac__menu-item"
-                              onClick={() => {
-                                setMenuId(null)
-                                router.push(`/cms/access-roles/${id}`)
-                              }}
-                            >
-                              <AppIcon icon="lucide:key-round" size={15} />
-                              Permissions
-                            </button>
-                            <button
-                              type="button"
-                              className="cms-rbac__menu-item"
-                              onClick={() => {
-                                setMenuId(null)
-                                setEditRole(role)
-                                setName(role.name || '')
-                              }}
-                            >
-                              <AppIcon icon="lucide:pencil" size={15} />
-                              Edit
-                            </button>
-                            {role.slug !== 'admin' ? (
+                          <span className="cms-rbac__status-dot" />
+                          {role.isActive === false ? 'Inactive' : 'Active'}
+                        </span>
+                      </td>
+                      <td className="cms-rbac__col-actions">
+                        <div
+                          className="cms-rbac__menu"
+                          ref={menuId === id ? menuRef : null}
+                        >
+                          <button
+                            type="button"
+                            className="cms-rbac__menu-btn"
+                            aria-label={`Actions for ${role.name}`}
+                            aria-expanded={menuId === id}
+                            onClick={() =>
+                              setMenuId((current) =>
+                                current === id ? null : id,
+                              )
+                            }
+                          >
+                            <AppIcon icon="lucide:ellipsis" size={16} />
+                          </button>
+                          {menuId === id ? (
+                            <div className="cms-rbac__menu-panel" role="menu">
                               <button
                                 type="button"
-                                className="cms-rbac__menu-item is-danger"
+                                className="cms-rbac__menu-item"
                                 onClick={() => {
                                   setMenuId(null)
-                                  setDeleteRole(role)
+                                  router.push(`/cms/access-roles/${id}`)
                                 }}
                               >
-                                <AppIcon icon="lucide:trash-2" size={15} />
-                                Delete
+                                <AppIcon icon="lucide:key-round" size={15} />
+                                Permissions
                               </button>
-                            ) : null}
-                          </div>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                              <button
+                                type="button"
+                                className="cms-rbac__menu-item"
+                                onClick={() => {
+                                  setMenuId(null)
+                                  setEditRole(role)
+                                  setName(role.name || '')
+                                }}
+                              >
+                                <AppIcon icon="lucide:pencil" size={15} />
+                                Edit
+                              </button>
+                              {role.slug !== 'admin' ? (
+                                <button
+                                  type="button"
+                                  className="cms-rbac__menu-item is-danger"
+                                  onClick={() => {
+                                    setMenuId(null)
+                                    setDeleteRole(role)
+                                  }}
+                                >
+                                  <AppIcon icon="lucide:trash-2" size={15} />
+                                  Delete
+                                </button>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <CmsPagination
         page={safePage}
@@ -349,7 +394,7 @@ export default function AccessRolesManager() {
         rangeEnd={rangeEnd}
         pageSizeOptions={PAGE_SIZES}
         itemLabel="roles"
-        disabled={loading}
+        disabled={contentLoading}
         onPageChange={setPage}
         onLimitChange={(next) => {
           setPageSize(next)
@@ -359,7 +404,7 @@ export default function AccessRolesManager() {
 
       {createOpen ? (
         <div className="cms-rbac__modal-root" role="dialog" aria-modal="true">
-          <form className="cms-rbac__modal" onSubmit={handleCreate}>
+          <form className="cms-rbac__modal" noValidate onSubmit={handleCreate}>
             <div className="cms-rbac__modal-head">
               <div>
                 <h2 className="cms-rbac__modal-title">Create access role</h2>
@@ -413,7 +458,7 @@ export default function AccessRolesManager() {
 
       {editRole ? (
         <div className="cms-rbac__modal-root" role="dialog" aria-modal="true">
-          <form className="cms-rbac__modal" onSubmit={handleEdit}>
+          <form className="cms-rbac__modal" noValidate onSubmit={handleEdit}>
             <div className="cms-rbac__modal-head">
               <div>
                 <h2 className="cms-rbac__modal-title">Edit role</h2>
@@ -462,38 +507,23 @@ export default function AccessRolesManager() {
         </div>
       ) : null}
 
-      {deleteRole ? (
-        <div className="cms-rbac__modal-root" role="dialog" aria-modal="true">
-          <div className="cms-rbac__modal">
-            <div className="cms-rbac__modal-head">
-              <div>
-                <h2 className="cms-rbac__modal-title">Delete role</h2>
-                <p className="cms-rbac__modal-sub">
-                  Delete <strong>{deleteRole.name}</strong>? Reassign any staff
-                  on this role first, or the delete will be blocked.
-                </p>
-              </div>
-            </div>
-            <div className="cms-rbac__modal-actions">
-              <button
-                type="button"
-                className="cms-home__ghost-btn"
-                onClick={() => setDeleteRole(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="cms-home__danger-btn"
-                onClick={handleDelete}
-                disabled={busy}
-              >
-                {busy ? 'Deleting…' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <CmsConfirmDialog
+        open={Boolean(deleteRole)}
+        title="Delete role"
+        description={
+          deleteRole ? (
+            <>
+              Do you really want to delete{' '}
+              <strong>{deleteRole.name}</strong>? Reassign any staff on this
+              role first, or the delete will be blocked.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete"
+        busy={busy}
+        onCancel={() => setDeleteRole(null)}
+        onConfirm={handleDelete}
+      />
     </div>
   )
 }

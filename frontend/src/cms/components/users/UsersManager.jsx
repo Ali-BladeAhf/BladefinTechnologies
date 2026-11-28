@@ -5,10 +5,15 @@ import AppIcon from '../../../components/AppIcon'
 import FormSelect from '../FormSelect'
 import CmsPagination from '../CmsPagination'
 import cmsAxios from '../../../store/api/cmsAxios'
+import { useToast } from '../../../components/toast/ToastProvider'
+import { isValidEmail, toastIfInvalid } from '../../../lib/formToast'
+import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
+import { CmsContentAreaLoader } from '../CmsLoader'
+import CmsConfirmDialog from '../CmsConfirmDialog'
 import '../../styles/CmsHome.css'
 import '../../styles/CmsRbac.css'
 
-const PAGE_SIZES = [10, 20, 50]
+const PAGE_SIZES = [10, 20, 50, 100]
 
 function initials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean)
@@ -35,6 +40,7 @@ function formatDate(value) {
 const emptyInvite = { name: '', email: '', roleId: '' }
 
 export default function UsersManager() {
+  const toast = useToast()
   const [staff, setStaff] = useState([])
   const [roles, setRoles] = useState([])
   const [loading, setLoading] = useState(true)
@@ -78,6 +84,20 @@ export default function UsersManager() {
     load()
   }, [load])
 
+  const resolvedLoadStatus = loading
+    ? 'loading'
+    : error && staff.length === 0
+      ? 'failed'
+      : 'succeeded'
+  const hasList =
+    staff.length > 0 ||
+    resolvedLoadStatus === 'succeeded' ||
+    resolvedLoadStatus === 'failed'
+  const { contentLoading } = useCmsContentLoader({
+    hasData: hasList,
+    loadStatus: resolvedLoadStatus,
+  })
+
   useEffect(() => {
     function onPointerDown(event) {
       if (!menuRef.current?.contains(event.target)) setMenuId(null)
@@ -88,10 +108,14 @@ export default function UsersManager() {
 
   const roleOptions = useMemo(
     () =>
-      roles.map((role) => ({
-        value: String(role.id || role._id),
-        label: role.name,
-      })),
+      roles
+        .filter((role) => role && role.isActive !== false)
+        .map((role) => ({
+          value: String(role.id || role._id),
+          label: role.name,
+          slug: role.slug,
+        }))
+        .filter((role) => role.value && role.value !== 'undefined'),
     [roles],
   )
 
@@ -126,20 +150,41 @@ export default function UsersManager() {
 
   async function handleInvite(event) {
     event.preventDefault()
+    const selectedRole = roleOptions.find(
+      (option) => option.value === String(invite.roleId || ''),
+    )
+    const ok = toastIfInvalid(toast, [
+      { ok: Boolean(invite.name.trim()), message: 'Name is required.' },
+      { ok: Boolean(invite.email.trim()), message: 'Email is required.' },
+      {
+        ok: !invite.email.trim() || isValidEmail(invite.email),
+        message: 'Please enter a valid work email.',
+      },
+      {
+        ok: Boolean(invite.roleId && selectedRole),
+        message:
+          'Please select a valid access role. Create or activate roles under Access Roles.',
+      },
+    ])
+    if (!ok) return
     setBusy(true)
     setError('')
     try {
-      await cmsAxios.post('/users', {
+      const { data } = await cmsAxios.post('/users', {
         name: invite.name.trim(),
         email: invite.email.trim(),
-        roleId: invite.roleId || undefined,
+        roleId: selectedRole.value,
+        role: selectedRole.slug || undefined,
         sendInvite: true,
       })
       setInviteOpen(false)
       setInvite(emptyInvite)
       await load()
+      toast.success(data?.message || 'Staff invite sent.', 'Invited')
     } catch (err) {
-      setError(err.message || 'Could not invite staff')
+      const msg = err.message || 'Could not invite staff'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -148,18 +193,34 @@ export default function UsersManager() {
   async function handleUpdate(event) {
     event.preventDefault()
     if (!editUser) return
+    const selectedRole = roleOptions.find(
+      (option) => option.value === String(editForm.roleId || ''),
+    )
+    const ok = toastIfInvalid(toast, [
+      { ok: Boolean(editForm.name.trim()), message: 'Staff name is required.' },
+      {
+        ok: Boolean(editForm.roleId && selectedRole),
+        message:
+          'Please select a valid access role. Create or activate roles under Access Roles.',
+      },
+    ])
+    if (!ok) return
     setBusy(true)
     setError('')
     try {
-      await cmsAxios.put(`/users/${editUser.id}`, {
+      const { data } = await cmsAxios.put(`/users/${editUser.id}`, {
         name: editForm.name.trim(),
-        roleId: editForm.roleId || undefined,
+        roleId: selectedRole.value,
+        role: selectedRole.slug || undefined,
         isActive: editForm.isActive,
       })
       setEditUser(null)
       await load()
+      toast.success(data?.message || 'Staff member updated.')
     } catch (err) {
-      setError(err.message || 'Could not update staff')
+      const msg = err.message || 'Could not update staff'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -170,11 +231,14 @@ export default function UsersManager() {
     setBusy(true)
     setError('')
     try {
-      await cmsAxios.delete(`/users/${removeUser.id}`)
+      const { data } = await cmsAxios.delete(`/users/${removeUser.id}`)
       setRemoveUser(null)
       await load()
+      toast.success(data?.message || 'Staff member removed.', 'Deleted')
     } catch (err) {
-      setError(err.message || 'Could not remove staff')
+      const msg = err.message || 'Could not remove staff'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -192,13 +256,29 @@ export default function UsersManager() {
         <button
           type="button"
           className="cms-shell__btn cms-shell__btn--primary"
-          onClick={() => {
-            setInvite({
-              ...emptyInvite,
-              roleId: roleOptions[0]?.value || '',
-            })
-            setInviteOpen(true)
+          disabled={contentLoading}
+          onClick={async () => {
             setError('')
+            try {
+              const rolesRes = await cmsAxios.get('/roles', {
+                params: { status: 'active' },
+              })
+              const nextRoles = rolesRes.data?.data || []
+              setRoles(nextRoles)
+              const firstId = String(
+                nextRoles.find((role) => role?.isActive !== false)?.id ||
+                  nextRoles.find((role) => role?.isActive !== false)?._id ||
+                  '',
+              )
+              setInvite({
+                ...emptyInvite,
+                roleId: firstId && firstId !== 'undefined' ? firstId : '',
+              })
+            } catch (err) {
+              toast.error(err.message || 'Could not load access roles.')
+              setInvite({ ...emptyInvite })
+            }
+            setInviteOpen(true)
           }}
         >
           <span>Add staff</span>
@@ -249,110 +329,114 @@ export default function UsersManager() {
         />
       </div>
 
-      {error ? <p className="cms-home__status is-error">{error}</p> : null}
+      {error && !contentLoading ? (
+        <p className="cms-home__status is-error">{error}</p>
+      ) : null}
 
-      <div className="cms-rbac__table-wrap">
-        <table className="cms-rbac__table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th>Last login</th>
-              <th className="cms-rbac__col-actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+      {contentLoading ? (
+        <CmsContentAreaLoader label="Loading staff" />
+      ) : (
+        <div className="cms-rbac__table-wrap">
+          <table className="cms-rbac__table">
+            <thead>
               <tr>
-                <td colSpan={6}> </td>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Last login</th>
+                <th className="cms-rbac__col-actions">Actions</th>
               </tr>
-            ) : filtered.length === 0 ? (
-              <tr>
-                <td colSpan={6}>No staff found.</td>
-              </tr>
-            ) : (
-              paged.map((user) => (
-                <tr key={user.id}>
-                  <td>
-                    <span className="cms-rbac__name-cell">
-                      <span className="cms-rbac__avatar" aria-hidden="true">
-                        {initials(user.name)}
-                      </span>
-                      {user.name}
-                    </span>
-                  </td>
-                  <td>{user.email}</td>
-                  <td>{user.roleName || user.role}</td>
-                  <td>
-                    <span
-                      className={`cms-rbac__status${
-                        user.isActive ? '' : ' is-inactive'
-                      }`}
-                    >
-                      <span className="cms-rbac__status-dot" />
-                      {user.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </td>
-                  <td>{formatDate(user.lastLoginAt)}</td>
-                  <td className="cms-rbac__col-actions">
-                    <div
-                      className="cms-rbac__menu"
-                      ref={menuId === user.id ? menuRef : null}
-                    >
-                      <button
-                        type="button"
-                        className="cms-rbac__menu-btn"
-                        aria-label={`Actions for ${user.name}`}
-                        aria-expanded={menuId === user.id}
-                        onClick={() =>
-                          setMenuId((current) =>
-                            current === user.id ? null : user.id,
-                          )
-                        }
-                      >
-                        <AppIcon icon="lucide:ellipsis" size={16} />
-                      </button>
-                      {menuId === user.id ? (
-                        <div className="cms-rbac__menu-panel" role="menu">
-                          <button
-                            type="button"
-                            className="cms-rbac__menu-item"
-                            onClick={() => {
-                              setMenuId(null)
-                              setEditUser(user)
-                              setEditForm({
-                                name: user.name || '',
-                                roleId: user.roleId ? String(user.roleId) : '',
-                                isActive: user.isActive !== false,
-                              })
-                            }}
-                          >
-                            <AppIcon icon="lucide:pencil" size={15} />
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="cms-rbac__menu-item is-danger"
-                            onClick={() => {
-                              setMenuId(null)
-                              setRemoveUser(user)
-                            }}
-                          >
-                            <AppIcon icon="lucide:trash-2" size={15} />
-                            Remove
-                          </button>
-                        </div>
-                      ) : null}
-                    </div>
-                  </td>
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6}>No staff found.</td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : (
+                paged.map((user) => (
+                  <tr key={user.id}>
+                    <td>
+                      <span className="cms-rbac__name-cell">
+                        <span className="cms-rbac__avatar" aria-hidden="true">
+                          {initials(user.name)}
+                        </span>
+                        {user.name}
+                      </span>
+                    </td>
+                    <td>{user.email}</td>
+                    <td>{user.roleName || user.role}</td>
+                    <td>
+                      <span
+                        className={`cms-rbac__status${
+                          user.isActive ? '' : ' is-inactive'
+                        }`}
+                      >
+                        <span className="cms-rbac__status-dot" />
+                        {user.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                    <td>{formatDate(user.lastLoginAt)}</td>
+                    <td className="cms-rbac__col-actions">
+                      <div
+                        className="cms-rbac__menu"
+                        ref={menuId === user.id ? menuRef : null}
+                      >
+                        <button
+                          type="button"
+                          className="cms-rbac__menu-btn"
+                          aria-label={`Actions for ${user.name}`}
+                          aria-expanded={menuId === user.id}
+                          onClick={() =>
+                            setMenuId((current) =>
+                              current === user.id ? null : user.id,
+                            )
+                          }
+                        >
+                          <AppIcon icon="lucide:ellipsis" size={16} />
+                        </button>
+                        {menuId === user.id ? (
+                          <div className="cms-rbac__menu-panel" role="menu">
+                            <button
+                              type="button"
+                              className="cms-rbac__menu-item"
+                              onClick={() => {
+                                setMenuId(null)
+                                setEditUser(user)
+                                setEditForm({
+                                  name: user.name || '',
+                                  roleId: user.roleId
+                                    ? String(user.roleId)
+                                    : '',
+                                  isActive: user.isActive !== false,
+                                })
+                              }}
+                            >
+                              <AppIcon icon="lucide:pencil" size={15} />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="cms-rbac__menu-item is-danger"
+                              onClick={() => {
+                                setMenuId(null)
+                                setRemoveUser(user)
+                              }}
+                            >
+                              <AppIcon icon="lucide:trash-2" size={15} />
+                              Remove
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <CmsPagination
         page={safePage}
@@ -363,7 +447,7 @@ export default function UsersManager() {
         rangeEnd={rangeEnd}
         pageSizeOptions={PAGE_SIZES}
         itemLabel="staff"
-        disabled={loading}
+        disabled={contentLoading}
         onPageChange={setPage}
         onLimitChange={(next) => {
           setPageSize(next)
@@ -373,13 +457,14 @@ export default function UsersManager() {
 
       {inviteOpen ? (
         <div className="cms-rbac__modal-root" role="dialog" aria-modal="true">
-          <form className="cms-rbac__modal" onSubmit={handleInvite}>
+          <form className="cms-rbac__modal" noValidate onSubmit={handleInvite}>
             <div className="cms-rbac__modal-head">
               <div>
                 <h2 className="cms-rbac__modal-title">Add staff</h2>
                 <p className="cms-rbac__modal-sub">
-                  An email with a 30-minute OTP will be sent. The staff member
-                  verifies the code, sets their password, then signs in.
+                  Choose an active Access Role (not an Open Role / job title).
+                  An email with a 30-minute OTP will be sent so they can verify
+                  and set a password.
                 </p>
               </div>
               <button
@@ -455,7 +540,7 @@ export default function UsersManager() {
 
       {editUser ? (
         <div className="cms-rbac__modal-root" role="dialog" aria-modal="true">
-          <form className="cms-rbac__modal" onSubmit={handleUpdate}>
+          <form className="cms-rbac__modal" noValidate onSubmit={handleUpdate}>
             <div className="cms-rbac__modal-head">
               <div>
                 <h2 className="cms-rbac__modal-title">Edit staff</h2>
@@ -542,38 +627,23 @@ export default function UsersManager() {
         </div>
       ) : null}
 
-      {removeUser ? (
-        <div className="cms-rbac__modal-root" role="dialog" aria-modal="true">
-          <div className="cms-rbac__modal">
-            <div className="cms-rbac__modal-head">
-              <div>
-                <h2 className="cms-rbac__modal-title">Remove staff</h2>
-                <p className="cms-rbac__modal-sub">
-                  Remove <strong>{removeUser.name}</strong> from CMS access?
-                  They will lose access immediately.
-                </p>
-              </div>
-            </div>
-            <div className="cms-rbac__modal-actions">
-              <button
-                type="button"
-                className="cms-home__ghost-btn"
-                onClick={() => setRemoveUser(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="cms-home__danger-btn"
-                onClick={handleRemove}
-                disabled={busy}
-              >
-                {busy ? 'Removing…' : 'Remove'}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <CmsConfirmDialog
+        open={Boolean(removeUser)}
+        title="Remove staff"
+        description={
+          removeUser ? (
+            <>
+              Do you really want to remove{' '}
+              <strong>{removeUser.name}</strong> from CMS access? They will
+              lose access immediately.
+            </>
+          ) : null
+        }
+        confirmLabel="Remove"
+        busy={busy}
+        onCancel={() => setRemoveUser(null)}
+        onConfirm={handleRemove}
+      />
     </div>
   )
 }

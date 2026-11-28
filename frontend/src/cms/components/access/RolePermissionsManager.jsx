@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import cmsAxios from '../../../store/api/cmsAxios'
+import { useToast } from '../../../components/toast/ToastProvider'
+import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
+import { CmsContentAreaLoader } from '../CmsLoader'
 import '../../styles/CmsHome.css'
 import '../../styles/CmsRbac.css'
 
@@ -32,6 +35,7 @@ function PermissionSwitch({ on, onToggle, label }) {
 
 export default function RolePermissionsManager({ roleId }) {
   const router = useRouter()
+  const toast = useToast()
   const [role, setRole] = useState(null)
   const [modules, setModules] = useState([])
   const [selected, setSelected] = useState([])
@@ -62,6 +66,20 @@ export default function RolePermissionsManager({ roleId }) {
   useEffect(() => {
     load()
   }, [load])
+
+  const resolvedLoadStatus = loading
+    ? 'loading'
+    : error && !role
+      ? 'failed'
+      : 'succeeded'
+  const hasList =
+    Boolean(role) ||
+    resolvedLoadStatus === 'succeeded' ||
+    resolvedLoadStatus === 'failed'
+  const { contentLoading } = useCmsContentLoader({
+    hasData: hasList,
+    loadStatus: resolvedLoadStatus,
+  })
 
   const isAdminRole = role?.slug === 'admin'
 
@@ -111,8 +129,11 @@ export default function RolePermissionsManager({ roleId }) {
       setRole(data?.data || role)
       setSelected([...(data?.data?.permissions || selected)])
       setMessage('Permissions saved.')
+      toast.success('Role permissions were saved.', 'Saved')
     } catch (err) {
-      setError(err.message || 'Could not save permissions')
+      const msg = err.message || 'Could not save permissions'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -123,10 +144,10 @@ export default function RolePermissionsManager({ roleId }) {
       <div className="cms-rbac__perm-top">
         <div>
           <h1 className="cms-rbac__title">
-            {loading ? 'Permissions' : role?.name || 'Permissions'}
+            {contentLoading ? 'Permissions' : role?.name || 'Permissions'}
           </h1>
           <p className="cms-rbac__intro">
-            {loading
+            {contentLoading
               ? 'Role access settings for this CMS role.'
               : !role
                 ? 'This role could not be loaded.'
@@ -144,11 +165,15 @@ export default function RolePermissionsManager({ roleId }) {
         </button>
       </div>
 
-      {!loading && !role ? (
+      {contentLoading ? (
+        <CmsContentAreaLoader label="Loading permissions" />
+      ) : null}
+
+      {!contentLoading && !role ? (
         <p className="cms-home__status is-error">{error || 'Role not found'}</p>
       ) : null}
 
-      {!loading && role ? (
+      {!contentLoading && role ? (
         <>
           {error ? <p className="cms-home__status is-error">{error}</p> : null}
           {message ? <p className="cms-home__status">{message}</p> : null}
