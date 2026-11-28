@@ -24,6 +24,9 @@ import {
 } from '../config/nav'
 import { CMS_DEMO_ACCOUNTS } from '../config/demoAccounts'
 import { getApiBaseUrl } from '../../lib/apiBase'
+import { useToast } from '../../components/toast/ToastProvider'
+import { isValidEmail, toastIfInvalid } from '../../lib/formToast'
+import CmsConfirmDialog from './CmsConfirmDialog'
 import '../styles/CmsHome.css'
 import '../styles/CmsAuth.css'
 
@@ -206,6 +209,7 @@ const ACTIVATE_STEPS = [
 ]
 
 export default function CmsAuthGate({ children }) {
+  const toast = useToast()
   const pathname = usePathname()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -238,6 +242,7 @@ export default function CmsAuthGate({ children }) {
   const [busy, setBusy] = useState(false)
   const [otpExpired, setOtpExpired] = useState(false)
   const [user, setUser] = useState(null)
+  const [signOutOpen, setSignOutOpen] = useState(false)
   const [demoAccounts, setDemoAccounts] = useState(CMS_DEMO_ACCOUNTS)
 
   useEffect(() => {
@@ -391,17 +396,29 @@ export default function CmsAuthGate({ children }) {
     event.preventDefault()
     setError('')
     setInfo('')
-    if (password.length < 8) {
-      setError('New password must be at least 8 characters.')
-      return
-    }
-    if (password !== confirmPassword) {
-      setError('New passwords do not match.')
+    const ok = toastIfInvalid(toast, [
+      {
+        ok: Boolean(currentPassword),
+        message: 'Current password is required.',
+      },
+      {
+        ok: password.length >= 8,
+        message: 'New password must be at least 8 characters.',
+      },
+      {
+        ok: password === confirmPassword,
+        message: 'New passwords do not match.',
+      },
+    ])
+    if (!ok) {
+      setError('Please complete the required fields.')
       return
     }
     const token = getCmsToken()
     if (!token) {
-      setError('Sign in with a CMS account to change your password.')
+      const msg = 'Sign in with a CMS account to change your password.'
+      setError(msg)
+      toast.error(msg)
       return
     }
     setBusy(true)
@@ -411,7 +428,9 @@ export default function CmsAuthGate({ children }) {
         { currentPassword, newPassword: password },
         { headers: { Authorization: `Bearer ${token}` } },
       )
-      setInfo(data?.message || 'Password updated successfully.')
+      const msg = data?.message || 'Password updated successfully.'
+      setInfo(msg)
+      toast.success(msg)
       setCurrentPassword('')
       setPassword('')
       setConfirmPassword('')
@@ -420,11 +439,12 @@ export default function CmsAuthGate({ children }) {
         1000,
       )
     } catch (err) {
-      setError(
+      const msg =
         err.response?.data?.message ||
-          err.message ||
-          'Could not update password',
-      )
+        err.message ||
+        'Could not update password'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -456,6 +476,18 @@ export default function CmsAuthGate({ children }) {
     event.preventDefault()
     setError('')
     setInfo('')
+    const ok = toastIfInvalid(toast, [
+      { ok: Boolean(email.trim()), message: 'Email is required.' },
+      {
+        ok: !email.trim() || isValidEmail(email),
+        message: 'Please enter a valid email address.',
+      },
+      { ok: Boolean(password), message: 'Password is required.' },
+    ])
+    if (!ok) {
+      setError('Please complete the required fields.')
+      return
+    }
     setBusy(true)
     try {
       const { data } = await axios.post(`${getApiBaseUrl()}/auth/login`, {
@@ -465,9 +497,16 @@ export default function CmsAuthGate({ children }) {
       if (!data?.token) throw new Error('Login did not return a token')
       setCmsTokenSession(data.token, data.user)
       setPassword('')
+      toast.success(
+        data?.message || 'Signed in successfully.',
+        'Welcome',
+      )
       enterCms(data.user)
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Login failed')
+      const msg =
+        err.response?.data?.message || err.message || 'Login failed'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -477,6 +516,14 @@ export default function CmsAuthGate({ children }) {
     event.preventDefault()
     setError('')
     setInfo('')
+    const ok = toastIfInvalid(toast, [
+      { ok: Boolean(email.trim()), message: 'Email is required.' },
+      {
+        ok: !email.trim() || isValidEmail(email),
+        message: 'Please enter a valid email address.',
+      },
+    ])
+    if (!ok) return
     setBusy(true)
     setOtpExpired(false)
     try {
@@ -484,18 +531,20 @@ export default function CmsAuthGate({ children }) {
         `${getApiBaseUrl()}/auth/forgot-password`,
         { email: email.trim() },
       )
-      setInfo(
+      const msg =
         data?.message ||
-          'If an account exists for that email, a verification code has been sent.',
-      )
+        'If an account exists for that email, a verification code has been sent.'
+      setInfo(msg)
+      toast.success(msg)
       setForgotStep(1)
       router.replace(
         `/cms/forgot-password?email=${encodeURIComponent(email.trim())}&step=verify`,
       )
     } catch (err) {
-      setError(
-        err.response?.data?.message || err.message || 'Could not send code',
-      )
+      const msg =
+        err.response?.data?.message || err.message || 'Could not send code'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -505,6 +554,14 @@ export default function CmsAuthGate({ children }) {
     event.preventDefault()
     setError('')
     setInfo('')
+    const ok = toastIfInvalid(toast, [
+      { ok: Boolean(email.trim()), message: 'Email is required.' },
+      {
+        ok: otp.trim().length === 6,
+        message: 'Enter the 6-digit verification code.',
+      },
+    ])
+    if (!ok) return
     setBusy(true)
     setOtpExpired(false)
     try {
@@ -513,13 +570,16 @@ export default function CmsAuthGate({ children }) {
         { email: email.trim(), otp: otp.trim() },
       )
       setResetTicket(data.resetTicket || '')
-      setInfo(data?.message || 'Code verified.')
+      const msg = data?.message || 'Code verified.'
+      setInfo(msg)
+      toast.success(msg)
       setForgotStep(2)
     } catch (err) {
       if (err.response?.data?.expired) setOtpExpired(true)
-      setError(
-        err.response?.data?.message || err.message || 'Could not verify code',
-      )
+      const msg =
+        err.response?.data?.message || err.message || 'Could not verify code'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -553,14 +613,17 @@ export default function CmsAuthGate({ children }) {
     event.preventDefault()
     setError('')
     setInfo('')
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.')
-      return
-    }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.')
-      return
-    }
+    const ok = toastIfInvalid(toast, [
+      {
+        ok: password.length >= 8,
+        message: 'Password must be at least 8 characters.',
+      },
+      {
+        ok: password === confirmPassword,
+        message: 'Passwords do not match.',
+      },
+    ])
+    if (!ok) return
     setBusy(true)
     try {
       const body = legacyToken
@@ -574,15 +637,19 @@ export default function CmsAuthGate({ children }) {
         setCmsTokenSession(data.token, data.user)
         setPassword('')
         setConfirmPassword('')
+        toast.success(data?.message || 'Password updated.', 'Welcome')
         enterCms(data.user)
       } else {
-        setInfo(data?.message || 'Password updated. You can sign in now.')
+        const msg = data?.message || 'Password updated. You can sign in now.'
+        setInfo(msg)
+        toast.success(msg)
         goLogin()
       }
     } catch (err) {
-      setError(
-        err.response?.data?.message || err.message || 'Could not reset password',
-      )
+      const msg =
+        err.response?.data?.message || err.message || 'Could not reset password'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -592,6 +659,18 @@ export default function CmsAuthGate({ children }) {
     event.preventDefault()
     setError('')
     setInfo('')
+    const ok = toastIfInvalid(toast, [
+      { ok: Boolean(email.trim()), message: 'Email is required.' },
+      {
+        ok: !email.trim() || isValidEmail(email),
+        message: 'Please enter a valid email address.',
+      },
+      {
+        ok: otp.trim().length === 6,
+        message: 'Enter the 6-digit verification code.',
+      },
+    ])
+    if (!ok) return
     setBusy(true)
     setOtpExpired(false)
     try {
@@ -600,13 +679,16 @@ export default function CmsAuthGate({ children }) {
         { email: email.trim(), otp: otp.trim() },
       )
       setActivateTicket(data.activateTicket || '')
-      setInfo(data?.message || 'Code verified.')
+      const msg = data?.message || 'Code verified.'
+      setInfo(msg)
+      toast.success(msg)
       setActivateStep(1)
     } catch (err) {
       if (err.response?.data?.expired) setOtpExpired(true)
-      setError(
-        err.response?.data?.message || err.message || 'Could not verify code',
-      )
+      const msg =
+        err.response?.data?.message || err.message || 'Could not verify code'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
@@ -640,14 +722,17 @@ export default function CmsAuthGate({ children }) {
     event.preventDefault()
     setError('')
     setInfo('')
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.')
-      return
-    }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.')
-      return
-    }
+    const ok = toastIfInvalid(toast, [
+      {
+        ok: password.length >= 8,
+        message: 'Password must be at least 8 characters.',
+      },
+      {
+        ok: password === confirmPassword,
+        message: 'Passwords do not match.',
+      },
+    ])
+    if (!ok) return
     setBusy(true)
     try {
       const { data } = await axios.post(
@@ -658,20 +743,23 @@ export default function CmsAuthGate({ children }) {
       setCmsTokenSession(data.token, data.user)
       setPassword('')
       setConfirmPassword('')
+      toast.success(data?.message || 'Account activated.', 'Welcome')
       enterCms(data.user)
     } catch (err) {
-      setError(
+      const msg =
         err.response?.data?.message ||
-          err.message ||
-          'Could not activate account',
-      )
+        err.message ||
+        'Could not activate account'
+      setError(msg)
+      toast.error(msg)
     } finally {
       setBusy(false)
     }
   }
 
-  function handleLogout() {
+  function confirmLogout() {
     clearCmsAuth()
+    setSignOutOpen(false)
     setAuthed(false)
     setUser(null)
     setEmail('')
@@ -699,7 +787,7 @@ export default function CmsAuthGate({ children }) {
         formIcon="lucide:key-round"
         onBack={goDashboard}
       >
-        <form className="cms-auth__form" onSubmit={handleChangePassword}>
+        <form className="cms-auth__form" noValidate onSubmit={handleChangePassword}>
           <PasswordField
             id="current-password"
             label="Current password"
@@ -780,7 +868,7 @@ export default function CmsAuthGate({ children }) {
           <AuthSteps steps={FORGOT_STEPS} activeIndex={forgotStep} />
 
           {forgotStep === 0 ? (
-            <form className="cms-auth__form" onSubmit={handleForgotEmail}>
+            <form className="cms-auth__form" noValidate onSubmit={handleForgotEmail}>
               <label
                 className={`cms-home__field cms-home__field--full${
                   email ? ' is-filled' : ''
@@ -813,7 +901,7 @@ export default function CmsAuthGate({ children }) {
           ) : null}
 
           {forgotStep === 1 ? (
-            <form className="cms-auth__form" onSubmit={handleVerifyResetOtp}>
+            <form className="cms-auth__form" noValidate onSubmit={handleVerifyResetOtp}>
               <label
                 className={`cms-home__field cms-home__field--full${
                   otp ? ' is-filled' : ''
@@ -876,7 +964,7 @@ export default function CmsAuthGate({ children }) {
           ) : null}
 
           {forgotStep === 2 ? (
-            <form className="cms-auth__form" onSubmit={handleResetPassword}>
+            <form className="cms-auth__form" noValidate onSubmit={handleResetPassword}>
               <PasswordField
                 id="reset-password"
                 label="New password"
@@ -935,7 +1023,7 @@ export default function CmsAuthGate({ children }) {
           <AuthSteps steps={ACTIVATE_STEPS} activeIndex={activateStep} />
 
           {activateStep === 0 ? (
-            <form className="cms-auth__form" onSubmit={handleVerifyInviteOtp}>
+            <form className="cms-auth__form" noValidate onSubmit={handleVerifyInviteOtp}>
               <label
                 className={`cms-home__field cms-home__field--full${
                   email ? ' is-filled' : ''
@@ -1012,7 +1100,7 @@ export default function CmsAuthGate({ children }) {
               </button>
             </form>
           ) : (
-            <form className="cms-auth__form" onSubmit={handleActivateInvite}>
+            <form className="cms-auth__form" noValidate onSubmit={handleActivateInvite}>
               <label
                 className={`cms-home__field cms-home__field--full is-filled`}
               >
@@ -1072,7 +1160,7 @@ export default function CmsAuthGate({ children }) {
         formTitle="Sign in"
         formText="Enter your email and password. Fields marked are required."
       >
-        <form className="cms-auth__form" onSubmit={handleLogin}>
+        <form className="cms-auth__form" noValidate onSubmit={handleLogin}>
           <label
             className={`cms-home__field cms-home__field--full${
               email ? ' is-filled' : ''
@@ -1186,10 +1274,22 @@ export default function CmsAuthGate({ children }) {
           <span className="cms-auth__session-label">
             {user?.email || user?.roleName || 'CMS session'}
           </span>
-          <button type="button" className="cms-home__ghost-btn" onClick={handleLogout}>
+          <button
+            type="button"
+            className="cms-home__ghost-btn"
+            onClick={() => setSignOutOpen(true)}
+          >
             Sign out
           </button>
         </div>
+        <CmsConfirmDialog
+          open={signOutOpen}
+          title="Sign out"
+          description="Do you really want to sign out of the CMS dashboard?"
+          confirmLabel="Sign out"
+          onCancel={() => setSignOutOpen(false)}
+          onConfirm={confirmLogout}
+        />
       </>
     )
   }

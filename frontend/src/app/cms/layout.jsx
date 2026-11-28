@@ -3,6 +3,7 @@ import StoreProvider from '../../store/StoreProvider'
 import CmsShell from '../../cms/components/CmsShell'
 import CmsAuthGate from '../../cms/components/CmsAuthGate'
 import SiteFavicon from '../../components/SiteFavicon'
+import { ToastProvider } from '../../components/toast/ToastProvider'
 
 export const metadata = {
   title: {
@@ -18,12 +19,14 @@ export const metadata = {
 export default function CmsLayout({ children }) {
   return (
     <StoreProvider>
-      <SiteFavicon />
-      <Suspense fallback={null}>
-        <CmsAuthGate>
-          <CmsShell>{children}</CmsShell>
-        </CmsAuthGate>
-      </Suspense>
+      <ToastProvider>
+        <SiteFavicon />
+        <Suspense fallback={null}>
+          <CmsAuthGate>
+            <CmsShell>{children}</CmsShell>
+          </CmsAuthGate>
+        </Suspense>
+      </ToastProvider>
     </StoreProvider>
   )
 }

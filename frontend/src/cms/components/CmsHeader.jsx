@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import AppIcon from '../../components/AppIcon'
 import { getBreadcrumbs } from '../config/nav'
 import { clearCmsAuth, getCmsToken, getCmsUser } from '../lib/cmsAuth'
+import CmsConfirmDialog from './CmsConfirmDialog'
 import '../styles/CmsHome.css'
 
 function initials(name = '', email = '') {
@@ -27,6 +28,7 @@ export default function CmsHeader({ onMenuClick }) {
   const breadcrumbs = getBreadcrumbs(pathname)
   const [user, setUser] = useState(null)
   const [open, setOpen] = useState(false)
+  const [signOutOpen, setSignOutOpen] = useState(false)
   const [menuMessage, setMenuMessage] = useState('')
   const [menuError, setMenuError] = useState('')
   const menuRef = useRef(null)
@@ -69,9 +71,14 @@ export default function CmsHeader({ onMenuClick }) {
     }
   }, [open])
 
-  function handleSignOut() {
-    clearCmsAuth()
+  function requestSignOut() {
     setOpen(false)
+    setSignOutOpen(true)
+  }
+
+  function confirmSignOut() {
+    clearCmsAuth()
+    setSignOutOpen(false)
     window.dispatchEvent(new CustomEvent('cms:auth-expired'))
   }
 
@@ -195,7 +202,7 @@ export default function CmsHeader({ onMenuClick }) {
                   type="button"
                   className="cms-shell__user-dropdown-item is-danger"
                   role="menuitem"
-                  onClick={handleSignOut}
+                  onClick={requestSignOut}
                 >
                   <AppIcon icon="lucide:log-out" size={15} />
                   <span>Sign out</span>
@@ -213,6 +220,15 @@ export default function CmsHeader({ onMenuClick }) {
           ) : null}
         </div>
       </div>
+
+      <CmsConfirmDialog
+        open={signOutOpen}
+        title="Sign out"
+        description="Do you really want to sign out of the CMS dashboard?"
+        confirmLabel="Sign out"
+        onCancel={() => setSignOutOpen(false)}
+        onConfirm={confirmSignOut}
+      />
     </header>
   )
 }
