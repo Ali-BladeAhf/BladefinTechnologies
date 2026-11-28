@@ -341,40 +341,57 @@ export default function ServicesContentManager() {
         />
       ) : null}
 
-      {draft ? (
-        <>
-          <div className="cms-services-sections">
-            <div className="cms-services-sections__head">
-              <h3 className="cms-home__tabpanel-title">Page sections</h3>
-              <p className="cms-home__intro cms-services-sections__desc">
-                Move between hero, media, overview, delivery, and approach to
-                update this offering.
-              </p>
-            </div>
-            <div className="cms-home__tabs-bar">
-              <div
-                className="cms-home__btn-group"
-                role="tablist"
-                aria-label="Page sections"
-              >
-                {EDITOR_TABS.map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={editorTab === tab.id}
-                    className={`cms-home__btn-group-item${
-                      editorTab === tab.id ? ' is-active' : ''
-                    }`}
-                    onClick={() => setEditorTab(tab.id)}
-                  >
-                    <span className="cms-home__tab-label">{tab.label}</span>
-                  </button>
-                ))}
-              </div>
+      {sorted.length || contentLoading ? (
+        <div className="cms-services-sections">
+          <div className="cms-services-sections__head">
+            <h3 className="cms-home__tabpanel-title">Page sections</h3>
+            <p className="cms-home__intro cms-services-sections__desc">
+              Move between hero, media, overview, delivery, and approach to
+              update this offering.
+            </p>
+          </div>
+          <div className="cms-home__tabs-bar">
+            <div
+              className="cms-home__btn-group"
+              role="tablist"
+              aria-label="Page sections"
+            >
+              {EDITOR_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={editorTab === tab.id}
+                  className={`cms-home__btn-group-item${
+                    editorTab === tab.id ? ' is-active' : ''
+                  }`}
+                  onClick={() => selectEditorTab(tab.id)}
+                  disabled={pageLoading || (tabLoading && editorTab !== tab.id)}
+                >
+                  <span className="cms-home__tab-label">{tab.label}</span>
+                </button>
+              ))}
             </div>
           </div>
+        </div>
+      ) : null}
 
+      {contentLoading ? (
+        <CmsContentAreaLoader
+          label={tabLoading ? 'Loading section' : 'Loading services'}
+        />
+      ) : null}
+
+      {!contentLoading &&
+      !sorted.length &&
+      (loadStatus === 'succeeded' || loadStatus === 'failed') ? (
+        <p className="cms-home__status">
+          No services found. Import seed data or create services in the API.
+        </p>
+      ) : null}
+
+      {!contentLoading && draft ? (
+        <>
           {editorTab === 'hero' ? (
             <article className="cms-home__tabpanel cms-panel">
               <div className="cms-home__tabpanel-head">
