@@ -19,13 +19,7 @@ export default function CmsLayout({ children }) {
   return (
     <StoreProvider>
       <SiteFavicon />
-      <Suspense
-        fallback={
-          <div className="cms-auth">
-            <p className="cms-home__status">Loading CMS…</p>
-          </div>
-        }
-      >
+      <Suspense fallback={null}>
         <CmsAuthGate>
           <CmsShell>{children}</CmsShell>
         </CmsAuthGate>
