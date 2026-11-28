@@ -26,3 +26,17 @@ export function CmsPageLoader({ label = 'Loading', className = '' }) {
       aria-label={label}
     >
       <CmsScreenBar />
+    </div>
+  )
+}
+
+/**
+ * Dashboard content-panel loader (no card background).
+ * Keep page title, actions, and tabs outside this wrapper.
+ * Used for page entry (default Hero tab) and section-tab switches.
+ */
+export function CmsContentAreaLoader({ label = 'Loading' }) {
+  return (
+    <div className="cms-home__tabpanel cms-home__tabpanel--loading">
+      <CmsPageLoader label={label} />
+    </div>
