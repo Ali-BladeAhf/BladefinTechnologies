@@ -146,18 +146,6 @@ export default function IndustriesContentManager() {
     }
   }
 
-  if (loadStatus === 'loading' && !draft) {
-    return <p className="cms-home__status">Loading industries content…</p>
-  }
-
-  if (!draft) {
-    return (
-      <p className="cms-home__status is-error">
-        {error || 'Industries content is not available yet. Run the content import.'}
-      </p>
-    )
-  }
-
   return (
     <div className="cms-home">
       <div className="cms-home__header">
