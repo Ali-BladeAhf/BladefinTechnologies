@@ -208,88 +208,106 @@ export default function HomeContentManager() {
         </div>
       </div>
 
-      {order.map((sectionId) => {
-        const section = draft.sections?.[sectionId]
-        if (!section || activeId !== sectionId) return null
-        const meta = SECTION_META.find((s) => s.id === sectionId)
-        const label = section.label || meta?.label || sectionId
+      {contentLoading ? (
+        <CmsContentAreaLoader
+          label={tabLoading ? 'Loading section' : 'Loading home content'}
+        />
+      ) : null}
 
-        return (
-          <article
-            key={sectionId}
-            className="cms-home__tabpanel cms-panel"
-            role="tabpanel"
-            id={`home-panel-${sectionId}`}
-            aria-labelledby={`home-tab-${sectionId}`}
-          >
-              <div className="cms-home__tabpanel-head">
-                <h3 className="cms-home__tabpanel-title">{label}</h3>
-                <span className="cms-home__section-meta">Edit content</span>
-              </div>
+      {loadFailed ? (
+        <div className="cms-panel">
+          <h2 className="cms-panel__title">Home content unavailable</h2>
+          <p className="cms-panel__text">
+            {error ||
+              'We couldn’t load the home page content. Please refresh and try again. If the issue continues, contact your administrator.'}
+          </p>
+        </div>
+      ) : null}
 
-              {sectionId === 'hero' && (
-                <HeroEditor
-                  section={section}
-                  onChange={(next) => updateSection('hero', next)}
-                />
-              )}
-              {sectionId === 'whoWeAre' && (
-                <WhoWeAreEditor
-                  section={section}
-                  onChange={(next) => updateSection('whoWeAre', next)}
-                />
-              )}
-              {sectionId === 'whyChooseUs' && (
-                <WhyChooseUsEditor
-                  section={section}
-                  onChange={(next) => updateSection('whyChooseUs', next)}
-                />
-              )}
-              {sectionId === 'ourServices' && (
-                <SimpleHeaderEditor
-                  section={section}
-                  onChange={(next) => updateSection('ourServices', next)}
-                  fields={[
-                    ['watermark', 'Watermark title'],
-                    ['heading', 'Heading'],
-                    ['lead', 'Lead text'],
-                  ]}
-                  hint="Service cards themselves are managed under Catalog → Services."
-                />
-              )}
-              {sectionId === 'platforms' && (
-                <SimpleHeaderEditor
-                  section={section}
-                  onChange={(next) => updateSection('platforms', next)}
-                  fields={[
-                    ['watermark', 'Watermark title'],
-                    ['lead', 'Lead text'],
-                  ]}
-                />
-              )}
-              {sectionId === 'consultation' && (
-                <ConsultationEditor
-                  section={section}
-                  onChange={(next) => updateSection('consultation', next)}
-                />
-              )}
+      {!contentLoading && draft
+        ? order.map((sectionId) => {
+            const section = draft.sections?.[sectionId]
+            if (!section || activeId !== sectionId) return null
+            const meta = SECTION_META.find((s) => s.id === sectionId)
+            const label = section.label || meta?.label || sectionId
 
-            <div className="cms-home__actions" style={{ marginTop: '1rem' }}>
-              <button
-                type="button"
-                className="cms-shell__btn cms-shell__btn--primary"
-                onClick={() => handleSaveSection(sectionId)}
-                disabled={saveStatus === 'loading'}
+            return (
+              <article
+                key={sectionId}
+                className="cms-home__tabpanel cms-panel"
+                role="tabpanel"
+                id={`home-panel-${sectionId}`}
+                aria-labelledby={`home-tab-${sectionId}`}
               >
-                <span>Save changes</span>
-                <span className="cms-shell__btn-icon" aria-hidden="true">
-                  <span className="cms-shell__btn-arrow">→</span>
-                </span>
-              </button>
-            </div>
-          </article>
-        )
-      })}
+                <div className="cms-home__tabpanel-head">
+                  <h3 className="cms-home__tabpanel-title">{label}</h3>
+                  <span className="cms-home__section-meta">Edit content</span>
+                </div>
+
+                {sectionId === 'hero' && (
+                  <HeroEditor
+                    section={section}
+                    onChange={(next) => updateSection('hero', next)}
+                  />
+                )}
+                {sectionId === 'whoWeAre' && (
+                  <WhoWeAreEditor
+                    section={section}
+                    onChange={(next) => updateSection('whoWeAre', next)}
+                  />
+                )}
+                {sectionId === 'whyChooseUs' && (
+                  <WhyChooseUsEditor
+                    section={section}
+                    onChange={(next) => updateSection('whyChooseUs', next)}
+                  />
+                )}
+                {sectionId === 'ourServices' && (
+                  <SimpleHeaderEditor
+                    section={section}
+                    onChange={(next) => updateSection('ourServices', next)}
+                    fields={[
+                      ['watermark', 'Watermark title'],
+                      ['heading', 'Heading'],
+                      ['lead', 'Lead text'],
+                    ]}
+                    hint="Service cards themselves are managed under Catalog → Services."
+                  />
+                )}
+                {sectionId === 'platforms' && (
+                  <SimpleHeaderEditor
+                    section={section}
+                    onChange={(next) => updateSection('platforms', next)}
+                    fields={[
+                      ['watermark', 'Watermark title'],
+                      ['lead', 'Lead text'],
+                    ]}
+                  />
+                )}
+                {sectionId === 'consultation' && (
+                  <ConsultationEditor
+                    section={section}
+                    onChange={(next) => updateSection('consultation', next)}
+                  />
+                )}
+
+                <div className="cms-home__actions" style={{ marginTop: '1rem' }}>
+                  <button
+                    type="button"
+                    className="cms-shell__btn cms-shell__btn--primary"
+                    onClick={() => handleSaveSection(sectionId)}
+                    disabled={saveStatus === 'loading'}
+                  >
+                    <span>Save changes</span>
+                    <span className="cms-shell__btn-icon" aria-hidden="true">
+                      <span className="cms-shell__btn-arrow">→</span>
+                    </span>
+                  </button>
+                </div>
+              </article>
+            )
+          })
+        : null}
     </div>
   )
 }
