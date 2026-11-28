@@ -463,10 +463,6 @@ export default function MediaLibraryManager() {
           handleFiles(e.dataTransfer.files)
         }}
       >
-        {loadStatus === 'loading' && !items.length ? (
-          <p className="cms-home__status">Loading media…</p>
-        ) : null}
-
         {!items.length && loadStatus === 'succeeded' ? (
           <div className="cms-media__empty">
             <span className="cms-media__empty-icon" aria-hidden="true">
