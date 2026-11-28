@@ -395,8 +395,11 @@ async function importJobs(jobs) {
 }
 
 async function importServices(services) {
+  const { withSectionImages } = await import('../data/serviceGalleries.js')
   for (let i = 0; i < services.length; i++) {
     const s = services[i]
+    const overview = withSectionImages(s.overview || {}, 'd365')
+    const delivery = withSectionImages(s.delivery || {}, 'power')
     await Service.findOneAndUpdate(
       { slug: s.slug },
       {
@@ -412,8 +415,8 @@ async function importServices(services) {
         logo: s.logo,
         panelImage: s.panelImage || '',
         signals: s.signals || [],
-        overview: s.overview || {},
-        delivery: s.delivery || {},
+        overview,
+        delivery,
         approach: s.approach || {},
         order: i,
         status: 'published',

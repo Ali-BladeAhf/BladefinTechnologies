@@ -53,6 +53,16 @@ export async function createService(req, res, next) {
 
 export async function updateService(req, res, next) {
   try {
+    if (
+      req.body.title != null &&
+      !String(req.body.title || '').trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Service title is required.',
+      })
+    }
+
     const service = await Service.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true,
@@ -60,7 +70,11 @@ export async function updateService(req, res, next) {
     if (!service) {
       return res.status(404).json({ success: false, message: 'Service not found' })
     }
-    res.json({ success: true, data: service })
+    res.json({
+      success: true,
+      message: 'Service saved.',
+      data: service,
+    })
   } catch (err) {
     next(err)
   }
