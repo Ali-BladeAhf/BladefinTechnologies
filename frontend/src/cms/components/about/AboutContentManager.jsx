@@ -169,20 +169,19 @@ export default function AboutContentManager() {
             </button>
           </div>
         </div>
-        {(message || error) && (
+        {(message || error) && !contentLoading ? (
           <p className={`cms-home__status${error ? ' is-error' : ''}`}>
             {error || message}
           </p>
-        )}
+        ) : null}
       </div>
 
       <div className="cms-home__tabs-bar">
         <div className="cms-home__btn-group" role="tablist" aria-label="About sections">
           {order.map((sectionId) => {
-            const section = draft.sections?.[sectionId]
-            if (!section) return null
+            const section = draft?.sections?.[sectionId]
             const meta = SECTION_META.find((s) => s.id === sectionId)
-            const label = section.label || meta?.label || sectionId
+            const label = section?.label || meta?.label || sectionId
             const isActive = activeId === sectionId
 
             return (
