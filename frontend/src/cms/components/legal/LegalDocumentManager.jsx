@@ -333,13 +333,35 @@ export default function LegalDocumentManager({ documentId }) {
             </button>
           </div>
         </div>
-        {(message || error) && (
+        {(message || error) && !contentLoading ? (
           <p className={`cms-home__status${error ? ' is-error' : ''}`}>
             {error || message}
           </p>
-        )}
+        ) : null}
       </div>
 
+      {contentLoading ? (
+        <CmsContentAreaLoader
+          label={
+            tabLoading
+              ? 'Loading section'
+              : `Loading ${meta.label.toLowerCase()} content`
+          }
+        />
+      ) : null}
+
+      {loadFailed ? (
+        <div className="cms-panel">
+          <h2 className="cms-panel__title">{meta.label} content unavailable</h2>
+          <p className="cms-panel__text">
+            {error ||
+              `We couldn’t load the ${meta.label.toLowerCase()} content. Please refresh and try again. If the issue continues, contact your administrator.`}
+          </p>
+        </div>
+      ) : null}
+
+      {!contentLoading && draft ? (
+      <>
       <article className="cms-home__tabpanel cms-panel">
         <div className="cms-home__tabpanel-head">
           <h3 className="cms-home__tabpanel-title">Document</h3>
