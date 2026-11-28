@@ -322,22 +322,12 @@ export default function ServicesContentManager() {
             </button>
           </div>
         </div>
-        {(message || error) && (
+        {(message || error) && !contentLoading ? (
           <p className={`cms-home__status${error ? ' is-error' : ''}`}>
             {error || message}
           </p>
-        )}
+        ) : null}
       </div>
-
-      {loadStatus === 'loading' && !sorted.length ? (
-        <p className="cms-home__status">Loading services…</p>
-      ) : null}
-
-      {!sorted.length && loadStatus === 'succeeded' ? (
-        <p className="cms-home__status">
-          No services found. Import seed data or create services in the API.
-        </p>
-      ) : null}
 
       {sorted.length ? (
         <SectionNavDropdown
