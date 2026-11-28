@@ -137,10 +137,6 @@ export default function SettingsManager() {
     }
   }
 
-  if (loadStatus === 'loading' && !Object.keys(draft).length) {
-    return <p className="cms-home__status">Loading settings…</p>
-  }
-
   const textFields = SETTINGS_FIELDS.filter((field) => field.type === 'text')
   const imageFields = SETTINGS_FIELDS.filter((field) => field.type === 'image')
   const listFields = SETTINGS_FIELDS.filter((field) => field.type === 'list')
