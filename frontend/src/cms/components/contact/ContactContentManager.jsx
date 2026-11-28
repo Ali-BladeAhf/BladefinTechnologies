@@ -186,10 +186,9 @@ export default function ContactContentManager() {
           aria-label="Contact sections"
         >
           {order.map((sectionId) => {
-            const section = draft.sections?.[sectionId]
-            if (!section) return null
+            const section = draft?.sections?.[sectionId]
             const meta = SECTION_META.find((s) => s.id === sectionId)
-            const label = section.label || meta?.label || sectionId
+            const label = section?.label || meta?.label || sectionId
             const isActive = activeId === sectionId
 
             return (
