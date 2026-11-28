@@ -12,3 +12,17 @@ export const CMS_CONTENT_LOADER_MS = 5000
  * (Hero is the default tab, so this is the hero-panel loader on entry).
  * Tab switch: shows the same 5s content-area loader.
  */
+export function useCmsContentLoader({
+  hasData,
+  loadStatus,
+  initialTabId = null,
+}) {
+  const [holdLoader, setHoldLoader] = useState(true)
+  const [tabLoading, setTabLoading] = useState(false)
+  const [activeId, setActiveId] = useState(initialTabId)
+  const tabTimerRef = useRef(null)
+
+  useEffect(() => {
+    setHoldLoader(true)
+    const timer = window.setTimeout(
+      () => setHoldLoader(false),
