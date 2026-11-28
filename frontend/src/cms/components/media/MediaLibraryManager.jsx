@@ -24,6 +24,10 @@ import {
   updateCmsMediaItem,
   uploadCmsMediaItem,
 } from '../../../store/slices/cms/cmsMediaSlice'
+import { useToast } from '../../../components/toast/ToastProvider'
+import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
+import CmsConfirmDialog from '../CmsConfirmDialog'
+import { CmsContentAreaLoader } from '../CmsLoader'
 import '../../styles/CmsHome.css'
 import '../../styles/CmsMedia.css'
 
@@ -41,9 +45,10 @@ const FOLDER_OPTIONS = [
 ]
 
 const PAGE_SIZE_OPTIONS = [
-  { value: '12', label: '12 / page' },
-  { value: '24', label: '24 / page' },
-  { value: '48', label: '48 / page' },
+  { value: '10', label: '10 / page' },
+  { value: '20', label: '20 / page' },
+  { value: '50', label: '50 / page' },
+  { value: '100', label: '100 / page' },
 ]
 
 const ALLOWED_TYPES = [
@@ -82,6 +87,7 @@ function isImage(mimeType) {
 
 export default function MediaLibraryManager() {
   const dispatch = useAppDispatch()
+  const toast = useToast()
   const items = useAppSelector(selectCmsMedia)
   const loadStatus = useAppSelector(selectCmsMediaStatus)
   const saveStatus = useAppSelector(selectCmsMediaSaveStatus)
@@ -100,11 +106,20 @@ export default function MediaLibraryManager() {
   const [folder, setFolder] = useState('all')
   const [uploadFolder, setUploadFolder] = useState('general')
   const [page, setPage] = useState(1)
-  const [limit, setLimit] = useState(24)
+  const [limit, setLimit] = useState(10)
   const [message, setMessage] = useState('')
   const [selectedId, setSelectedId] = useState(null)
   const [altDraft, setAltDraft] = useState('')
   const [dropActive, setDropActive] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState(null)
+
+  const hasList =
+    items.length > 0 || loadStatus === 'succeeded' || loadStatus === 'failed'
+  const { contentLoading } = useCmsContentLoader({
+    hasData: hasList,
+    loadStatus,
+  })
+
   useEffect(() => {
     const delay = searchQuery.trim() ? 280 : 0
     const timer = window.setTimeout(() => {
@@ -194,23 +209,32 @@ export default function MediaLibraryManager() {
         setMessage(`Uploaded “${file.name}”.`)
         setPage(1)
         setSelectedId(result.payload?._id || null)
+        toast.success(`Uploaded “${file.name}”.`, 'Upload complete')
+      } else {
+        toast.error(result.payload || 'Upload failed.')
       }
     }
   }
 
-  async function handleDelete(item) {
+  function requestDelete(item) {
     if (!item?._id || item.referenced) return
-    const ok = window.confirm(
-      `Remove “${item.originalName || item.filename}” from the library? This cannot be undone.`,
-    )
-    if (!ok) return
+    setPendingDelete(item)
+  }
+
+  async function confirmDelete() {
+    if (!pendingDelete?._id) return
+    const item = pendingDelete
     setMessage('')
     dispatch(clearCmsMediaError())
     const result = await dispatch(deleteCmsMediaItem(item._id))
     if (deleteCmsMediaItem.fulfilled.match(result)) {
       setMessage('Asset removed from the library.')
       if (String(selectedId) === String(item._id)) setSelectedId(null)
+      toast.success('Asset removed from the library.', 'Deleted')
+    } else {
+      toast.error(result.payload || 'Could not delete asset.')
     }
+    setPendingDelete(null)
   }
 
   async function handleSaveAlt() {
@@ -222,6 +246,9 @@ export default function MediaLibraryManager() {
     )
     if (updateCmsMediaItem.fulfilled.match(result)) {
       setMessage('Alt text saved.')
+      toast.success('Alt text saved.')
+    } else {
+      toast.error(result.payload || 'Could not save alt text.')
     }
   }
 
@@ -282,7 +309,7 @@ export default function MediaLibraryManager() {
         rangeEnd={rangeEnd}
         pageSizeOptions={PAGE_SIZE_OPTIONS.map((o) => Number(o.value))}
         itemLabel="assets"
-        disabled={loadStatus === 'loading'}
+        disabled={contentLoading || loadStatus === 'loading'}
         onPageChange={goToPage}
         onLimitChange={(next) => {
           setLimit(next)
@@ -317,7 +344,7 @@ export default function MediaLibraryManager() {
               type="button"
               className="cms-shell__btn cms-shell__btn--primary"
               onClick={() => fileInputRef.current?.click()}
-              disabled={saveStatus === 'loading'}
+              disabled={contentLoading || saveStatus === 'loading'}
             >
               <span>{saveStatus === 'loading' ? 'Working…' : 'Upload'}</span>
               <span className="cms-shell__btn-icon" aria-hidden="true">
@@ -337,11 +364,11 @@ export default function MediaLibraryManager() {
             />
           </div>
         </div>
-        {(message || error) && (
+        {(message || error) && !contentLoading ? (
           <p className={`cms-home__status${error ? ' is-error' : ''}`}>
             {error || message}
           </p>
-        )}
+        ) : null}
       </div>
 
       {stats.total || loadStatus === 'succeeded' ? (
@@ -404,6 +431,7 @@ export default function MediaLibraryManager() {
             className={`cms-media__view-btn${view === 'grid' ? ' is-active' : ''}`}
             aria-pressed={view === 'grid'}
             onClick={() => setView('grid')}
+            disabled={contentLoading}
           >
             <AppIcon icon="lucide:layout-grid" size={15} strokeWidth={1.5} />
             Grid
@@ -413,6 +441,7 @@ export default function MediaLibraryManager() {
             className={`cms-media__view-btn${view === 'list' ? ' is-active' : ''}`}
             aria-pressed={view === 'list'}
             onClick={() => setView('list')}
+            disabled={contentLoading}
           >
             <AppIcon icon="lucide:list" size={15} strokeWidth={1.5} />
             List
@@ -420,7 +449,7 @@ export default function MediaLibraryManager() {
         </div>
       </div>
 
-      {!selectedId ? (
+      {!contentLoading && !selectedId ? (
         <div className="cms-media__hint" role="status">
           <p className="cms-media__hint-title">No asset selected</p>
           <p className="cms-media__hint-text">
@@ -431,6 +460,9 @@ export default function MediaLibraryManager() {
         </div>
       ) : null}
 
+      {contentLoading ? (
+        <CmsContentAreaLoader label="Loading media library" />
+      ) : (
       <div
         className={`cms-media__main${dropActive ? ' is-drop-active' : ''}`}
         onDragEnter={(e) => {
@@ -601,7 +633,7 @@ export default function MediaLibraryManager() {
                               className="cms-home__danger-btn"
                               onClick={(e) => {
                                 e.stopPropagation()
-                                handleDelete(item)
+                                requestDelete(item)
                               }}
                             >
                               Delete
@@ -616,11 +648,12 @@ export default function MediaLibraryManager() {
             </table>
           </div>
         ) : null}
-
-        {paginationControls}
       </div>
+      )}
 
-      {selected ? (
+      {paginationControls}
+
+      {!contentLoading && selected ? (
         <div
           className="cms-media__modal"
           role="dialog"
@@ -819,7 +852,7 @@ export default function MediaLibraryManager() {
                       <button
                         type="button"
                         className="cms-home__danger-btn"
-                        onClick={() => handleDelete(selected)}
+                        onClick={() => requestDelete(selected)}
                       >
                         Delete
                       </button>
@@ -831,6 +864,26 @@ export default function MediaLibraryManager() {
           </div>
         </div>
       ) : null}
+
+      <CmsConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete media asset"
+        description={
+          pendingDelete ? (
+            <>
+              Remove{' '}
+              <strong>
+                {pendingDelete.originalName || pendingDelete.filename}
+              </strong>{' '}
+              from the library? This cannot be undone.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete"
+        busy={saveStatus === 'loading'}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   )
 }

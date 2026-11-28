@@ -25,7 +25,9 @@ import {
   normalizeClipStyle,
   resolveJobClipStyle,
 } from '../../../content/clipPaths'
+import { useToast } from '../../../components/toast/ToastProvider'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
+import CmsConfirmDialog from '../CmsConfirmDialog'
 import { CmsContentAreaLoader } from '../CmsLoader'
 import '../../styles/CmsHome.css'
 
@@ -305,6 +307,8 @@ export default function RolesManager() {
   const [nameQuery, setNameQuery] = useState('')
   const [visibilityFilter, setVisibilityFilter] = useState('all')
   const [clipFilter, setClipFilter] = useState('all')
+  const [pendingDeleteId, setPendingDeleteId] = useState(null)
+  const toast = useToast()
   useEffect(() => {
     setMounted(true)
   }, [])
@@ -436,11 +440,13 @@ export default function RolesManager() {
     dispatch(clearJobsError())
     if (!draft.title.trim()) {
       setMessage('Title is required.')
+      toast.error('Title is required.')
       return
     }
     const slug = draft.slug.trim() || slugify(draft.title)
     if (!slug) {
       setMessage('Slug is required.')
+      toast.error('Slug is required.')
       return
     }
 
@@ -469,14 +475,16 @@ export default function RolesManager() {
       createCmsJob.fulfilled.match(result) ||
       updateCmsJob.fulfilled.match(result)
     ) {
-      setMessage(
-        editingId
-          ? 'Job updated.'
-          : 'Job added to Open Roles. Use “Show on website” to publish it.',
-      )
+      const text = editingId
+        ? 'Job updated.'
+        : 'Job added to Open Roles. Use “Show on website” to publish it.'
+      setMessage(text)
+      toast.success(text)
       setFormOpen(false)
       setEditingId(null)
       setDraft(EMPTY_JOB)
+    } else {
+      toast.error(result.payload || 'Could not save job.')
     }
   }
 
@@ -491,25 +499,30 @@ export default function RolesManager() {
       }),
     )
     if (updateCmsJob.fulfilled.match(result)) {
-      setMessage(
-        nextOpen
-          ? `"${job.title}" is now live on the Careers page.`
-          : `"${job.title}" was hidden from the public site.`,
-      )
+      const text = nextOpen
+        ? `"${job.title}" is now live on the Careers page.`
+        : `"${job.title}" was hidden from the public site.`
+      setMessage(text)
+      toast.success(text)
+    } else {
+      toast.error(result.payload || 'Could not update job visibility.')
     }
   }
 
-  async function handleDelete(id) {
-    if (!window.confirm('Delete this job? It will leave the public Careers grid.')) {
-      return
-    }
+  async function confirmDeleteJob() {
+    const id = pendingDeleteId
+    if (!id) return
     setMessage('')
     dispatch(clearJobsError())
     const result = await dispatch(deleteCmsJob(id))
     if (deleteCmsJob.fulfilled.match(result)) {
       setMessage('Job deleted.')
+      toast.success('Job deleted from Open Roles.', 'Deleted')
       if (editingId === id) closeForm()
+    } else {
+      toast.error(result.payload || 'Could not delete job.')
     }
+    setPendingDeleteId(null)
   }
 
   const formModal =
@@ -766,26 +779,7 @@ export default function RolesManager() {
                   role="listitem"
                 >
                   <ul className="cms-roles-preview__card-list">
-                    <CareersRoleCard
-                      track={job}
-                      index={index}
-                      action={
-                        <button
-                          type="button"
-                          className="careers-roles__btn"
-                          tabIndex={-1}
-                          aria-hidden="true"
-                        >
-                          <span>Apply Now</span>
-                          <span
-                            className="careers-roles__btn-icon"
-                            aria-hidden="true"
-                          >
-                            <span className="careers-roles__btn-arrow">→</span>
-                          </span>
-                        </button>
-                      }
-                    />
+                    <CareersRoleCard track={job} index={index} />
                   </ul>
                   <div className="cms-roles-preview__toolbar">
                     <p className="cms-roles-preview__meta">
@@ -832,7 +826,7 @@ export default function RolesManager() {
                       <button
                         type="button"
                         className="cms-home__danger-btn"
-                        onClick={() => handleDelete(job._id)}
+                        onClick={() => setPendingDeleteId(job._id)}
                       >
                         Delete
                       </button>
@@ -856,6 +850,16 @@ export default function RolesManager() {
       </div>
 
       {formModal}
+
+      <CmsConfirmDialog
+        open={Boolean(pendingDeleteId)}
+        title="Delete open role"
+        description="Delete this job? It will leave the public Careers grid."
+        confirmLabel="Delete"
+        busy={saveStatus === 'loading'}
+        onCancel={() => setPendingDeleteId(null)}
+        onConfirm={confirmDeleteJob}
+      />
       </div>
     </div>
   )
