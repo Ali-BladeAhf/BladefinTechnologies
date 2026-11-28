@@ -3,52 +3,25 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import d365Image01 from '../assets/images/hero/d365-01.jpg'
-import d365Image02 from '../assets/images/hero/d365-02.jpg'
-import powerImage01 from '../assets/images/hero/power-01.jpg'
-import powerImage02 from '../assets/images/hero/power-02.jpg'
-import cloudImage01 from '../assets/images/hero/cloud-01.jpg'
-import cloudImage02 from '../assets/images/hero/cloud-02.jpg'
-import { assetSrc } from '../lib/asset'
+import { resolveMediaUrl } from '../lib/mediaUrl'
 import { CLIP_PATHS, CLIP_PATHS_ALT } from '../content/clipPaths'
 import '../styles/ServiceOverview.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const galleries = {
-  d365: [
-    {
-      src: assetSrc(d365Image01),
-      alt: 'Enterprise team collaborating on ERP delivery',
-    },
-    {
-      src: assetSrc(d365Image02),
-      alt: 'Operations analytics dashboard for finance and supply chain',
-    },
-  ],
-  power: [
-    {
-      src: assetSrc(powerImage01),
-      alt: 'Analytics and data visualization for business apps',
-    },
-    {
-      src: assetSrc(powerImage02),
-      alt: 'Product team designing connected apps and workflows',
-    },
-  ],
-  cloud: [
-    {
-      src: assetSrc(cloudImage01),
-      alt: 'Cloud infrastructure and modern platform operations',
-    },
-    {
-      src: assetSrc(cloudImage02),
-      alt: 'Engineers collaborating on cloud and AI delivery',
-    },
-  ],
+function resolveShots(block) {
+  return (block?.images || [])
+    .map((img) => ({
+      src: resolveMediaUrl(img?.src),
+      alt: img?.alt || '',
+    }))
+    .filter((img) => img.src)
+    .slice(0, 2)
 }
 
 function OverviewCopy({ block, headingId }) {
+  const paragraphs = Array.isArray(block?.paragraphs) ? block.paragraphs : []
+
   return (
     <div className="service-overview__copy">
       <p className="service-overview__eyebrow">
@@ -59,7 +32,7 @@ function OverviewCopy({ block, headingId }) {
         {block.title}
       </h2>
       <div className="service-overview__body">
-        {block.paragraphs.map((line) => (
+        {paragraphs.map((line) => (
           <p key={line} className="service-overview__text">
             {line}
           </p>
@@ -70,6 +43,8 @@ function OverviewCopy({ block, headingId }) {
 }
 
 function OverviewMedia({ shots, label, variant, clipPaths }) {
+  if (!shots.length) return null
+
   return (
     <div
       className={`service-overview__media service-overview__media--${variant}`}
@@ -77,11 +52,11 @@ function OverviewMedia({ shots, label, variant, clipPaths }) {
     >
       <span className="service-overview__plate" aria-hidden="true" />
       <div className="service-overview__stack">
-        {shots.slice(0, 2).map((shot, index) => {
-          const clipPath = clipPaths[index]
+        {shots.map((shot, index) => {
+          const clipPath = clipPaths[index] || clipPaths[0]
           return (
             <figure
-              key={`${label}-${shot.src}`}
+              key={`${label}-${shot.src}-${index}`}
               className={`service-overview__shot service-overview__shot--${index + 1}`}
             >
               <span
@@ -149,8 +124,8 @@ export default function ServiceOverview({ service }) {
   const sectionRef = useRef(null)
   const overview = service?.overview
   const delivery = service?.delivery
-  const overviewShots = galleries[overview?.gallery] ?? galleries.d365
-  const deliveryShots = galleries[delivery?.gallery] ?? galleries.power
+  const overviewShots = resolveShots(overview)
+  const deliveryShots = resolveShots(delivery)
 
   useEffect(() => {
     const section = sectionRef.current
