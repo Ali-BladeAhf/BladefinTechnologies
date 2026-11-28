@@ -280,7 +280,7 @@ export default function UsersManager() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6}>Loading staff…</td>
+                <td colSpan={6}> </td>
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
