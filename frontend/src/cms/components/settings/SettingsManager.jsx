@@ -35,6 +35,7 @@ export default function SettingsManager() {
 
   const [draft, setDraft] = useState({})
   const [message, setMessage] = useState('')
+  const hasData = Object.keys(draft).length > 0
 
   useEffect(() => {
     dispatch(fetchCmsSettings())
