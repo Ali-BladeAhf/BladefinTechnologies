@@ -276,6 +276,7 @@ export default function CmsAuthGate({ children }) {
         if (data?.user) {
           setCmsUser(data.user)
           setUser(data.user)
+          ensureCmsGateCookie()
           setAuthed(true)
           return true
         }
