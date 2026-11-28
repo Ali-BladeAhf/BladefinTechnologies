@@ -330,6 +330,19 @@ export default function CmsAuthGate({ children }) {
     return () => window.removeEventListener('cms:auth-expired', onExpired)
   }, [])
 
+  useEffect(() => {
+    if (!ready || !authed) return
+    const nextPath = searchParams?.get('next')
+    if (
+      nextPath &&
+      nextPath.startsWith('/cms') &&
+      !nextPath.startsWith('//') &&
+      nextPath !== pathname
+    ) {
+      router.replace(nextPath)
+    }
+  }, [ready, authed, searchParams, pathname, router])
+
   const requiredModule = useMemo(
     () => getRequiredModuleForPath(pathname),
     [pathname],
