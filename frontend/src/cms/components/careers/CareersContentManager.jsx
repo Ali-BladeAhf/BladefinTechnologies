@@ -278,7 +278,8 @@ export default function CareersContentManager() {
             </div>
           </article>
         )
-      })}
+      })
+        : null}
     </div>
   )
 }
