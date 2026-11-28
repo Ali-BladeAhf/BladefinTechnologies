@@ -24,3 +24,29 @@
   border-top-color: var(--loader-accent);
   animation: cms-loader-spin 0.85s linear infinite;
 }
+
+.cms-loader__core {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--loader-brand);
+  box-shadow: 0 0 0 0 rgba(10, 138, 143, 0.35);
+  animation: cms-loader-pulse 1.4s ease-in-out infinite;
+}
+
+.cms-loader__label {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-muted, #6b7c7e);
+}
+
+/*
+ * From Uiverse.io by satyamchaudharydev - https://uiverse.io/satyamchaudharydev/red-cow-21
+ * MIT License, Copyright (c) satyamchaudharydev (satyam)
+ * Scoped as .cms-screen-bar and themed for Bladefin.
+ */
+.cms-screen-bar {
+  display: block;
