@@ -276,7 +276,8 @@ export default function IndustriesContentManager() {
             </div>
           </article>
         )
-      })}
+      })
+        : null}
     </div>
   )
 }
