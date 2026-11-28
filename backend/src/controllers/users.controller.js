@@ -1,26 +1,63 @@
+import mongoose from 'mongoose'
 import User from '../models/User.js'
 import Role from '../models/Role.js'
 import env from '../config/env.js'
 import { serializeAuthUser } from '../rbac/access.js'
 import { sendMail, isMailConfigured } from '../services/mailer.js'
 
+function escapeRegex(value) {
+  return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 async function resolveRole({ role, roleId }) {
-  if (roleId) {
-    const doc = await Role.findById(roleId)
-    if (!doc || !doc.isActive) {
-      throw Object.assign(new Error('Role not found or inactive'), { status: 400 })
+  const rawId = roleId != null ? String(roleId).trim() : ''
+  const rawRole = role != null ? String(role).trim() : ''
+
+  let doc = null
+
+  if (rawId) {
+    if (mongoose.isValidObjectId(rawId)) {
+      doc = await Role.findById(rawId)
     }
-    return { roleId: doc._id, role: doc.slug }
-  }
-  if (role) {
-    const slug = String(role).toLowerCase().trim()
-    const doc = await Role.findOne({ slug, isActive: true })
     if (!doc) {
-      throw Object.assign(new Error('Role not found or inactive'), { status: 400 })
+      doc = await Role.findOne({
+        $or: [
+          { slug: rawId.toLowerCase() },
+          { name: new RegExp(`^${escapeRegex(rawId)}$`, 'i') },
+        ],
+      })
     }
-    return { roleId: doc._id, role: doc.slug }
   }
-  return null
+
+  if (!doc && rawRole) {
+    const slug = rawRole.toLowerCase()
+    doc = await Role.findOne({
+      $or: [
+        { slug },
+        { name: new RegExp(`^${escapeRegex(rawRole)}$`, 'i') },
+      ],
+    })
+  }
+
+  if (!doc) {
+    throw Object.assign(
+      new Error(
+        'Selected access role was not found. Choose an active role from Access Roles, then try again.',
+      ),
+      { status: 400 },
+    )
+  }
+
+  if (doc.isActive === false) {
+    throw Object.assign(
+      new Error(
+        `Role “${doc.name}” is inactive. Activate it under Access Roles or pick a different role.`,
+      ),
+      { status: 400 },
+    )
+  }
+
+  return { roleId: doc._id, role: doc.slug }
 }
 
 function mapStaffUser(user) {
@@ -85,6 +122,13 @@ export async function createUser(req, res, next) {
       })
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid work email.',
+      })
+    }
+
     const exists = await User.findOne({ email })
     if (exists) {
       return res
@@ -92,11 +136,17 @@ export async function createUser(req, res, next) {
         .json({ success: false, message: 'Email already registered' })
     }
 
-    const assignment =
-      (await resolveRole({
-        role: req.body.role,
-        roleId: req.body.roleId,
-      })) || (await resolveRole({ role: 'editor' }))
+    if (!req.body.roleId && !req.body.role) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select an access role for this staff member.',
+      })
+    }
+
+    const assignment = await resolveRole({
+      role: req.body.role,
+      roleId: req.body.roleId,
+    })
 
     const user = new User({
       name,
@@ -156,6 +206,9 @@ export async function createUser(req, res, next) {
     res.status(201).json({
       success: true,
       inviteSent,
+      message: inviteSent
+        ? 'Staff invite sent.'
+        : 'Staff member created.',
       data: mapStaffUser(populated),
     })
   } catch (err) {
@@ -201,7 +254,11 @@ export async function updateUser(req, res, next) {
     const populated = await User.findById(user._id)
       .populate('roleId', 'name slug permissions isSystem')
       .lean()
-    res.json({ success: true, data: mapStaffUser(populated) })
+    res.json({
+      success: true,
+      message: 'Staff member updated.',
+      data: mapStaffUser(populated),
+    })
   } catch (err) {
     if (err.status) {
       return res.status(err.status).json({ success: false, message: err.message })
@@ -223,7 +280,7 @@ export async function deleteUser(req, res, next) {
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' })
     }
-    res.json({ success: true, message: 'Staff member removed' })
+    res.json({ success: true, message: 'Staff member removed.' })
   } catch (err) {
     next(err)
   }

@@ -1,5 +1,6 @@
 import crypto from 'crypto'
 import jwt from 'jsonwebtoken'
+import mongoose from 'mongoose'
 import env from '../config/env.js'
 import User from '../models/User.js'
 import Role from '../models/Role.js'
@@ -24,18 +25,40 @@ function signToken(user) {
 }
 
 async function resolveRoleAssignment({ role, roleId }) {
-  if (roleId) {
-    const doc = await Role.findById(roleId)
-    if (!doc || !doc.isActive) {
-      throw Object.assign(new Error('Role not found or inactive'), { status: 400 })
+  const rawId = roleId != null ? String(roleId).trim() : ''
+  const rawRole = role != null ? String(role).trim() : ''
+
+  let doc = null
+  if (rawId) {
+    if (mongoose.isValidObjectId(rawId)) {
+      doc = await Role.findById(rawId)
+    }
+    if (!doc) {
+      doc = await Role.findOne({
+        $or: [{ slug: rawId.toLowerCase() }, { name: rawId }],
+      })
+    }
+  }
+  if (!doc && rawRole) {
+    const slug = rawRole.toLowerCase()
+    doc = await Role.findOne({ $or: [{ slug }, { name: rawRole }] })
+  }
+  if (doc) {
+    if (doc.isActive === false) {
+      throw Object.assign(
+        new Error(
+          `Role “${doc.name}” is inactive. Activate it under Access Roles or pick another role.`,
+        ),
+        { status: 400 },
+      )
     }
     return { roleId: doc._id, role: doc.slug }
   }
 
-  const slug = String(role || 'editor').toLowerCase().trim()
-  const doc = await Role.findOne({ slug, isActive: true })
-  if (doc) return { roleId: doc._id, role: doc.slug }
-  return { roleId: null, role: slug || 'editor' }
+  const slug = String(role || 'editor').toLowerCase().trim() || 'editor'
+  const fallback = await Role.findOne({ slug, isActive: { $ne: false } })
+  if (fallback) return { roleId: fallback._id, role: fallback.slug }
+  return { roleId: null, role: slug }
 }
 
 function otpEmailHtml({ title, intro, otp, linkUrl, linkLabel, expiresMinutes = 30 }) {
@@ -88,7 +111,23 @@ export async function register(req, res, next) {
 
 export async function login(req, res, next) {
   try {
-    const { email, password } = req.body
+    const email = String(req.body.email || '').trim().toLowerCase()
+    const password = String(req.body.password || '')
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email is required.',
+      })
+    }
+
+    if (!password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password is required.',
+      })
+    }
+
     const user = await User.findOne({ email }).select('+password')
 
     if (!user) {
