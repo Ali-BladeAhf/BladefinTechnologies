@@ -17,6 +17,7 @@ function normalizeContactPayload(body = {}) {
 export async function createLead(req, res, next) {
   try {
     const payload = normalizeContactPayload(req.body)
+    const isContactForm = payload.source === 'contact'
 
     if (!payload.email || !payload.name || !payload.message) {
       return res.status(400).json({
@@ -29,6 +30,20 @@ export async function createLead(req, res, next) {
       return res.status(400).json({
         success: false,
         message: 'Please provide a valid email address.',
+      })
+    }
+
+    if (isContactForm && !payload.phone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone number is required.',
+      })
+    }
+
+    if (isContactForm && !payload.service) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select the service you are interested in.',
       })
     }
 
@@ -81,7 +96,19 @@ export async function updateLead(req, res, next) {
     if (!lead) {
       return res.status(404).json({ success: false, message: 'Lead not found' })
     }
-    res.json({ success: true, data: lead })
+    res.json({ success: true, message: 'Lead updated.', data: lead })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function deleteLead(req, res, next) {
+  try {
+    const lead = await Lead.findByIdAndDelete(req.params.id)
+    if (!lead) {
+      return res.status(404).json({ success: false, message: 'Lead not found' })
+    }
+    res.json({ success: true, message: 'Lead deleted.' })
   } catch (err) {
     next(err)
   }
