@@ -54,3 +54,17 @@ export function useCmsContentLoader({
     }, CMS_CONTENT_LOADER_MS)
     return true
   }
+
+  return {
+    activeId,
+    setActiveId,
+    selectTab,
+    holdLoader,
+    tabLoading,
+    pageLoading,
+    contentLoading,
+    loadFailed,
+    serverPending,
+  }
+}
+
