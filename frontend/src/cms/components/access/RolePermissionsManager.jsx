@@ -118,34 +118,21 @@ export default function RolePermissionsManager({ roleId }) {
     }
   }
 
-  if (loading) {
-    return <p className="cms-home__status">Loading permissions…</p>
-  }
-
-  if (!role) {
-    return (
-      <div className="cms-rbac">
-        <p className="cms-home__status is-error">{error || 'Role not found'}</p>
-        <button
-          type="button"
-          className="cms-home__ghost-btn"
-          onClick={() => router.push('/cms/access-roles')}
-        >
-          Back to roles
-        </button>
-      </div>
-    )
-  }
-
   return (
     <div className="cms-rbac__perm-page">
       <div className="cms-rbac__perm-top">
         <div>
-          <h1 className="cms-rbac__title">{role.name}</h1>
+          <h1 className="cms-rbac__title">
+            {loading ? 'Permissions' : role?.name || 'Permissions'}
+          </h1>
           <p className="cms-rbac__intro">
-            {isAdminRole
-              ? 'Administrator always has full access across every module.'
-              : 'Toggle Read / Write / Execute for each CMS module. Staff on this role pick up changes on their next sign-in.'}
+            {loading
+              ? 'Role access settings for this CMS role.'
+              : !role
+                ? 'This role could not be loaded.'
+                : isAdminRole
+                  ? 'Administrator always has full access across every module.'
+                  : 'Toggle Read / Write / Execute for each CMS module. Staff on this role pick up changes on their next sign-in.'}
           </p>
         </div>
         <button
