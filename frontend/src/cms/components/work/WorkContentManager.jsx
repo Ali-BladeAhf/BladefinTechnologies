@@ -145,18 +145,6 @@ export default function WorkContentManager() {
     }
   }
 
-  if (loadStatus === 'loading' && !draft) {
-    return <p className="cms-home__status">Loading work content…</p>
-  }
-
-  if (!draft) {
-    return (
-      <p className="cms-home__status is-error">
-        {error || 'Work content is not available yet. Run the content import.'}
-      </p>
-    )
-  }
-
   return (
     <div className="cms-home">
       <div className="cms-home__header">
