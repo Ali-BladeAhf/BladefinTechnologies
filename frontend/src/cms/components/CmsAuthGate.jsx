@@ -290,6 +290,7 @@ export default function CmsAuthGate({ children }) {
 
     const cached = getCmsUser()
     setUser(cached)
+    ensureCmsGateCookie()
     setAuthed(true)
     return true
   }, [])
