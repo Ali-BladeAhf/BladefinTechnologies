@@ -57,6 +57,33 @@ const env = {
     fromName: process.env.SMTP_FROM_NAME || 'Bladefin Technologies',
     to: process.env.SMTP_TO || process.env.SMTP_USER || '',
   },
+  mailbox: {
+    provider: process.env.MAILBOX_PROVIDER || '',
+    address:
+      process.env.MAILBOX_ADDRESS ||
+      process.env.SMTP_USER ||
+      'hr@bladefintechnologies.com',
+    owner: process.env.MAILBOX_OWNER || 'HR',
+    imap: {
+      host:
+        process.env.IMAP_HOST ||
+        (String(process.env.SMTP_HOST || '').includes('gmail')
+          ? 'imap.gmail.com'
+          : String(process.env.SMTP_HOST || '').includes('outlook') ||
+              String(process.env.SMTP_HOST || '').includes('office365')
+            ? 'outlook.office365.com'
+            : process.env.SMTP_HOST
+              ? String(process.env.SMTP_HOST).replace(/^smtp\./i, 'imap.')
+              : ''),
+      port: Number(process.env.IMAP_PORT) || 993,
+      secure:
+        process.env.IMAP_SECURE != null
+          ? String(process.env.IMAP_SECURE).toLowerCase() === 'true'
+          : true,
+      user: process.env.IMAP_USER || process.env.SMTP_USER || '',
+      pass: process.env.IMAP_PASS || process.env.SMTP_PASS || '',
+    },
+  },
 }
 
 export default env
