@@ -40,3 +40,17 @@ export function CmsContentAreaLoader({ label = 'Loading' }) {
     <div className="cms-home__tabpanel cms-home__tabpanel--loading">
       <CmsPageLoader label={label} />
     </div>
+  )
+}
+
+/** Table-body loader — render inside a single <td colSpan> cell. */
+export function CmsTableLoader({ label = 'Loading', colSpan = 6 }) {
+  return (
+    <tr className="cms-loader-row">
+      <td className="cms-loader-cell" colSpan={colSpan}>
+        <div
+          className="cms-loader cms-loader--table"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          aria-label={label}
