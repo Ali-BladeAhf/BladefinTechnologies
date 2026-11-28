@@ -162,7 +162,7 @@ export default function SettingsManager() {
               type="button"
               className="cms-shell__btn cms-shell__btn--primary"
               onClick={handleSave}
-              disabled={saveStatus === 'loading' || !dirty}
+              disabled={!hasData || saveStatus === 'loading' || !dirty}
             >
               <span>{saveStatus === 'loading' ? 'Saving…' : 'Save settings'}</span>
               <span className="cms-shell__btn-icon" aria-hidden="true">
