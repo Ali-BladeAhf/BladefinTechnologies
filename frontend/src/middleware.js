@@ -44,4 +44,3 @@ export function middleware(request) {
 export const config = {
   matcher: ['/cms', '/cms/:path*'],
 }
-

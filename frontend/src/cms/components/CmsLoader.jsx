@@ -63,4 +63,3 @@ export function CmsTableLoader({ label = 'Loading', colSpan = 6 }) {
 }
 
 export default CmsPageLoader
-
