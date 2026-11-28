@@ -118,18 +118,31 @@ export default function ServicesContentManager() {
   const error = useAppSelector(selectCmsServicesError)
 
   const [activeId, setActiveId] = useState('')
-  const [editorTab, setEditorTab] = useState('hero')
   const [draft, setDraft] = useState(null)
   const [message, setMessage] = useState('')
-
-  useEffect(() => {
-    dispatch(fetchCmsServices())
-  }, [dispatch])
 
   const sorted = useMemo(
     () => [...(items || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
     [items],
   )
+
+  const hasList =
+    sorted.length > 0 || loadStatus === 'succeeded' || loadStatus === 'failed'
+  const {
+    activeId: editorTab,
+    selectTab: selectEditorTab,
+    tabLoading,
+    pageLoading,
+    contentLoading,
+  } = useCmsContentLoader({
+    hasData: hasList,
+    loadStatus,
+    initialTabId: 'hero',
+  })
+
+  useEffect(() => {
+    dispatch(fetchCmsServices())
+  }, [dispatch])
 
   useEffect(() => {
     if (!sorted.length) {
