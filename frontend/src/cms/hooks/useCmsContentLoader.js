@@ -40,3 +40,17 @@ export function useCmsContentLoader({
   const serverPending =
     !hasData && (loadStatus === 'loading' || loadStatus === 'idle')
   const pageLoading = holdLoader || serverPending
+  const contentLoading = pageLoading || tabLoading
+  const loadFailed = !hasData && !pageLoading && !tabLoading
+
+  function selectTab(nextId) {
+    if (nextId === activeId || tabLoading || holdLoader) return false
+    setTabLoading(true)
+    setActiveId(nextId)
+    if (tabTimerRef.current) window.clearTimeout(tabTimerRef.current)
+    tabTimerRef.current = window.setTimeout(() => {
+      setTabLoading(false)
+      tabTimerRef.current = null
+    }, CMS_CONTENT_LOADER_MS)
+    return true
+  }
