@@ -363,6 +363,7 @@ export default function SettingsManager() {
           </section>
         ) : null}
       </article>
+      ) : null}
     </div>
   )
 }
