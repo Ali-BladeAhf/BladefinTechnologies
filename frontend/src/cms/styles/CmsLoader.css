@@ -102,3 +102,26 @@
   justify-content: center;
   width: 100%;
   min-height: 6.5rem;
+  padding: 1.5rem 0.75rem;
+}
+
+.cms-rbac__table td:has(.cms-loader--table),
+.cms-rbac__table .cms-loader-cell {
+  padding: 0.35rem 0.75rem 0.85rem;
+  text-align: center;
+  vertical-align: middle;
+  background: rgba(10, 138, 143, 0.02);
+}
+
+.cms-loader--inline {
+  min-height: 10rem;
+  padding: 1.5rem 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cms-screen-bar::before {
+    animation: none;
+    width: 55%;
+  }
+}
+
