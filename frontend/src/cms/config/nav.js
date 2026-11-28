@@ -9,6 +9,7 @@ export const CMS_PATH_MODULES = [
   ['/cms/users', 'users'],
   ['/cms/settings', 'settings'],
   ['/cms/media', 'media'],
+  ['/cms/inbox', 'leads'],
   ['/cms/leads', 'leads'],
   ['/cms/applications', 'applications'],
   ['/cms/services', 'services'],
@@ -150,6 +151,13 @@ export const cmsNavGroups = [
     id: 'inbox',
     label: 'Inbox',
     items: [
+      {
+        id: 'mailbox',
+        label: 'Mailbox',
+        href: '/cms/inbox',
+        icon: 'lucide:mail',
+        module: 'leads',
+      },
       {
         id: 'leads',
         label: 'Leads',
@@ -342,6 +350,7 @@ export function getDashboardQuickLinks(permissions = []) {
     { href: '/cms/content/careers', label: 'Edit careers', module: 'careers' },
     { href: '/cms/services', label: 'Manage services', module: 'services' },
     { href: '/cms/roles', label: 'Open roles', module: 'jobs' },
+    { href: '/cms/inbox', label: 'Open mailbox', module: 'leads' },
     { href: '/cms/leads', label: 'View leads', module: 'leads' },
     { href: '/cms/media', label: 'Media library', module: 'media' },
     { href: '/cms/legal/faq', label: 'Edit FAQ', module: 'legal' },
