@@ -13,7 +13,9 @@ import {
   selectCmsHomeStatus,
 } from '../../../store/slices/cms/cmsHomeSlice'
 import { HOME_CMS_SECTIONS } from '../../config/homeSections'
+import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsImageField from '../CmsImageField'
+import { CmsContentAreaLoader } from '../CmsLoader'
 import '../../styles/CmsHome.css'
 
 const SECTION_META = HOME_CMS_SECTIONS
