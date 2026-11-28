@@ -44,6 +44,7 @@ export function setCmsTokenSession(token, user) {
     window.localStorage.setItem(USER_KEY, JSON.stringify(user))
   }
   window.sessionStorage.removeItem(SESSION_KEY)
+  ensureCmsGateCookie()
 }
 
 export function setCmsUser(user) {
