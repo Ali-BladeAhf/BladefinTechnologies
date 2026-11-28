@@ -299,7 +299,6 @@ export default function RolesManager() {
   const [nameQuery, setNameQuery] = useState('')
   const [visibilityFilter, setVisibilityFilter] = useState('all')
   const [clipFilter, setClipFilter] = useState('all')
-
   useEffect(() => {
     setMounted(true)
   }, [])
