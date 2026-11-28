@@ -144,52 +144,60 @@ export default function RolePermissionsManager({ roleId }) {
         </button>
       </div>
 
-      {error ? <p className="cms-home__status is-error">{error}</p> : null}
-      {message ? <p className="cms-home__status">{message}</p> : null}
+      {!loading && !role ? (
+        <p className="cms-home__status is-error">{error || 'Role not found'}</p>
+      ) : null}
 
-      <div className="cms-rbac__perm-modules">
-        {modules.map((mod) => {
-          const allOn = moduleFullySelected(mod.key)
-          return (
-            <section key={mod.key} className="cms-rbac__perm-card">
-              <div className="cms-rbac__perm-card-head">
-                <h3 className="cms-rbac__perm-card-title">{mod.label}</h3>
-                <button
-                  type="button"
-                  className="cms-rbac__perm-select-all"
-                  onClick={() => selectAll(mod.key)}
-                >
-                  {allOn ? 'Clear all' : 'Select all'}
-                </button>
-              </div>
-              <div className="cms-home__toggles cms-rbac__perm-toggles">
-                {ACTIONS.map((action) => (
-                  <PermissionSwitch
-                    key={action.key}
-                    label={action.label}
-                    on={has(mod.key, action.key)}
-                    onToggle={() => toggle(mod.key, action.key)}
-                  />
-                ))}
-              </div>
-            </section>
-          )
-        })}
-      </div>
+      {!loading && role ? (
+        <>
+          {error ? <p className="cms-home__status is-error">{error}</p> : null}
+          {message ? <p className="cms-home__status">{message}</p> : null}
 
-      <div className="cms-rbac__modal-actions">
-        <button
-          type="button"
-          className="cms-shell__btn cms-shell__btn--primary"
-          onClick={handleSave}
-          disabled={busy || !dirty}
-        >
-          <span>{busy ? 'Saving…' : 'Save permissions'}</span>
-          <span className="cms-shell__btn-icon" aria-hidden="true">
-            <span className="cms-shell__btn-arrow">→</span>
-          </span>
-        </button>
-      </div>
+          <div className="cms-rbac__perm-modules">
+            {modules.map((mod) => {
+              const allOn = moduleFullySelected(mod.key)
+              return (
+                <section key={mod.key} className="cms-rbac__perm-card">
+                  <div className="cms-rbac__perm-card-head">
+                    <h3 className="cms-rbac__perm-card-title">{mod.label}</h3>
+                    <button
+                      type="button"
+                      className="cms-rbac__perm-select-all"
+                      onClick={() => selectAll(mod.key)}
+                    >
+                      {allOn ? 'Clear all' : 'Select all'}
+                    </button>
+                  </div>
+                  <div className="cms-home__toggles cms-rbac__perm-toggles">
+                    {ACTIONS.map((action) => (
+                      <PermissionSwitch
+                        key={action.key}
+                        label={action.label}
+                        on={has(mod.key, action.key)}
+                        onToggle={() => toggle(mod.key, action.key)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )
+            })}
+          </div>
+
+          <div className="cms-rbac__modal-actions">
+            <button
+              type="button"
+              className="cms-shell__btn cms-shell__btn--primary"
+              onClick={handleSave}
+              disabled={busy || !dirty}
+            >
+              <span>{busy ? 'Saving…' : 'Save permissions'}</span>
+              <span className="cms-shell__btn-icon" aria-hidden="true">
+                <span className="cms-shell__btn-arrow">→</span>
+              </span>
+            </button>
+          </div>
+        </>
+      ) : null}
     </div>
   )
 }
