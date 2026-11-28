@@ -30,13 +30,13 @@
 
 .cms-rbac__filters {
   display: grid;
-  grid-template-columns: minmax(12rem, 1.4fr) minmax(9.5rem, 1fr) minmax(9.5rem, 1fr) auto;
+  grid-template-columns: minmax(12rem, 1.4fr) minmax(9.5rem, 1fr) minmax(9.5rem, 1fr);
   gap: 0.7rem 0.75rem;
   align-items: flex-end;
 }
 
 .cms-rbac__filters--roles {
-  grid-template-columns: minmax(12rem, 1.6fr) minmax(9.5rem, 1fr) auto;
+  grid-template-columns: minmax(12rem, 1.6fr) minmax(9.5rem, 1fr);
 }
 
 .cms-rbac__filters .cms-home__field {
@@ -71,23 +71,6 @@
   width: 100%;
 }
 
-.cms-rbac__filters-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.35rem;
-  min-width: 2.35rem;
-  height: 2.35rem;
-  min-height: 2.35rem;
-  padding: 0;
-  align-self: flex-end;
-}
-
-.cms-rbac__filters-clear:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 @media (max-width: 900px) {
   .cms-rbac__filters,
   .cms-rbac__filters--roles {
@@ -96,10 +79,6 @@
 
   .cms-rbac__search-field {
     grid-column: 1 / -1;
-  }
-
-  .cms-rbac__filters-clear {
-    justify-self: start;
   }
 }
 

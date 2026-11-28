@@ -1236,14 +1236,14 @@
   background: rgba(10, 138, 143, 0.08);
 }
 
-/* Open Roles page — same section bg as public Careers open roles */
+/* Open Roles page — white surface like other CMS content pages */
 .cms-roles-page {
   position: relative;
   /* Bleed into cms-shell__content padding so the wash fills this page only */
   margin: -1.25rem calc(-1 * clamp(1rem, 2.5vw, 1.75rem)) -2rem;
   padding: 1.25rem clamp(1rem, 2.5vw, 1.75rem) 2.5rem;
   min-height: calc(100vh - var(--cms-header-h, 4rem));
-  background: #f7fafa;
+  background: #ffffff;
   /* Keep atmosphere clipped horizontally without trapping vertical scroll */
   overflow-x: clip;
   overflow-y: visible;
@@ -1251,12 +1251,7 @@
 }
 
 .cms-roles-page__atmosphere {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 48% 55% at 4% 18%, rgba(10, 138, 143, 0.08), transparent 68%),
-    radial-gradient(ellipse 42% 48% at 96% 86%, rgba(0, 58, 62, 0.05), transparent 70%);
+  display: none;
 }
 
 .cms-roles-page__inner {
@@ -1264,25 +1259,20 @@
   z-index: 1;
 }
 
-/* Open Roles — white filter panel + small (not xs) fields */
-.cms-roles-filters-panel {
-  margin: 0.15rem 0 1rem;
-  padding: 0.95rem 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(0, 58, 62, 0.08);
-  background: #ffffff;
-  box-shadow: 0 8px 22px rgba(0, 40, 43, 0.04);
-}
-
+/* Open Roles — filters sit on the page (no panel chrome) */
 .cms-roles-filters {
   display: grid;
   grid-template-columns:
     minmax(11rem, 1.35fr)
-    repeat(2, minmax(9.5rem, 1fr))
-    auto;
+    repeat(2, minmax(9.5rem, 1fr));
   gap: 0.7rem 0.75rem;
   align-items: end;
   justify-content: start;
+  margin: 0.15rem 0 1rem;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 .cms-roles-filters .cms-home__field {
@@ -1317,23 +1307,6 @@
   width: 100%;
 }
 
-.cms-roles-filters__clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.35rem;
-  min-width: 2.35rem;
-  height: 2.35rem;
-  min-height: 2.35rem;
-  padding: 0;
-  align-self: end;
-}
-
-.cms-roles-filters__clear:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 @media (max-width: 900px) {
   .cms-roles-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1342,19 +1315,11 @@
   .cms-roles-filters__search-field {
     grid-column: 1 / -1;
   }
-
-  .cms-roles-filters__clear {
-    justify-self: start;
-  }
 }
 
 @media (max-width: 560px) {
   .cms-roles-filters {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .cms-roles-filters__clear {
-    width: 2.35rem;
   }
 }
 
@@ -1373,6 +1338,9 @@
 
 .cms-roles-preview__item {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .cms-roles-preview__toolbar {
@@ -1434,19 +1402,8 @@
   width: 100%;
 }
 
-/* Left-align CMS controls in the card footer (replaces Apply CTA slot) */
-.cms-roles-preview__card-list .careers-roles__card-footer {
-  margin-left: 1.25rem;
-  margin-right: 1.25rem;
-  display: flex;
-  justify-content: flex-start;
-}
-
-.cms-roles-preview__card-list
-  .careers-roles__card-footer.careers-roles__card-overlay--high {
-  margin-left: 2.85rem;
-  margin-right: 1.25rem;
-  margin-bottom: 1.5rem;
+.cms-roles-preview__card-list .careers-roles__btn {
+  pointer-events: none;
 }
 
 @media (max-width: 1100px) {

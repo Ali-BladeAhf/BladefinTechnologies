@@ -194,7 +194,7 @@ export default function ServiceOverview({ service }) {
             shots={deliveryShots}
             label={`${service.title} delivery moments`}
             variant="delivery"
-            clipPaths={[CLIP_PATHS[2], CLIP_PATHS_ALT[1]]}
+            clipPaths={[CLIP_PATHS[2], CLIP_PATHS_ALT[0]]}
           />
           <OverviewCopy block={delivery} headingId={deliveryHeadingId} />
         </div>

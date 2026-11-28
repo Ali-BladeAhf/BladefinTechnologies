@@ -214,19 +214,6 @@ export default function AccessRolesManager() {
           onChange={setFilter}
           fieldClassName="cms-rbac__filter-field"
         />
-        <button
-          type="button"
-          className="cms-home__ghost-btn cms-rbac__filters-clear"
-          onClick={() => {
-            setQuery('')
-            setFilter('active')
-          }}
-          disabled={!query && filter === 'active'}
-          aria-label="Clear filters"
-          title="Clear filters"
-        >
-          <AppIcon icon="lucide:x" size={16} strokeWidth={2.25} />
-        </button>
       </div>
 
       {error ? <p className="cms-home__status is-error">{error}</p> : null}

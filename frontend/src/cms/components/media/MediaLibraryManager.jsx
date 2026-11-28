@@ -396,17 +396,6 @@ export default function MediaLibraryManager() {
             getOptionValue={(option) => option.value}
             fieldClassName="cms-media__folder-field"
           />
-
-          <button
-            type="button"
-            className="cms-home__ghost-btn cms-media__filters-clear"
-            onClick={clearFilters}
-            disabled={!hasActiveFilters}
-            aria-label="Clear filters"
-            title="Clear filters"
-          >
-            <AppIcon icon="lucide:x" size={16} strokeWidth={2.25} />
-          </button>
         </div>
 
         <div className="cms-media__view-toggle" role="group" aria-label="View mode">

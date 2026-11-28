@@ -7,7 +7,7 @@ import {
 import JobLogoMark from './JobLogoMark'
 import '../styles/CareersOpenRoles.css'
 
-/** Overlay inset variant for BL/BR chamfer clip styles (2, 5 → high). */
+/** Overlay inset variant for BL/BR chamfer clip styles (2 → high). */
 export const CAREERS_CARD_OVERLAY_CLASS = [
   'careers-roles__card-overlay--low',
   'careers-roles__card-overlay--high',
@@ -20,7 +20,7 @@ export function clipPathForIndex(index) {
 
 /**
  * Public Careers card chrome — same clip-path / meta / overlay as the site.
- * Uses job.clipStyle (1–6) when set; otherwise rotates by list index.
+ * Uses job.clipStyle (1–5) when set; otherwise rotates by list index.
  * `action` replaces the Apply CTA (e.g. CMS actions live outside the card).
  */
 export default function CareersRoleCard({

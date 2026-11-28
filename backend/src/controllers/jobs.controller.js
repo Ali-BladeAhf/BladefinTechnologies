@@ -12,7 +12,7 @@ export async function listJobs(req, res, next) {
     if (req.query.open === 'false') filter.isOpen = false
 
     const clipStyle = Number(req.query.clipStyle)
-    if (Number.isFinite(clipStyle) && clipStyle >= 1 && clipStyle <= 6) {
+    if (Number.isFinite(clipStyle) && clipStyle >= 1 && clipStyle <= 5) {
       filter.clipStyle = clipStyle
     }
 

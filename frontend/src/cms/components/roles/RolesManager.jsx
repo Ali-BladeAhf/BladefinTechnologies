@@ -20,7 +20,13 @@ import {
   updateCmsJob,
 } from '../../../store/slices/jobsSlice'
 import JobLogoPicker from './JobLogoPicker'
-import { CLIP_STYLE_OPTIONS, resolveJobClipStyle } from '../../../content/clipPaths'
+import {
+  CLIP_STYLE_OPTIONS,
+  normalizeClipStyle,
+  resolveJobClipStyle,
+} from '../../../content/clipPaths'
+import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
+import { CmsContentAreaLoader } from '../CmsLoader'
 import '../../styles/CmsHome.css'
 
 const GENDER_OPTIONS = ['Male', 'Female']
@@ -310,8 +316,8 @@ export default function RolesManager() {
     if (visibilityFilter === 'live') query.open = true
     if (visibilityFilter === 'hidden') query.open = false
     if (clipFilter !== 'all') {
-      const clipStyle = Number(clipFilter)
-      if (Number.isFinite(clipStyle)) query.clipStyle = clipStyle
+      const clipStyle = normalizeClipStyle(clipFilter)
+      if (clipStyle != null) query.clipStyle = clipStyle
     }
 
     const delay = name ? 280 : 0
@@ -347,6 +353,13 @@ export default function RolesManager() {
     [jobs],
   )
 
+  const hasList =
+    sortedJobs.length > 0 || loadStatus === 'succeeded' || loadStatus === 'failed'
+  const { contentLoading } = useCmsContentLoader({
+    hasData: hasList,
+    loadStatus,
+  })
+
   const hasActiveFilters =
     Boolean(nameQuery.trim()) ||
     visibilityFilter !== 'all' ||
@@ -373,7 +386,6 @@ export default function RolesManager() {
 
   function startEdit(job) {
     setEditingId(job._id)
-    const savedClip = Number(job.clipStyle)
     setDraft({
       title: job.title || '',
       slug: job.slug || '',
@@ -393,10 +405,7 @@ export default function RolesManager() {
       vacancies: job.vacancies != null ? String(job.vacancies) : '',
       gender: GENDER_OPTIONS.includes(job.gender) ? job.gender : '',
       offset: false,
-      clipStyle:
-        Number.isFinite(savedClip) && savedClip >= 1 && savedClip <= 6
-          ? savedClip
-          : '',
+      clipStyle: normalizeClipStyle(job.clipStyle) ?? '',
       isOpen: job.isOpen !== false,
       order: job.order ?? 0,
     })
@@ -435,9 +444,7 @@ export default function RolesManager() {
       return
     }
 
-    const rawClip = Number(draft.clipStyle)
-    const clipStyle =
-      Number.isFinite(rawClip) && rawClip >= 1 && rawClip <= 6 ? rawClip : null
+    const clipStyle = normalizeClipStyle(draft.clipStyle)
 
     const cardText = String(draft.text || '').slice(0, CARD_TEXT_MAX_LENGTH)
 
@@ -707,56 +714,44 @@ export default function RolesManager() {
         ) : null}
       </div>
 
-      <div className="cms-roles-filters-panel">
-        <div className="cms-roles-filters" role="search">
-          <div className="cms-roles-filters__search-field">
-            <Field label="Job name">
-              <TextInput
-                value={nameQuery}
-                onChange={setNameQuery}
-                aria-label="Search job by name"
-              />
-            </Field>
-          </div>
-          <FormSelect
-            label="Visibility"
-            value={visibilityFilter}
-            onChange={setVisibilityFilter}
-            options={VISIBILITY_FILTER_OPTIONS}
-            getOptionLabel={(option) => option.label}
-            getOptionValue={(option) => option.value}
-            placeholder="All roles"
-            fieldClassName="cms-roles-filters__select-field"
-          />
-          <FormSelect
-            label="Clip style"
-            value={clipFilter}
-            onChange={setClipFilter}
-            options={CLIP_FILTER_OPTIONS}
-            getOptionLabel={(option) => option.label}
-            getOptionValue={(option) => option.value}
-            placeholder="All clips"
-            fieldClassName="cms-roles-filters__select-field"
-          />
-          <button
-            type="button"
-            className="cms-home__ghost-btn cms-roles-filters__clear"
-            onClick={() => {
-              setNameQuery('')
-              setVisibilityFilter('all')
-              setClipFilter('all')
-            }}
-            disabled={!hasActiveFilters}
-            aria-label="Clear filters"
-            title="Clear filters"
-          >
-            <AppIcon icon="lucide:x" size={16} strokeWidth={2.25} />
-          </button>
+      <div className="cms-roles-filters" role="search">
+        <div className="cms-roles-filters__search-field">
+          <Field label="Job name">
+            <TextInput
+              value={nameQuery}
+              onChange={setNameQuery}
+              aria-label="Search job by name"
+            />
+          </Field>
         </div>
+        <FormSelect
+          label="Visibility"
+          value={visibilityFilter}
+          onChange={setVisibilityFilter}
+          options={VISIBILITY_FILTER_OPTIONS}
+          getOptionLabel={(option) => option.label}
+          getOptionValue={(option) => option.value}
+          placeholder="All roles"
+          fieldClassName="cms-roles-filters__select-field"
+        />
+        <FormSelect
+          label="Clip style"
+          value={clipFilter}
+          onChange={setClipFilter}
+          options={CLIP_FILTER_OPTIONS}
+          getOptionLabel={(option) => option.label}
+          getOptionValue={(option) => option.value}
+          placeholder="All clips"
+          fieldClassName="cms-roles-filters__select-field"
+        />
       </div>
 
       <div className="cms-roles-preview">
-        {sortedJobs.length ? (
+        {contentLoading ? (
+          <CmsContentAreaLoader label="Loading open roles" />
+        ) : null}
+
+        {!contentLoading && sortedJobs.length ? (
           <div
             className="cms-roles-preview__grid"
             role="list"
@@ -775,75 +770,83 @@ export default function RolesManager() {
                       track={job}
                       index={index}
                       action={
-                        <div className="cms-roles-preview__toolbar">
-                          <p className="cms-roles-preview__meta">
-                            <span className="cms-home__section-meta">
-                              {clipLabel}
-                            </span>
-                            <span
-                              className="cms-roles-preview__dot"
-                              aria-hidden="true"
-                            />
-                            <span className="cms-home__section-meta">
-                              order {job.order ?? index}
-                            </span>
-                            <span
-                              className="cms-roles-preview__dot"
-                              aria-hidden="true"
-                            />
-                            <span
-                              className={`cms-roles-preview__status${
-                                job.isOpen === false
-                                  ? ' is-hidden'
-                                  : ' is-live'
-                              }`}
-                            >
-                              {job.isOpen === false
-                                ? 'Not on website'
-                                : 'On website'}
-                            </span>
-                          </p>
-                          <div className="cms-roles-preview__actions">
-                            <button
-                              type="button"
-                              className="cms-home__ghost-btn"
-                              onClick={() => startEdit(job)}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              className={`cms-home__ghost-btn${
-                                job.isOpen !== false
-                                  ? ' is-active-publish'
-                                  : ''
-                              }`}
-                              onClick={() => handleTogglePublic(job)}
-                              disabled={saveStatus === 'loading'}
-                            >
-                              {job.isOpen === false
-                                ? 'Show on website'
-                                : 'Hide from website'}
-                            </button>
-                            <button
-                              type="button"
-                              className="cms-home__danger-btn"
-                              onClick={() => handleDelete(job._id)}
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </div>
+                        <button
+                          type="button"
+                          className="careers-roles__btn"
+                          tabIndex={-1}
+                          aria-hidden="true"
+                        >
+                          <span>Apply Now</span>
+                          <span
+                            className="careers-roles__btn-icon"
+                            aria-hidden="true"
+                          >
+                            <span className="careers-roles__btn-arrow">→</span>
+                          </span>
+                        </button>
                       }
                     />
                   </ul>
+                  <div className="cms-roles-preview__toolbar">
+                    <p className="cms-roles-preview__meta">
+                      <span className="cms-home__section-meta">{clipLabel}</span>
+                      <span
+                        className="cms-roles-preview__dot"
+                        aria-hidden="true"
+                      />
+                      <span className="cms-home__section-meta">
+                        order {job.order ?? index}
+                      </span>
+                      <span
+                        className="cms-roles-preview__dot"
+                        aria-hidden="true"
+                      />
+                      <span
+                        className={`cms-roles-preview__status${
+                          job.isOpen === false ? ' is-hidden' : ' is-live'
+                        }`}
+                      >
+                        {job.isOpen === false ? 'Not on website' : 'On website'}
+                      </span>
+                    </p>
+                    <div className="cms-roles-preview__actions">
+                      <button
+                        type="button"
+                        className="cms-home__ghost-btn"
+                        onClick={() => startEdit(job)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className={`cms-home__ghost-btn${
+                          job.isOpen !== false ? ' is-active-publish' : ''
+                        }`}
+                        onClick={() => handleTogglePublic(job)}
+                        disabled={saveStatus === 'loading'}
+                      >
+                        {job.isOpen === false
+                          ? 'Show on website'
+                          : 'Hide from website'}
+                      </button>
+                      <button
+                        type="button"
+                        className="cms-home__danger-btn"
+                        onClick={() => handleDelete(job._id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )
             })}
           </div>
         ) : null}
 
-        {!sortedJobs.length && loadStatus === 'succeeded' ? (
+        {!contentLoading &&
+        !sortedJobs.length &&
+        (loadStatus === 'succeeded' || loadStatus === 'failed') ? (
           <p className="cms-home__status">
             {hasActiveFilters
               ? 'No roles match your search or filters.'

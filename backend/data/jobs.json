@@ -80,7 +80,7 @@
     "vacancies": "3",
     "gender": "Open",
     "offset": false,
-    "clipStyle": 5,
+    "clipStyle": 2,
     "isOpen": true,
     "order": 4
   },
@@ -97,7 +97,7 @@
     "vacancies": "2",
     "gender": "Open",
     "offset": false,
-    "clipStyle": 6,
+    "clipStyle": 5,
     "isOpen": true,
     "order": 5
   }

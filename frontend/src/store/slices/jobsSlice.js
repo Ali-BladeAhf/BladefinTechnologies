@@ -13,7 +13,7 @@ function buildCmsJobsParams(query = {}) {
   if (query.open === false || query.open === 'false') params.open = 'false'
 
   const clipStyle = Number(query.clipStyle)
-  if (Number.isFinite(clipStyle) && clipStyle >= 1 && clipStyle <= 6) {
+  if (Number.isFinite(clipStyle) && clipStyle >= 1 && clipStyle <= 5) {
     params.clipStyle = clipStyle
   }
 
