@@ -170,44 +170,58 @@ export default function WorkContentManager() {
             </button>
           </div>
         </div>
-        <div className="cms-home__grid" style={{ marginTop: '1rem' }}>
+        {(message || error) && !contentLoading ? (
+          <p className={`cms-home__status${error ? ' is-error' : ''}`}>
+            {error || message}
+          </p>
+        ) : null}
+      </div>
+
+      
+
+      {!contentLoading && draft ? (
+        <div className="cms-home__grid" style={{ marginBottom: '1rem' }}>
           <Field label="SEO title">
             <TextInput
-              value={draft.seo?.title}
+              value={draft?.seo?.title || ''}
               onChange={(v) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  seo: { ...prev.seo, title: v },
-                }))
+                setDraft((prev) => {
+                  if (!prev) return prev
+                  return {
+                    ...prev,
+                    seo: { ...(prev.seo || {}), title: v },
+                  }
+                })
               }
             />
           </Field>
           <Field label="SEO description" full>
             <TextArea
-              value={draft.seo?.description}
+              value={draft?.seo?.description || ''}
               onChange={(v) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  seo: { ...prev.seo, description: v },
-                }))
+                setDraft((prev) => {
+                  if (!prev) return prev
+                  return {
+                    ...prev,
+                    seo: { ...(prev.seo || {}), description: v },
+                  }
+                })
               }
             />
           </Field>
         </div>
-        {(message || error) && (
-          <p className={`cms-home__status${error ? ' is-error' : ''}`}>
-            {error || message}
-          </p>
-        )}
-      </div>
+      ) : null}
 
       <div className="cms-home__tabs-bar">
-        <div className="cms-home__btn-group" role="tablist" aria-label="Work sections">
+        <div
+          className="cms-home__btn-group"
+          role="tablist"
+          aria-label="Work sections"
+        >
           {order.map((sectionId) => {
-            const section = draft.sections?.[sectionId]
-            if (!section) return null
+            const section = draft?.sections?.[sectionId]
             const meta = SECTION_META.find((s) => s.id === sectionId)
-            const label = section.label || meta?.label || sectionId
+            const label = section?.label || meta?.label || sectionId
             const isActive = activeId === sectionId
 
             return (
