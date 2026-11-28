@@ -34,3 +34,14 @@ export function middleware(request) {
   if (gate === '1') {
     return response
   }
+
+  const loginUrl = request.nextUrl.clone()
+  loginUrl.pathname = '/cms'
+  loginUrl.searchParams.set('next', pathname)
+  return NextResponse.redirect(loginUrl)
+}
+
+export const config = {
+  matcher: ['/cms', '/cms/:path*'],
+}
+
