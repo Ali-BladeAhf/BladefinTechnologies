@@ -13,6 +13,7 @@ import {
   getCmsPermissions,
   getCmsToken,
   getCmsUser,
+  ensureCmsGateCookie,
   isCmsAuthenticated,
   setCmsTokenSession,
   setCmsUser,
