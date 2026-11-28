@@ -232,142 +232,162 @@ export default function FaqContentManager() {
             </button>
           </div>
         </div>
-        {(message || error) && (
+        {(message || error) && !contentLoading ? (
           <p className={`cms-home__status${error ? ' is-error' : ''}`}>
             {error || message}
           </p>
-        )}
+        ) : null}
       </div>
 
-      <article className="cms-home__tabpanel cms-panel">
-        <div className="cms-home__tabpanel-head">
-          <h3 className="cms-home__tabpanel-title">Document</h3>
-          <span className="cms-home__section-meta">Page metadata</span>
-        </div>
-        <div className="cms-home__grid">
-          <Field label="Page title" full>
-            <TextInput
-              value={draft.data.title}
-              onChange={(v) => {
-                updateData({ title: v })
-                setDraft((prev) => (prev ? { ...prev, title: v } : prev))
-              }}
-            />
-          </Field>
-          <Field label="Version">
-            <TextInput
-              value={draft.data.version}
-              onChange={(v) => updateData({ version: v })}
-            />
-          </Field>
-          <Field label="Meta description" full>
-            <TextArea
-              value={draft.data.metaDescription}
-              onChange={(v) => updateData({ metaDescription: v })}
-            />
-          </Field>
-        </div>
-      </article>
+      {contentLoading ? (
+        <CmsContentAreaLoader
+          label={tabLoading ? 'Loading section' : 'Loading FAQ content'}
+        />
+      ) : null}
 
-      <SectionNavDropdown
-        heading="Questions"
-        description="Choose a question to edit its answer, section id, and icon. Add or reorder questions with the actions above and in the editor panel."
-        label="Question"
-        ariaLabel="FAQ questions"
-        value={activeIndex}
-        onChange={setActiveIndex}
-        options={sections.map((section, index) => {
-          const heading =
-            section.heading?.trim() ||
-            section.id ||
-            `Question ${index + 1}`
-          return {
-            value: index,
-            label:
-              heading.length > 56 ? `${heading.slice(0, 56)}…` : heading,
-          }
-        })}
-      />
+      {loadFailed ? (
+        <div className="cms-panel">
+          <h2 className="cms-panel__title">FAQ content unavailable</h2>
+          <p className="cms-panel__text">
+            {error ||
+              'We couldn’t load the FAQ page content. Please refresh and try again. If the issue continues, contact your administrator.'}
+          </p>
+        </div>
+      ) : null}
 
-      {active && (
-        <article className="cms-home__tabpanel cms-panel" role="tabpanel">
-          <div className="cms-home__tabpanel-head">
-            <h3 className="cms-home__tabpanel-title">
-              Question {activeIndex + 1}
-            </h3>
-            <div className="cms-home__actions">
-              <button
-                type="button"
-                className="cms-home__ghost-btn"
-                onClick={() => moveSection(activeIndex, -1)}
-                disabled={activeIndex === 0}
-              >
-                Move up
-              </button>
-              <button
-                type="button"
-                className="cms-home__ghost-btn"
-                onClick={() => moveSection(activeIndex, 1)}
-                disabled={activeIndex >= sections.length - 1}
-              >
-                Move down
-              </button>
-              <button
-                type="button"
-                className="cms-home__danger-btn"
-                onClick={() => removeSection(activeIndex)}
-              >
-                Remove
-              </button>
+      {!contentLoading && draft ? (
+        <>
+          <article className="cms-home__tabpanel cms-panel">
+            <div className="cms-home__tabpanel-head">
+              <h3 className="cms-home__tabpanel-title">Document</h3>
+              <span className="cms-home__section-meta">Page metadata</span>
             </div>
-          </div>
-
-          <div className="cms-home__grid">
-            <Field label="Question" full>
-              <TextInput
-                value={active.heading}
-                onChange={(v) => updateSection(activeIndex, { heading: v })}
-                onBlur={() => {
-                  if (!active.id?.trim() && active.heading?.trim()) {
-                    updateSection(activeIndex, {
-                      id: uniqueSectionId(
-                        slugifyId(active.heading, 'faq'),
-                        sections,
-                        activeIndex
-                      ),
-                    })
-                  }
-                }}
-              />
-            </Field>
-            <div className="cms-faq-id-icon-row">
-              <Field label="Section id">
+            <div className="cms-home__grid">
+              <Field label="Page title" full>
                 <TextInput
-                  value={active.id}
-                  onChange={(v) => updateSection(activeIndex, { id: v })}
+                  value={draft.data.title}
+                  onChange={(v) => {
+                    updateData({ title: v })
+                    setDraft((prev) => (prev ? { ...prev, title: v } : prev))
+                  }}
                 />
               </Field>
-              <FaqIconField
-                sectionId={active.id}
-                value={active.icon}
-                onChange={(v) => updateSection(activeIndex, { icon: v })}
-              />
+              <Field label="Version">
+                <TextInput
+                  value={draft.data.version}
+                  onChange={(v) => updateData({ version: v })}
+                />
+              </Field>
+              <Field label="Meta description" full>
+                <TextArea
+                  value={draft.data.metaDescription}
+                  onChange={(v) => updateData({ metaDescription: v })}
+                />
+              </Field>
             </div>
-            <Field label="Answer" full>
-              <TextArea
-                value={active.body?.[0]?.text || ''}
-                onChange={(v) => updateAnswer(activeIndex, v)}
-              />
-            </Field>
-          </div>
-        </article>
-      )}
+          </article>
 
-      {!sections.length && (
-        <p className="cms-home__status">
-          No questions yet. Click Add question to create one.
-        </p>
-      )}
+          <SectionNavDropdown
+            heading="Questions"
+            description="Choose a question to edit its answer, section id, and icon. Add or reorder questions with the actions above and in the editor panel."
+            label="Question"
+            ariaLabel="FAQ questions"
+            value={activeIndex}
+            onChange={(next) => selectTab(Number(next))}
+            options={sections.map((section, index) => {
+              const heading =
+                section.heading?.trim() ||
+                section.id ||
+                `Question ${index + 1}`
+              return {
+                value: index,
+                label:
+                  heading.length > 56 ? `${heading.slice(0, 56)}…` : heading,
+              }
+            })}
+          />
+
+          {active ? (
+            <article className="cms-home__tabpanel cms-panel" role="tabpanel">
+              <div className="cms-home__tabpanel-head">
+                <h3 className="cms-home__tabpanel-title">
+                  Question {activeIndex + 1}
+                </h3>
+                <div className="cms-home__actions">
+                  <button
+                    type="button"
+                    className="cms-home__ghost-btn"
+                    onClick={() => moveSection(activeIndex, -1)}
+                    disabled={activeIndex === 0}
+                  >
+                    Move up
+                  </button>
+                  <button
+                    type="button"
+                    className="cms-home__ghost-btn"
+                    onClick={() => moveSection(activeIndex, 1)}
+                    disabled={activeIndex >= sections.length - 1}
+                  >
+                    Move down
+                  </button>
+                  <button
+                    type="button"
+                    className="cms-home__danger-btn"
+                    onClick={() => removeSection(activeIndex)}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+
+              <div className="cms-home__grid">
+                <Field label="Question" full>
+                  <TextInput
+                    value={active.heading}
+                    onChange={(v) => updateSection(activeIndex, { heading: v })}
+                    onBlur={() => {
+                      if (!active.id?.trim() && active.heading?.trim()) {
+                        updateSection(activeIndex, {
+                          id: uniqueSectionId(
+                            slugifyId(active.heading, 'faq'),
+                            sections,
+                            activeIndex
+                          ),
+                        })
+                      }
+                    }}
+                  />
+                </Field>
+                <div className="cms-faq-id-icon-row">
+                  <Field label="Section id">
+                    <TextInput
+                      value={active.id}
+                      onChange={(v) => updateSection(activeIndex, { id: v })}
+                    />
+                  </Field>
+                  <FaqIconField
+                    sectionId={active.id}
+                    value={active.icon}
+                    onChange={(v) => updateSection(activeIndex, { icon: v })}
+                  />
+                </div>
+                <Field label="Answer" full>
+                  <TextArea
+                    value={active.body?.[0]?.text || ''}
+                    onChange={(v) => updateAnswer(activeIndex, v)}
+                  />
+                </Field>
+              </div>
+            </article>
+          ) : null}
+
+          {!sections.length ? (
+            <p className="cms-home__status">
+              No questions yet. Click Add question to create one.
+            </p>
+          ) : null}
+        </>
+      ) : null}
     </div>
   )
 }
