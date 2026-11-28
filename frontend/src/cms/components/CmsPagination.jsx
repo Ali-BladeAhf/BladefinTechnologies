@@ -1,6 +1,8 @@
 'use client'
 
 import AppIcon from '../../components/AppIcon'
+import FormSelect from './FormSelect'
+import { scrollCmsToTop } from '../utils/cmsScroll'
 import '../styles/CmsPagination.css'
 
 function buildPageList(page, totalPages) {
@@ -20,19 +22,35 @@ export default function CmsPagination({
   page = 1,
   totalPages = 1,
   total = 0,
-  limit = 12,
+  limit = 10,
   rangeStart = 0,
   rangeEnd = 0,
-  pageSizeOptions = [12, 24, 48],
+  pageSizeOptions = [10, 20, 50, 100],
   itemLabel = 'items',
   disabled = false,
   onPageChange,
   onLimitChange,
+  scrollOnChange = true,
 }) {
   if (!total) return null
 
   const safePage = Math.min(Math.max(1, page), Math.max(1, totalPages))
   const pages = buildPageList(safePage, totalPages)
+  const sizeOptions = pageSizeOptions.map((size) => ({
+    value: String(size),
+    label: String(size),
+  }))
+
+  function changePage(next) {
+    if (next === safePage) return
+    onPageChange?.(next)
+    if (scrollOnChange) scrollCmsToTop()
+  }
+
+  function changeLimit(next) {
+    onLimitChange?.(Number(next) || limit)
+    if (scrollOnChange) scrollCmsToTop()
+  }
 
   return (
     <div className="cms-pagination" aria-label="Pagination">
@@ -40,22 +58,22 @@ export default function CmsPagination({
         Showing {rangeStart}–{rangeEnd} of {total} {itemLabel}
       </p>
 
-      <label className="cms-pagination__size">
-        <select
-          className="cms-pagination__size-select"
-          value={limit}
-          disabled={disabled}
-          onChange={(e) => onLimitChange?.(Number(e.target.value) || limit)}
-          aria-label="Items per page"
-        >
-          {pageSizeOptions.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
-        <span>per page</span>
-      </label>
+      <div className="cms-pagination__size">
+        <FormSelect
+          label="Per page"
+          value={String(limit)}
+          options={sizeOptions}
+          getOptionLabel={(option) => option.label}
+          getOptionValue={(option) => option.value}
+          onChange={(next) => {
+            if (disabled) return
+            changeLimit(next)
+          }}
+          preferDropUp
+          fieldClassName="cms-pagination__size-field"
+        />
+        <span className="cms-pagination__size-label">per page</span>
+      </div>
 
       <div className="cms-pagination__nav" role="navigation">
         <button
@@ -63,7 +81,7 @@ export default function CmsPagination({
           className="cms-pagination__btn"
           aria-label="First page"
           disabled={disabled || safePage <= 1}
-          onClick={() => onPageChange?.(1)}
+          onClick={() => changePage(1)}
         >
           <AppIcon icon="lucide:chevrons-left" size={15} strokeWidth={1.75} />
         </button>
@@ -72,7 +90,7 @@ export default function CmsPagination({
           className="cms-pagination__btn"
           aria-label="Previous page"
           disabled={disabled || safePage <= 1}
-          onClick={() => onPageChange?.(safePage - 1)}
+          onClick={() => changePage(safePage - 1)}
         >
           <AppIcon icon="lucide:chevron-left" size={15} strokeWidth={1.75} />
         </button>
@@ -82,7 +100,9 @@ export default function CmsPagination({
           const showGap = prev != null && n - prev > 1
           return (
             <span key={n} className="cms-pagination__page-wrap">
-              {showGap ? <span className="cms-pagination__ellipsis">…</span> : null}
+              {showGap ? (
+                <span className="cms-pagination__ellipsis">…</span>
+              ) : null}
               <button
                 type="button"
                 className={`cms-pagination__btn cms-pagination__page${
@@ -91,7 +111,7 @@ export default function CmsPagination({
                 aria-label={`Page ${n}`}
                 aria-current={n === safePage ? 'page' : undefined}
                 disabled={disabled}
-                onClick={() => onPageChange?.(n)}
+                onClick={() => changePage(n)}
               >
                 {n}
               </button>
@@ -104,7 +124,7 @@ export default function CmsPagination({
           className="cms-pagination__btn"
           aria-label="Next page"
           disabled={disabled || safePage >= totalPages}
-          onClick={() => onPageChange?.(safePage + 1)}
+          onClick={() => changePage(safePage + 1)}
         >
           <AppIcon icon="lucide:chevron-right" size={15} strokeWidth={1.75} />
         </button>
@@ -113,7 +133,7 @@ export default function CmsPagination({
           className="cms-pagination__btn"
           aria-label="Last page"
           disabled={disabled || safePage >= totalPages}
-          onClick={() => onPageChange?.(totalPages)}
+          onClick={() => changePage(totalPages)}
         >
           <AppIcon icon="lucide:chevrons-right" size={15} strokeWidth={1.75} />
         </button>
