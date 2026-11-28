@@ -68,8 +68,19 @@ export default function HomeContentManager() {
   const loadStatus = useAppSelector(selectCmsHomeStatus)
 
   const [draft, setDraft] = useState(null)
-  const [activeId, setActiveId] = useState('hero')
   const [message, setMessage] = useState('')
+  const {
+    activeId,
+    selectTab,
+    tabLoading,
+    pageLoading,
+    contentLoading,
+    loadFailed,
+  } = useCmsContentLoader({
+    hasData: Boolean(draft),
+    loadStatus,
+    initialTabId: 'hero',
+  })
 
   useEffect(() => {
     dispatch(fetchCmsHome())
