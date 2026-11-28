@@ -64,12 +64,14 @@ export function setCmsApiKeySession(apiKey, user = null) {
   } else {
     window.localStorage.removeItem(USER_KEY)
   }
+  ensureCmsGateCookie()
 }
 
 export function clearCmsAuth() {
   window.localStorage.removeItem(TOKEN_KEY)
   window.localStorage.removeItem(USER_KEY)
   window.sessionStorage.removeItem(SESSION_KEY)
+  clearCmsGateCookie()
 }
 
 export function getCmsPermissions(user = getCmsUser()) {
