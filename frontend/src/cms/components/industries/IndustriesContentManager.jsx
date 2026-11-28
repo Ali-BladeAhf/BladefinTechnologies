@@ -13,7 +13,9 @@ import {
   selectCmsIndustriesStatus,
 } from '../../../store/slices/cms/cmsIndustriesSlice'
 import { INDUSTRIES_CMS_SECTIONS } from '../../config/industriesSections'
+import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsImageField from '../CmsImageField'
+import { CmsContentAreaLoader } from '../CmsLoader'
 import CmsPagination from '../CmsPagination'
 import '../../styles/CmsHome.css'
 
