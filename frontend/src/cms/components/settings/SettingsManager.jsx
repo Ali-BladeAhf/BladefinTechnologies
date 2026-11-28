@@ -19,6 +19,10 @@ import {
   valueFromItems,
 } from '../../../store/slices/cms/cmsSettingsSlice'
 import { fetchSiteSettings } from '../../../store/slices/siteSettingsSlice'
+import { useToast } from '../../../components/toast/ToastProvider'
+import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
+import { CmsContentAreaLoader } from '../CmsLoader'
+import CmsConfirmDialog from '../CmsConfirmDialog'
 import '../../styles/CmsHome.css'
 import '../../styles/CmsSettings.css'
 
@@ -28,6 +32,7 @@ function listsEqual(a, b) {
 
 export default function SettingsManager() {
   const dispatch = useAppDispatch()
+  const toast = useToast()
   const items = useAppSelector(selectCmsSettings)
   const loadStatus = useAppSelector(selectCmsSettingsStatus)
   const saveStatus = useAppSelector(selectCmsSettingsSaveStatus)
@@ -35,7 +40,14 @@ export default function SettingsManager() {
 
   const [draft, setDraft] = useState({})
   const [message, setMessage] = useState('')
+  const [pendingRemove, setPendingRemove] = useState(null)
   const hasData = Object.keys(draft).length > 0
+  const hasList =
+    hasData || loadStatus === 'succeeded' || loadStatus === 'failed'
+  const { contentLoading } = useCmsContentLoader({
+    hasData: hasList,
+    loadStatus,
+  })
 
   useEffect(() => {
     dispatch(fetchCmsSettings())
@@ -83,6 +95,16 @@ export default function SettingsManager() {
       const next = list.filter((_, i) => i !== index)
       return { ...prev, [key]: next.length ? next : [''] }
     })
+  }
+
+  function confirmPendingRemove() {
+    if (!pendingRemove) return
+    if (pendingRemove.type === 'list') {
+      removeListItem(pendingRemove.key, pendingRemove.index)
+    } else if (pendingRemove.type === 'social') {
+      removeSocialItem(pendingRemove.index)
+    }
+    setPendingRemove(null)
   }
 
   function updateSocialItem(index, patch) {
@@ -133,7 +155,10 @@ export default function SettingsManager() {
     const result = await dispatch(saveCmsSettings(entries))
     if (saveCmsSettings.fulfilled.match(result)) {
       setMessage('Settings saved. Public footer and navbar will use these values.')
+      toast.success('Site settings were saved.', 'Saved')
       dispatch(fetchSiteSettings())
+    } else {
+      toast.error(result.payload || error || 'Could not save settings.')
     }
   }
 
@@ -162,7 +187,12 @@ export default function SettingsManager() {
               type="button"
               className="cms-shell__btn cms-shell__btn--primary"
               onClick={handleSave}
-              disabled={!hasData || saveStatus === 'loading' || !dirty}
+              disabled={
+                contentLoading ||
+                !hasData ||
+                saveStatus === 'loading' ||
+                !dirty
+              }
             >
               <span>{saveStatus === 'loading' ? 'Saving…' : 'Save settings'}</span>
               <span className="cms-shell__btn-icon" aria-hidden="true">
@@ -171,14 +201,28 @@ export default function SettingsManager() {
             </button>
           </div>
         </div>
-        {(message || error) && hasData ? (
+        {(message || error) && !contentLoading && hasData ? (
           <p className={`cms-home__status${error ? ' is-error' : ''}`}>
             {error || message}
           </p>
         ) : null}
       </div>
 
-      {hasData ? (
+      {contentLoading ? (
+        <CmsContentAreaLoader label="Loading settings" />
+      ) : null}
+
+      {!contentLoading && !hasData && loadStatus === 'failed' ? (
+        <div className="cms-panel">
+          <h2 className="cms-panel__title">Settings unavailable</h2>
+          <p className="cms-panel__text">
+            {error ||
+              'We couldn’t load settings. Please refresh and try again.'}
+          </p>
+        </div>
+      ) : null}
+
+      {!contentLoading && hasData ? (
       <article className="cms-home__tabpanel cms-panel">
         <div className="cms-home__tabpanel-head">
           <h3 className="cms-home__tabpanel-title">Project defaults</h3>
@@ -286,7 +330,16 @@ export default function SettingsManager() {
                     <button
                       type="button"
                       className="cms-home__danger-btn cms-settings__row-remove"
-                      onClick={() => removeListItem(field.key, index)}
+                      onClick={() =>
+                        setPendingRemove({
+                          type: 'list',
+                          key: field.key,
+                          index,
+                          label:
+                            String(value || '').trim() ||
+                            `${field.itemLabel} ${index + 1}`,
+                        })
+                      }
                       disabled={values.length <= 1}
                     >
                       Remove
@@ -352,7 +405,16 @@ export default function SettingsManager() {
                   <button
                     type="button"
                     className="cms-home__danger-btn cms-settings__row-remove"
-                    onClick={() => removeSocialItem(index)}
+                    onClick={() =>
+                      setPendingRemove({
+                        type: 'social',
+                        index,
+                        label:
+                          item.label ||
+                          item.platform ||
+                          `Social link ${index + 1}`,
+                      })
+                    }
                     disabled={socialLinks.length <= 1}
                   >
                     Remove
@@ -364,6 +426,23 @@ export default function SettingsManager() {
         ) : null}
       </article>
       ) : null}
+
+      <CmsConfirmDialog
+        open={Boolean(pendingRemove)}
+        title="Remove item"
+        description={
+          pendingRemove ? (
+            <>
+              Do you really want to remove{' '}
+              <strong>{pendingRemove.label}</strong>? Save settings to apply
+              this on the live site.
+            </>
+          ) : null
+        }
+        confirmLabel="Remove"
+        onCancel={() => setPendingRemove(null)}
+        onConfirm={confirmPendingRemove}
+      />
     </div>
   )
 }

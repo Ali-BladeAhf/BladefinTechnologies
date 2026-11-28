@@ -12,6 +12,8 @@ import {
   selectCmsLegalStatus,
 } from '../../../store/slices/cms/cmsLegalSlice'
 import { getLegalDocument } from '../../config/legalDocuments'
+import { useToast } from '../../../components/toast/ToastProvider'
+import { apiErrorMessage, apiSuccessMessage } from '../../../lib/apiMessage'
 import '../../styles/CmsHome.css'
 import {
   Field,
@@ -23,6 +25,8 @@ import {
 import SectionNavDropdown from './SectionNavDropdown'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import { CmsContentAreaLoader } from '../CmsLoader'
+import CmsConfirmDialog from '../CmsConfirmDialog'
+import { scrollCmsToSelector } from '../../utils/cmsScroll'
 
 function emptySection() {
   return {
@@ -74,6 +78,7 @@ export default function LegalDocumentManager({ documentId }) {
   const meta = getLegalDocument(documentId)
   const contentKey = meta.key
   const dispatch = useAppDispatch()
+  const toast = useToast()
   const serverDoc = useAppSelector(selectCmsLegalDoc(contentKey))
   const loadStatus = useAppSelector(selectCmsLegalStatus(contentKey))
   const saveStatus = useAppSelector(selectCmsLegalSaveStatus)
@@ -81,6 +86,7 @@ export default function LegalDocumentManager({ documentId }) {
 
   const [draft, setDraft] = useState(null)
   const [message, setMessage] = useState('')
+  const [pendingDelete, setPendingDelete] = useState(null)
   const {
     activeId: activeIndex,
     setActiveId: setActiveIndex,
@@ -214,22 +220,39 @@ export default function LegalDocumentManager({ documentId }) {
       }
     })
     setActiveIndex((prev) => (draft?.data?.sections?.length ?? 0))
+    scrollCmsToSelector('[data-cms-item="legal-active-section"]')
   }
 
-  function removeSection(index) {
-    setDraft((prev) => {
-      if (!prev) return prev
-      return {
-        ...prev,
-        data: {
-          ...prev.data,
-          sections: prev.data.sections.filter((_, i) => i !== index),
-        },
-      }
-    })
-    setActiveIndex((prev) =>
-      Math.max(0, Math.min(prev, (draft?.data?.sections?.length || 1) - 2))
-    )
+  function confirmPendingDelete() {
+    if (pendingDelete == null) return
+    const kind = pendingDelete.kind || 'section'
+
+    if (kind === 'section') {
+      const index = pendingDelete.index
+      setDraft((prev) => {
+        if (!prev) return prev
+        return {
+          ...prev,
+          data: {
+            ...prev.data,
+            sections: prev.data.sections.filter((_, i) => i !== index),
+          },
+        }
+      })
+      setActiveIndex((prev) =>
+        Math.max(0, Math.min(prev, (draft?.data?.sections?.length || 1) - 2)),
+      )
+    } else if (kind === 'block') {
+      removeBlock(pendingDelete.sectionIndex, pendingDelete.blockIndex)
+    } else if (kind === 'item') {
+      removeListItem(
+        pendingDelete.sectionIndex,
+        pendingDelete.blockIndex,
+        pendingDelete.itemIndex,
+      )
+    }
+
+    setPendingDelete(null)
   }
 
   function moveSection(index, delta) {
@@ -287,9 +310,14 @@ export default function LegalDocumentManager({ documentId }) {
     )
 
     if (saveCmsLegalDocument.fulfilled.match(result)) {
-      setMessage(
-        `${meta.label} saved. Public ${meta.publicPath} will show the updated document.`
+      const msg = apiSuccessMessage(
+        result.payload,
+        `${meta.label} saved.`,
       )
+      setMessage(msg)
+      toast.success(msg, 'Saved')
+    } else {
+      toast.error(apiErrorMessage(result.payload || error))
     }
   }
 
@@ -427,7 +455,11 @@ export default function LegalDocumentManager({ documentId }) {
       />
 
       {active && (
-        <article className="cms-home__tabpanel cms-panel" role="tabpanel">
+        <article
+          className="cms-home__tabpanel cms-panel"
+          role="tabpanel"
+          data-cms-item="legal-active-section"
+        >
           <div className="cms-home__tabpanel-head">
             <h3 className="cms-home__tabpanel-title">
               Section {activeIndex + 1}
@@ -452,7 +484,15 @@ export default function LegalDocumentManager({ documentId }) {
               <button
                 type="button"
                 className="cms-home__danger-btn"
-                onClick={() => removeSection(activeIndex)}
+                onClick={() =>
+                  setPendingDelete({
+                    kind: 'section',
+                    index: activeIndex,
+                    label:
+                      active.heading?.trim() || `Section ${activeIndex + 1}`,
+                  })
+                }
+                disabled={sections.length <= 1}
               >
                 Remove
               </button>
@@ -516,7 +556,17 @@ export default function LegalDocumentManager({ documentId }) {
                   <button
                     type="button"
                     className="cms-home__danger-btn"
-                    onClick={() => removeBlock(activeIndex, blockIndex)}
+                    onClick={() =>
+                      setPendingDelete({
+                        kind: 'block',
+                        sectionIndex: activeIndex,
+                        blockIndex,
+                        label:
+                          block.type === 'list'
+                            ? `List ${blockIndex + 1}`
+                            : `Paragraph ${blockIndex + 1}`,
+                      })
+                    }
                   >
                     Remove block
                   </button>
@@ -548,7 +598,15 @@ export default function LegalDocumentManager({ documentId }) {
                             type="button"
                             className="cms-home__danger-btn"
                             onClick={() =>
-                              removeListItem(activeIndex, blockIndex, itemIndex)
+                              setPendingDelete({
+                                kind: 'item',
+                                sectionIndex: activeIndex,
+                                blockIndex,
+                                itemIndex,
+                                label:
+                                  String(item || '').trim().slice(0, 60) ||
+                                  `Item ${itemIndex + 1}`,
+                              })
                             }
                           >
                             Remove item
@@ -591,6 +649,32 @@ export default function LegalDocumentManager({ documentId }) {
       )}
       </>
       ) : null}
+
+      <CmsConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={
+          pendingDelete?.kind === 'block'
+            ? 'Remove block'
+            : pendingDelete?.kind === 'item'
+              ? 'Remove item'
+              : 'Delete section'
+        }
+        description={
+          pendingDelete ? (
+            <>
+              Do you really want to{' '}
+              {pendingDelete.kind === 'section' ? 'delete' : 'remove'}{' '}
+              <strong>{pendingDelete.label}</strong>? Save the document to
+              update the live page.
+            </>
+          ) : null
+        }
+        confirmLabel={
+          pendingDelete?.kind === 'section' ? 'Delete' : 'Remove'
+        }
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={confirmPendingDelete}
+      />
     </div>
   )
 }

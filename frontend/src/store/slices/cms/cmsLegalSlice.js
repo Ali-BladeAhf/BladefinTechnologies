@@ -25,7 +25,7 @@ export const saveCmsLegalDocument = createAsyncThunk(
         status,
       })
       dispatch(fetchContentByKey(key))
-      return { key, doc: res.data }
+      return { key, doc: res.data, message: res.message }
     } catch (err) {
       return rejectWithValue({ key, message: err.message })
     }

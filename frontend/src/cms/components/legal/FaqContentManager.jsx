@@ -12,6 +12,8 @@ import {
   selectCmsLegalStatus,
 } from '../../../store/slices/cms/cmsLegalSlice'
 import { getLegalDocument } from '../../config/legalDocuments'
+import { useToast } from '../../../components/toast/ToastProvider'
+import { apiErrorMessage, apiSuccessMessage } from '../../../lib/apiMessage'
 import '../../styles/CmsHome.css'
 import {
   Field,
@@ -24,6 +26,8 @@ import FaqIconField from './FaqIconField'
 import SectionNavDropdown from './SectionNavDropdown'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import { CmsContentAreaLoader } from '../CmsLoader'
+import CmsConfirmDialog from '../CmsConfirmDialog'
+import { scrollCmsToSelector } from '../../utils/cmsScroll'
 
 const DOC = getLegalDocument('faq')
 const CONTENT_KEY = DOC.key
@@ -65,6 +69,7 @@ function normalizeDraft(doc) {
 
 export default function FaqContentManager() {
   const dispatch = useAppDispatch()
+  const toast = useToast()
   const serverDoc = useAppSelector(selectCmsLegalDoc(CONTENT_KEY))
   const loadStatus = useAppSelector(selectCmsLegalStatus(CONTENT_KEY))
   const saveStatus = useAppSelector(selectCmsLegalSaveStatus)
@@ -72,6 +77,7 @@ export default function FaqContentManager() {
 
   const [draft, setDraft] = useState(null)
   const [message, setMessage] = useState('')
+  const [pendingDelete, setPendingDelete] = useState(null)
   const {
     activeId: activeIndex,
     setActiveId: setActiveIndex,
@@ -131,15 +137,21 @@ export default function FaqContentManager() {
       return { ...prev, data: { ...prev.data, sections } }
     })
     setActiveIndex((prev) => (draft?.data?.sections?.length ?? 0))
+    scrollCmsToSelector('[data-cms-item="faq-active-section"]')
   }
 
-  function removeSection(index) {
+  function confirmRemoveSection() {
+    if (pendingDelete == null) return
+    const index = pendingDelete.index
     setDraft((prev) => {
       if (!prev) return prev
       const sections = prev.data.sections.filter((_, i) => i !== index)
       return { ...prev, data: { ...prev.data, sections } }
     })
-    setActiveIndex((prev) => Math.max(0, Math.min(prev, (draft?.data?.sections?.length || 1) - 2)))
+    setActiveIndex((prev) =>
+      Math.max(0, Math.min(prev, (draft?.data?.sections?.length || 1) - 2)),
+    )
+    setPendingDelete(null)
   }
 
   function moveSection(index, delta) {
@@ -192,7 +204,11 @@ export default function FaqContentManager() {
     )
 
     if (saveCmsLegalDocument.fulfilled.match(result)) {
-      setMessage('FAQ saved. Public /faq will show the updated questions.')
+      const msg = apiSuccessMessage(result.payload, 'FAQ saved.')
+      setMessage(msg)
+      toast.success(msg, 'Saved')
+    } else {
+      toast.error(apiErrorMessage(result.payload || error))
     }
   }
 
@@ -308,7 +324,11 @@ export default function FaqContentManager() {
           />
 
           {active ? (
-            <article className="cms-home__tabpanel cms-panel" role="tabpanel">
+            <article
+              className="cms-home__tabpanel cms-panel"
+              role="tabpanel"
+              data-cms-item="faq-active-section"
+            >
               <div className="cms-home__tabpanel-head">
                 <h3 className="cms-home__tabpanel-title">
                   Question {activeIndex + 1}
@@ -333,7 +353,13 @@ export default function FaqContentManager() {
                   <button
                     type="button"
                     className="cms-home__danger-btn"
-                    onClick={() => removeSection(activeIndex)}
+                    onClick={() =>
+                      setPendingDelete({
+                        index: activeIndex,
+                        label: active.heading?.trim() || `Question ${activeIndex + 1}`,
+                      })
+                    }
+                    disabled={sections.length <= 1}
                   >
                     Remove
                   </button>
@@ -388,6 +414,22 @@ export default function FaqContentManager() {
           ) : null}
         </>
       ) : null}
+
+      <CmsConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete FAQ item"
+        description={
+          pendingDelete ? (
+            <>
+              Delete <strong>{pendingDelete.label}</strong>? Save the section
+              to update the live FAQ page.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={confirmRemoveSection}
+      />
     </div>
   )
 }
