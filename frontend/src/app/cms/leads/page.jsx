@@ -1,14 +1,9 @@
-import CmsStubPage from '../../../cms/components/CmsStubPage'
+import LeadsManager from '../../../cms/components/leads/LeadsManager'
 
 export const metadata = {
   title: 'Leads',
 }
 
-export default function Page() {
-  return (
-    <CmsStubPage
-      title="Leads"
-      description="Review and update contact form submissions."
-    />
-  )
+export default function LeadsPage() {
+  return <LeadsManager />
 }
