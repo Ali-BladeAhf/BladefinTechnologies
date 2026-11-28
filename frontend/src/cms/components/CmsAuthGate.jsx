@@ -683,11 +683,7 @@ export default function CmsAuthGate({ children }) {
   }
 
   if (!ready) {
-    return (
-      <div className="cms-auth">
-        <p className="cms-home__status">Checking CMS access…</p>
-      </div>
-    )
+    return null
   }
 
   // Authenticated change-password: reuse login shell, hide sign-in form.
