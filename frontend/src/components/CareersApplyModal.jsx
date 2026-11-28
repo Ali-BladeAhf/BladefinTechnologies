@@ -11,6 +11,8 @@ import hrInterview from '../assets/images/careers/hr-interview.jpg'
 import { assetSrc } from '../lib/asset'
 import { lenisEase } from '../lib/motion'
 import publicAxios from '../store/api/publicAxios'
+import { useToast } from './toast/ToastProvider'
+import { isValidEmail, toastIfInvalid } from '../lib/formToast'
 import '../styles/CareersApplyModal.css'
 import '../styles/DialogCloseButton.css'
 
@@ -129,6 +131,7 @@ function UploadProgressArt({ progress }) {
 }
 
 export default function CareersApplyModal({ open, roleTitle, roleLocation, onClose }) {
+  const toast = useToast()
   const lenis = useLenis()
   const genderListId = useId()
   const backdropRef = useRef(null)
@@ -679,15 +682,27 @@ export default function CareersApplyModal({ open, roleTitle, roleLocation, onClo
     event.preventDefault()
     if (submitting || cvPhase === 'uploading') return
 
-    if (!form.fullName.trim() || !form.email.trim()) {
+    const ok = toastIfInvalid(toast, [
+      {
+        ok: Boolean(form.fullName.trim()),
+        message: 'Full name is required.',
+      },
+      {
+        ok: Boolean(form.email.trim()),
+        message: 'Email is required.',
+      },
+      {
+        ok: !form.email.trim() || isValidEmail(form.email),
+        message: 'Please enter a valid email address.',
+      },
+      {
+        ok: Boolean(cvFile),
+        message: 'Please attach your CV before submitting.',
+      },
+    ])
+    if (!ok) {
       setStatusError(true)
-      setStatus('Please fill in your name and email.')
-      return
-    }
-
-    if (!cvFile) {
-      setStatusError(true)
-      setStatus('Please attach your CV before submitting.')
+      setStatus('Please complete the required fields.')
       return
     }
 
@@ -713,17 +728,19 @@ export default function CareersApplyModal({ open, roleTitle, roleLocation, onClo
       })
 
       setStatusError(false)
-      setStatus(
+      const ok =
         data?.message ||
-          'Thank you — your application has been sent to our hiring team.',
-      )
+        'Thank you — your application has been sent to our hiring team.'
+      setStatus(ok)
+      toast.success(ok, 'Application sent')
       window.setTimeout(() => closeWithMotionRef.current(), 900)
     } catch (err) {
-      setStatusError(true)
-      setStatus(
+      const msg =
         err.message ||
-          'We could not send your application. Please try again or email hr@bladefintechnologies.com.',
-      )
+        'We could not send your application. Please try again or email hr@bladefintechnologies.com.'
+      setStatusError(true)
+      setStatus(msg)
+      toast.error(msg)
     } finally {
       setSubmitting(false)
     }

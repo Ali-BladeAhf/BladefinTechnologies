@@ -162,7 +162,7 @@
   padding: 0.95rem var(--field-pad-x) 0.35rem;
   border: 1.5px solid rgba(0, 58, 62, 0.18);
   border-radius: var(--field-radius);
-  background: #f5f8f9;
+  background: var(--consult-surface, #ffffff);
   color: var(--color-ink, #1a1f20);
   font-family: inherit;
   font-size: 0.84rem;
@@ -228,7 +228,7 @@
 
 .consult-cta__input:hover {
   border-color: rgba(0, 58, 62, 0.28);
-  background: #f0f5f6;
+  background: var(--consult-surface, #ffffff);
 }
 
 .consult-cta__input:focus {

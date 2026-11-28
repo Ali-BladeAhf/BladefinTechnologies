@@ -9,6 +9,8 @@ import { useAppSelector } from '../store/hooks'
 import { selectContentData } from '../store/slices/contentSlice'
 import { selectContactOfficesSection } from '../store/slices/contact/contactOfficesSlice'
 import { selectContactDetailsSection } from '../store/slices/contact/contactDetailsSlice'
+import { useToast } from './toast/ToastProvider'
+import { isValidEmail, toastIfInvalid } from '../lib/formToast'
 import '../styles/ContactOffices.css'
 
 const initialForm = {
@@ -20,6 +22,7 @@ const initialForm = {
 }
 
 export default function ContactOffices() {
+  const toast = useToast()
   const section = useAppSelector(selectContactOfficesSection)
   const details = useAppSelector(selectContactDetailsSection)
   const location = useAppSelector(selectContentData('location')) || {}
@@ -126,19 +129,35 @@ export default function ContactOffices() {
     event.preventDefault()
     if (submitting) return
 
-    if (!form.name.trim() || !form.email.trim() || !form.phone.trim()) {
+    const ok = toastIfInvalid(toast, [
+      {
+        ok: Boolean(form.name.trim()),
+        message: 'Name is required.',
+      },
+      {
+        ok: Boolean(form.email.trim()),
+        message: 'Email is required.',
+      },
+      {
+        ok: !form.email.trim() || isValidEmail(form.email),
+        message: 'Please enter a valid email address.',
+      },
+      {
+        ok: Boolean(form.phone.trim()),
+        message: 'Phone number is required.',
+      },
+      {
+        ok: Boolean(form.service.trim()),
+        message: 'Please select the service you are interested in.',
+      },
+      {
+        ok: Boolean(form.message.trim()),
+        message: 'Please include a short message for our team.',
+      },
+    ])
+    if (!ok) {
       setStatusError(true)
-      setStatus('Please complete your name, email, and phone number.')
-      return
-    }
-    if (!form.service.trim()) {
-      setStatusError(true)
-      setStatus('Please select the service you are interested in.')
-      return
-    }
-    if (!form.message.trim()) {
-      setStatusError(true)
-      setStatus('Please include a short message for our team.')
+      setStatus('Please complete the required fields.')
       return
     }
 
@@ -158,16 +177,18 @@ export default function ContactOffices() {
       })
       setForm(initialForm)
       setStatusError(false)
-      setStatus(
+      const ok =
         data?.message ||
-          'Thank you — your message has been sent to our team.',
-      )
+        'Thank you — your message has been sent to our team.'
+      setStatus(ok)
+      toast.success(ok, 'Message sent')
     } catch (err) {
-      setStatusError(true)
-      setStatus(
+      const msg =
         err.message ||
-          'We could not send your message. Please try again or email hr@bladefintechnologies.com.',
-      )
+        'We could not send your message. Please try again or email hr@bladefintechnologies.com.'
+      setStatusError(true)
+      setStatus(msg)
+      toast.error(msg)
     } finally {
       setSubmitting(false)
     }
@@ -306,7 +327,11 @@ export default function ContactOffices() {
                 {formCopy.panelText}
               </p>
 
-              <form className="contact-offices__form" onSubmit={handleSubmit}>
+              <form
+                className="contact-offices__form"
+                onSubmit={handleSubmit}
+                noValidate
+              >
                 <div
                   className={`contact-offices__field${form.name ? ' is-filled' : ''}`}
                 >
