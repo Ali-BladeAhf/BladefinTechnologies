@@ -22,3 +22,15 @@ export function middleware(request) {
   if (!pathname.startsWith('/cms')) {
     return NextResponse.next()
   }
+
+  const response = NextResponse.next()
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive')
+
+  if (isPublicCmsPath(pathname)) {
+    return response
+  }
+
+  const gate = request.cookies.get(GATE_COOKIE)?.value
+  if (gate === '1') {
+    return response
+  }
