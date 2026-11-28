@@ -105,7 +105,6 @@ export default function MediaLibraryManager() {
   const [selectedId, setSelectedId] = useState(null)
   const [altDraft, setAltDraft] = useState('')
   const [dropActive, setDropActive] = useState(false)
-
   useEffect(() => {
     const delay = searchQuery.trim() ? 280 : 0
     const timer = window.setTimeout(() => {
