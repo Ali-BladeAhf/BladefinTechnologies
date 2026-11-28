@@ -440,7 +440,16 @@ export default function CmsAuthGate({ children }) {
   function enterCms(nextUser) {
     setUser(nextUser || null)
     setAuthed(true)
-    router.replace(getFirstAllowedHref(getCmsPermissions(nextUser)))
+    const nextPath = searchParams?.get('next')
+    const safeNext =
+      nextPath &&
+      nextPath.startsWith('/cms') &&
+      !nextPath.startsWith('//')
+        ? nextPath
+        : null
+    router.replace(
+      safeNext || getFirstAllowedHref(getCmsPermissions(nextUser)),
+    )
   }
 
   async function handleLogin(event) {
