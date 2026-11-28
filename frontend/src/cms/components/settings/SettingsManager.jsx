@@ -171,13 +171,14 @@ export default function SettingsManager() {
             </button>
           </div>
         </div>
-        {(message || error) && (
+        {(message || error) && hasData ? (
           <p className={`cms-home__status${error ? ' is-error' : ''}`}>
             {error || message}
           </p>
-        )}
+        ) : null}
       </div>
 
+      {hasData ? (
       <article className="cms-home__tabpanel cms-panel">
         <div className="cms-home__tabpanel-head">
           <h3 className="cms-home__tabpanel-title">Project defaults</h3>
