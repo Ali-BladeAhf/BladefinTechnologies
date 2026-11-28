@@ -316,6 +316,7 @@ export default function LegalDocumentManager({ documentId }) {
               type="button"
               className="cms-home__ghost-btn"
               onClick={addSection}
+              disabled={!draft || contentLoading}
             >
               Add section
             </button>
