@@ -24,14 +24,22 @@ export async function connectDB() {
       `MongoDB connected [local/primary] db=${mongoose.connection.name} host=${mongoose.connection.host}`
     )
 
-    // Secondary → Atlas (kept open)
-    atlasConnection = await mongoose
-      .createConnection(env.mongoUriAtlas)
-      .asPromise()
-    console.log(
-      `MongoDB connected [atlas/secondary] db=${atlasConnection.name} host=${atlasConnection.host || 'atlas-srv'}`
-    )
-    console.log('Both Local + Atlas databases are connected.')
+    // Secondary → Atlas (kept open). Non-fatal so local API still boots
+    // when Atlas DNS/network blips (querySrv ECONNREFUSED, etc.).
+    try {
+      atlasConnection = await mongoose
+        .createConnection(env.mongoUriAtlas)
+        .asPromise()
+      console.log(
+        `MongoDB connected [atlas/secondary] db=${atlasConnection.name} host=${atlasConnection.host || 'atlas-srv'}`
+      )
+      console.log('Both Local + Atlas databases are connected.')
+    } catch (atlasErr) {
+      atlasConnection = null
+      console.warn(
+        `Atlas secondary unavailable (local still running): ${atlasErr.message}`
+      )
+    }
     return
   }
 

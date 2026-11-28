@@ -68,8 +68,11 @@ export function getCmsPermissions(user = getCmsUser()) {
 function permissionSatisfied(list, key) {
   if (list.includes(key)) return true
   if (String(key).endsWith('.read')) {
-    const module = String(key).slice(0, -'.read'.length)
-    return list.includes(`${module}.write`) || list.includes(`${module}.execute`)
+    const moduleKey = String(key).slice(0, -'.read'.length)
+    return (
+      list.includes(`${moduleKey}.write`) ||
+      list.includes(`${moduleKey}.execute`)
+    )
   }
   return false
 }
@@ -88,9 +91,9 @@ export function cmsHasAnyPermission(permissions = [], user = getCmsUser()) {
 }
 
 /** Nav/module access: any of read/write/execute on the module. */
-export function cmsCanAccessModule(module, user = getCmsUser()) {
-  if (!module) return true
+export function cmsCanAccessModule(moduleKey, user = getCmsUser()) {
+  if (!moduleKey) return true
   return ['read', 'write', 'execute'].some((action) =>
-    cmsHasPermission(`${module}.${action}`, user),
+    cmsHasPermission(`${moduleKey}.${action}`, user),
   )
 }
