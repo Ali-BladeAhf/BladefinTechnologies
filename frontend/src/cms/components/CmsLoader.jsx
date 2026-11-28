@@ -54,3 +54,13 @@ export function CmsTableLoader({ label = 'Loading', colSpan = 6 }) {
           aria-live="polite"
           aria-busy="true"
           aria-label={label}
+        >
+          <CmsScreenBar />
+        </div>
+      </td>
+    </tr>
+  )
+}
+
+export default CmsPageLoader
+
