@@ -160,7 +160,7 @@ export default function AboutContentManager() {
               type="button"
               className="cms-shell__btn cms-shell__btn--primary"
               onClick={handleSaveAll}
-              disabled={saveStatus === 'loading'}
+              disabled={!draft || contentLoading || saveStatus === 'loading'}
             >
               <span>{saveStatus === 'loading' ? 'Saving…' : 'Save all'}</span>
               <span className="cms-shell__btn-icon" aria-hidden="true">
