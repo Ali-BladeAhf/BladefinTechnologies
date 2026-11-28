@@ -208,6 +208,27 @@
   min-width: 0;
 }
 
+.cms-home__tabpanel--loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: min(22rem, 55vh);
+  padding: 2rem 1rem;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.cms-home__tabpanel--loading .cms-loader--page {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.cms-home__tabpanel--loading .cms-screen-bar {
+  width: min(22rem, 72vw);
+}
+
 .cms-home__tabpanel-head {
   display: flex;
   align-items: center;
