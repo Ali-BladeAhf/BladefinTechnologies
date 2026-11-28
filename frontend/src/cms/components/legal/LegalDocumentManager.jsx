@@ -293,22 +293,7 @@ export default function LegalDocumentManager({ documentId }) {
     }
   }
 
-  if (loadStatus === 'loading' && !draft) {
-    return (
-      <p className="cms-home__status">Loading {meta.label.toLowerCase()} content…</p>
-    )
-  }
-
-  if (!draft) {
-    return (
-      <p className="cms-home__status is-error">
-        {error ||
-          `${meta.label} content is not available yet. Run the content import.`}
-      </p>
-    )
-  }
-
-  const sections = draft.data.sections
+  const sections = draft?.data?.sections || []
   const active = sections[activeIndex] || null
   const cookiesNote = documentId === 'cookies'
 
