@@ -313,7 +313,7 @@ export default function ServicesContentManager() {
               type="button"
               className="cms-shell__btn cms-shell__btn--primary"
               onClick={handleSave}
-              disabled={!draft || saveStatus === 'loading'}
+              disabled={!draft || contentLoading || saveStatus === 'loading'}
             >
               <span>{saveStatus === 'loading' ? 'Saving…' : 'Save service'}</span>
               <span className="cms-shell__btn-icon" aria-hidden="true">
