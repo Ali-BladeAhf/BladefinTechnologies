@@ -26,3 +26,17 @@ export function useCmsContentLoader({
     setHoldLoader(true)
     const timer = window.setTimeout(
       () => setHoldLoader(false),
+      CMS_CONTENT_LOADER_MS,
+    )
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (tabTimerRef.current) window.clearTimeout(tabTimerRef.current)
+    }
+  }, [])
+
+  const serverPending =
+    !hasData && (loadStatus === 'loading' || loadStatus === 'idle')
+  const pageLoading = holdLoader || serverPending
