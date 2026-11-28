@@ -326,7 +326,8 @@ export default function WorkContentManager() {
             </div>
           </article>
         )
-      })}
+      })
+        : null}
     </div>
   )
 }
