@@ -214,7 +214,24 @@ export default function CareersContentManager() {
         </div>
       </div>
 
-      {order.map((sectionId) => {
+      {contentLoading ? (
+        <CmsContentAreaLoader
+          label={tabLoading ? 'Loading section' : 'Loading careers content'}
+        />
+      ) : null}
+
+      {loadFailed ? (
+        <div className="cms-panel">
+          <h2 className="cms-panel__title">Careers content unavailable</h2>
+          <p className="cms-panel__text">
+            {error ||
+              'We couldn’t load the careers page content. Please refresh and try again. If the issue continues, contact your administrator.'}
+          </p>
+        </div>
+      ) : null}
+
+      {!contentLoading && draft
+        ? order.map((sectionId) => {
         const section = draft.sections?.[sectionId]
         if (!section || activeId !== sectionId) return null
         const meta = SECTION_META.find((s) => s.id === sectionId)
