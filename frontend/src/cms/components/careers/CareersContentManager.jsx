@@ -146,18 +146,6 @@ export default function CareersContentManager() {
     }
   }
 
-  if (loadStatus === 'loading' && !draft) {
-    return <p className="cms-home__status">Loading careers content…</p>
-  }
-
-  if (!draft) {
-    return (
-      <p className="cms-home__status is-error">
-        {error || 'Careers content is not available yet. Run the content import.'}
-      </p>
-    )
-  }
-
   return (
     <div className="cms-home">
       <div className="cms-home__header">
