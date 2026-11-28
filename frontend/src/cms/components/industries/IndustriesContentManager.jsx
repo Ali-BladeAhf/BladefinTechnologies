@@ -171,12 +171,14 @@ export default function IndustriesContentManager() {
             </button>
           </div>
         </div>
-        {(message || error) && (
+        {(message || error) && !contentLoading ? (
           <p className={`cms-home__status${error ? ' is-error' : ''}`}>
             {error || message}
           </p>
-        )}
+        ) : null}
       </div>
+
+      
 
       <div className="cms-home__tabs-bar">
         <div
