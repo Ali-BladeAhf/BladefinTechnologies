@@ -23,7 +23,7 @@ export const updateCmsService = createAsyncThunk(
       const { data } = await cmsAxios.put(`/services/${id}`, body)
       await dispatch(fetchCmsServices())
       dispatch(fetchServices())
-      return data.data
+      return { data: data.data, message: data.message }
     } catch (err) {
       return rejectWithValue(err.message)
     }

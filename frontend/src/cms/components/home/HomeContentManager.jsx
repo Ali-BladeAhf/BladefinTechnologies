@@ -13,6 +13,8 @@ import {
   selectCmsHomeStatus,
 } from '../../../store/slices/cms/cmsHomeSlice'
 import { HOME_CMS_SECTIONS } from '../../config/homeSections'
+import { useToast } from '../../../components/toast/ToastProvider'
+import { apiErrorMessage, apiSuccessMessage } from '../../../lib/apiMessage'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsImageField from '../CmsImageField'
 import { CmsContentAreaLoader } from '../CmsLoader'
@@ -62,6 +64,7 @@ function TextArea({ value, onChange, ...rest }) {
 
 export default function HomeContentManager() {
   const dispatch = useAppDispatch()
+  const toast = useToast()
   const home = useAppSelector(selectCmsHomeData)
   const saveStatus = useAppSelector(selectCmsHomeSaveStatus)
   const error = useAppSelector(selectCmsHomeError)
@@ -125,7 +128,11 @@ export default function HomeContentManager() {
       })
     )
     if (saveCmsHomeDocument.fulfilled.match(result)) {
-      setMessage('Home page content saved.')
+      const msg = apiSuccessMessage(result.payload, 'Home page saved.')
+      setMessage(msg)
+      toast.success(msg, 'Saved')
+    } else {
+      toast.error(apiErrorMessage(result.payload || error))
     }
   }
 
@@ -140,7 +147,11 @@ export default function HomeContentManager() {
       })
     )
     if (saveCmsHomeSection.fulfilled.match(result)) {
-      setMessage(`Saved “${draft.sections[sectionId].label || sectionId}”.`)
+      const msg = apiSuccessMessage(result.payload, 'Home section saved.')
+      setMessage(msg)
+      toast.success(msg, 'Saved')
+    } else {
+      toast.error(apiErrorMessage(result.payload || error))
     }
   }
 

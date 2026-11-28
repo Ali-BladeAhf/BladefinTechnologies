@@ -13,6 +13,7 @@ import {
   selectCmsContactStatus,
 } from '../../../store/slices/cms/cmsContactSlice'
 import { CONTACT_CMS_SECTIONS } from '../../config/contactSections'
+import { useToast } from '../../../components/toast/ToastProvider'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsImageField from '../CmsImageField'
 import { CmsContentAreaLoader } from '../CmsLoader'
@@ -62,6 +63,7 @@ function TextArea({ value, onChange, ...rest }) {
 
 export default function ContactContentManager() {
   const dispatch = useAppDispatch()
+  const toast = useToast()
   const contact = useAppSelector(selectCmsContactData)
   const saveStatus = useAppSelector(selectCmsContactSaveStatus)
   const error = useAppSelector(selectCmsContactError)
@@ -127,6 +129,9 @@ export default function ContactContentManager() {
     )
     if (saveCmsContactDocument.fulfilled.match(result)) {
       setMessage('Contact page saved.')
+      toast.success('All Contact sections were saved.', 'Saved')
+    } else {
+      toast.error(result.payload || error || 'Could not save Contact page.')
     }
   }
 
@@ -141,7 +146,11 @@ export default function ContactContentManager() {
       })
     )
     if (saveCmsContactSection.fulfilled.match(result)) {
-      setMessage(`${draft.sections[sectionId].label || sectionId} saved.`)
+      const label = draft.sections[sectionId].label || sectionId
+      setMessage(`${label} saved.`)
+      toast.success(`${label} changes were saved to the server.`, 'Saved')
+    } else {
+      toast.error(result.payload || error || 'Could not save this section.')
     }
   }
 

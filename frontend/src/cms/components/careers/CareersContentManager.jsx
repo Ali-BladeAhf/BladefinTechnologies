@@ -14,6 +14,7 @@ import {
   selectCmsCareersStatus,
 } from '../../../store/slices/cms/cmsCareersSlice'
 import { CAREERS_CMS_SECTIONS } from '../../config/careersSections'
+import { useToast } from '../../../components/toast/ToastProvider'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsImageField from '../CmsImageField'
 import { CmsContentAreaLoader } from '../CmsLoader'
@@ -63,6 +64,7 @@ function TextArea({ value, onChange, ...rest }) {
 
 export default function CareersContentManager() {
   const dispatch = useAppDispatch()
+  const toast = useToast()
   const careers = useAppSelector(selectCmsCareersData)
   const saveStatus = useAppSelector(selectCmsCareersSaveStatus)
   const error = useAppSelector(selectCmsCareersError)
@@ -128,6 +130,9 @@ export default function CareersContentManager() {
     )
     if (saveCmsCareersDocument.fulfilled.match(result)) {
       setMessage('Careers page saved.')
+      toast.success('All Careers sections were saved.', 'Saved')
+    } else {
+      toast.error(result.payload || error || 'Could not save Careers page.')
     }
   }
 
@@ -142,7 +147,11 @@ export default function CareersContentManager() {
       })
     )
     if (saveCmsCareersSection.fulfilled.match(result)) {
-      setMessage(`${draft.sections[sectionId].label || sectionId} saved.`)
+      const label = draft.sections[sectionId].label || sectionId
+      setMessage(`${label} saved.`)
+      toast.success(`${label} changes were saved to the server.`, 'Saved')
+    } else {
+      toast.error(result.payload || error || 'Could not save this section.')
     }
   }
 

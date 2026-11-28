@@ -13,6 +13,7 @@ import {
   selectCmsAboutStatus,
 } from '../../../store/slices/cms/cmsAboutSlice'
 import { ABOUT_CMS_SECTIONS } from '../../config/aboutSections'
+import { useToast } from '../../../components/toast/ToastProvider'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsImageField from '../CmsImageField'
 import { CmsContentAreaLoader } from '../CmsLoader'
@@ -62,6 +63,7 @@ function TextArea({ value, onChange, ...rest }) {
 
 export default function AboutContentManager() {
   const dispatch = useAppDispatch()
+  const toast = useToast()
   const about = useAppSelector(selectCmsAboutData)
   const saveStatus = useAppSelector(selectCmsAboutSaveStatus)
   const error = useAppSelector(selectCmsAboutError)
@@ -126,6 +128,9 @@ export default function AboutContentManager() {
     )
     if (saveCmsAboutDocument.fulfilled.match(result)) {
       setMessage('About page saved.')
+      toast.success('All About sections were saved.', 'Saved')
+    } else {
+      toast.error(result.payload || error || 'Could not save About page.')
     }
   }
 
@@ -140,7 +145,11 @@ export default function AboutContentManager() {
       })
     )
     if (saveCmsAboutSection.fulfilled.match(result)) {
-      setMessage(`${draft.sections[sectionId].label || sectionId} saved.`)
+      const label = draft.sections[sectionId].label || sectionId
+      setMessage(`${label} saved.`)
+      toast.success(`${label} changes were saved to the server.`, 'Saved')
+    } else {
+      toast.error(result.payload || error || 'Could not save this section.')
     }
   }
 

@@ -12,6 +12,8 @@ import {
   selectCmsServicesStatus,
   updateCmsService,
 } from '../../../store/slices/cms/cmsServicesSlice'
+import { useToast } from '../../../components/toast/ToastProvider'
+import { apiErrorMessage, apiSuccessMessage } from '../../../lib/apiMessage'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsImageField from '../CmsImageField'
 import SectionNavDropdown from '../legal/SectionNavDropdown'
@@ -69,6 +71,24 @@ function textToParagraphs(text) {
     .filter(Boolean)
 }
 
+function normalizeSectionImages(section = {}) {
+  const images = Array.isArray(section.images) ? [...section.images] : []
+  while (images.length < 2) {
+    images.push({ src: '', alt: '' })
+  }
+  return {
+    ...section,
+    eyebrow: section.eyebrow || '',
+    title: section.title || '',
+    paragraphs: Array.isArray(section.paragraphs) ? section.paragraphs : [],
+    gallery: section.gallery || '',
+    images: images.slice(0, 2).map((img) => ({
+      src: img?.src || '',
+      alt: img?.alt || '',
+    })),
+  }
+}
+
 function normalizeService(service) {
   const clone = structuredClone(service || {})
   clone.logo = clone.logo || { src: '', alt: '' }
@@ -76,8 +96,8 @@ function normalizeService(service) {
   while (clone.signals.length < 3) {
     clone.signals.push({ label: '', detail: '' })
   }
-  clone.overview = clone.overview || { eyebrow: '', title: '', paragraphs: [], gallery: '' }
-  clone.delivery = clone.delivery || { eyebrow: '', title: '', paragraphs: [], gallery: '' }
+  clone.overview = normalizeSectionImages(clone.overview)
+  clone.delivery = normalizeSectionImages(clone.delivery)
   clone.approach = clone.approach || {
     eyebrow: '',
     title: '',
@@ -112,6 +132,7 @@ const EDITOR_TABS = [
 
 export default function ServicesContentManager() {
   const dispatch = useAppDispatch()
+  const toast = useToast()
   const items = useAppSelector(selectCmsServices)
   const loadStatus = useAppSelector(selectCmsServicesStatus)
   const saveStatus = useAppSelector(selectCmsServicesSaveStatus)
@@ -174,6 +195,17 @@ export default function ServicesContentManager() {
     })
   }
 
+  function updateSectionImage(sectionKey, index, patch) {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const section = normalizeSectionImages(prev[sectionKey])
+      const images = section.images.map((img, i) =>
+        i === index ? { ...img, ...patch } : img,
+      )
+      return { ...prev, [sectionKey]: { ...section, images } }
+    })
+  }
+
   function updateSignal(index, patch) {
     setDraft((prev) => {
       if (!prev) return prev
@@ -228,12 +260,20 @@ export default function ServicesContentManager() {
         paragraphs: Array.isArray(draft.overview.paragraphs)
           ? draft.overview.paragraphs
           : textToParagraphs(draft.overview.paragraphsText),
+        images: (draft.overview.images || []).map((img) => ({
+          src: img?.src || '',
+          alt: img?.alt || '',
+        })),
       },
       delivery: {
         ...draft.delivery,
         paragraphs: Array.isArray(draft.delivery.paragraphs)
           ? draft.delivery.paragraphs
           : textToParagraphs(draft.delivery.paragraphsText),
+        images: (draft.delivery.images || []).map((img) => ({
+          src: img?.src || '',
+          alt: img?.alt || '',
+        })),
       },
       approach: {
         ...draft.approach,
@@ -277,7 +317,11 @@ export default function ServicesContentManager() {
       updateCmsService({ id: draft._id, data: payload }),
     )
     if (updateCmsService.fulfilled.match(result)) {
-      setMessage('Service saved. Public page will show updates after refresh.')
+      const msg = apiSuccessMessage(result.payload, 'Service saved.')
+      setMessage(msg)
+      toast.success(msg, 'Saved')
+    } else {
+      toast.error(apiErrorMessage(result.payload || error))
     }
   }
 
@@ -518,7 +562,8 @@ export default function ServicesContentManager() {
               <div className="cms-home__tabpanel-head">
                 <h3 className="cms-home__tabpanel-title">Overview</h3>
                 <span className="cms-home__section-meta">
-                  Practice focus block — blank lines separate paragraphs
+                  Practice focus copy and the two stacked images on the public
+                  page — blank lines separate paragraphs
                 </span>
               </div>
               <div className="cms-home__grid">
@@ -526,12 +571,6 @@ export default function ServicesContentManager() {
                   <TextInput
                     value={draft.overview.eyebrow}
                     onChange={(v) => updateNested('overview', { eyebrow: v })}
-                  />
-                </Field>
-                <Field label="Gallery key">
-                  <TextInput
-                    value={draft.overview.gallery}
-                    onChange={(v) => updateNested('overview', { gallery: v })}
                   />
                 </Field>
                 <Field label="Title" full>
@@ -551,6 +590,21 @@ export default function ServicesContentManager() {
                     }
                   />
                 </Field>
+                {(draft.overview.images || []).map((image, imageIndex) => (
+                  <CmsImageField
+                    key={`overview-image-${imageIndex}`}
+                    label={`Overview image ${imageIndex + 1}`}
+                    folder="services"
+                    value={image.src || ''}
+                    altValue={image.alt || ''}
+                    onChange={(v) =>
+                      updateSectionImage('overview', imageIndex, { src: v })
+                    }
+                    onAltChange={(v) =>
+                      updateSectionImage('overview', imageIndex, { alt: v })
+                    }
+                  />
+                ))}
               </div>
             </article>
           ) : null}
@@ -560,7 +614,8 @@ export default function ServicesContentManager() {
               <div className="cms-home__tabpanel-head">
                 <h3 className="cms-home__tabpanel-title">Delivery</h3>
                 <span className="cms-home__section-meta">
-                  How we deliver block — blank lines separate paragraphs
+                  Delivery copy and the two stacked images on the public page —
+                  blank lines separate paragraphs
                 </span>
               </div>
               <div className="cms-home__grid">
@@ -568,12 +623,6 @@ export default function ServicesContentManager() {
                   <TextInput
                     value={draft.delivery.eyebrow}
                     onChange={(v) => updateNested('delivery', { eyebrow: v })}
-                  />
-                </Field>
-                <Field label="Gallery key">
-                  <TextInput
-                    value={draft.delivery.gallery}
-                    onChange={(v) => updateNested('delivery', { gallery: v })}
                   />
                 </Field>
                 <Field label="Title" full>
@@ -593,6 +642,21 @@ export default function ServicesContentManager() {
                     }
                   />
                 </Field>
+                {(draft.delivery.images || []).map((image, imageIndex) => (
+                  <CmsImageField
+                    key={`delivery-image-${imageIndex}`}
+                    label={`Delivery image ${imageIndex + 1}`}
+                    folder="services"
+                    value={image.src || ''}
+                    altValue={image.alt || ''}
+                    onChange={(v) =>
+                      updateSectionImage('delivery', imageIndex, { src: v })
+                    }
+                    onAltChange={(v) =>
+                      updateSectionImage('delivery', imageIndex, { alt: v })
+                    }
+                  />
+                ))}
               </div>
             </article>
           ) : null}

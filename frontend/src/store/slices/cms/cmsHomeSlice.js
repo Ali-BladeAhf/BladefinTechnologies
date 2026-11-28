@@ -24,7 +24,7 @@ export const saveCmsHomeDocument = createAsyncThunk(
         data,
       })
       dispatch(fetchHomePage())
-      return res.data
+      return { data: res.data, message: res.message }
     } catch (err) {
       return rejectWithValue(err.message)
     }
@@ -44,6 +44,7 @@ export const saveCmsHomeSection = createAsyncThunk(
       return {
         section: res.data,
         page: page.data.data,
+        message: res.message,
       }
     } catch (err) {
       return rejectWithValue(err.message)
@@ -103,8 +104,8 @@ const cmsHomeSlice = createSlice({
       })
       .addCase(saveCmsHomeDocument.fulfilled, (state, action) => {
         state.saveStatus = 'succeeded'
-        state.doc = action.payload
-        state.data = action.payload
+        state.doc = action.payload?.data ?? action.payload
+        state.data = action.payload?.data ?? action.payload
       })
       .addCase(saveCmsHomeDocument.rejected, (state, action) => {
         state.saveStatus = 'failed'

@@ -252,6 +252,26 @@
   color: var(--color-muted);
 }
 
+/* Repeatable CMS list rows (industry cards, engagements, etc.) */
+.cms-home__repeatable {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(0, 58, 62, 0.1);
+}
+
+.cms-home__repeatable .cms-home__tabpanel-head {
+  margin-bottom: 0.65rem;
+}
+
+.cms-home__item-index {
+  display: inline-block;
+  margin-right: 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--color-accent, #0a8a8f);
+}
+
 .cms-home__grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
@@ -1261,13 +1281,11 @@
 
 /* Open Roles — filters sit on the page (no panel chrome) */
 .cms-roles-filters {
-  display: grid;
-  grid-template-columns:
-    minmax(11rem, 1.35fr)
-    repeat(2, minmax(9.5rem, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
   gap: 0.7rem 0.75rem;
-  align-items: end;
-  justify-content: start;
   margin: 0.15rem 0 1rem;
   padding: 0;
   background: transparent;
@@ -1282,6 +1300,9 @@
 }
 
 .cms-roles-filters__search-field {
+  flex: 0 1 17.5rem;
+  width: 17.5rem;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -1304,22 +1325,16 @@
 }
 
 .cms-roles-filters__select-field {
-  width: 100%;
-}
-
-@media (max-width: 900px) {
-  .cms-roles-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .cms-roles-filters__search-field {
-    grid-column: 1 / -1;
-  }
+  flex: 0 1 10.5rem;
+  width: 10.5rem;
+  max-width: 100%;
 }
 
 @media (max-width: 560px) {
-  .cms-roles-filters {
-    grid-template-columns: minmax(0, 1fr);
+  .cms-roles-filters__search-field,
+  .cms-roles-filters__select-field {
+    flex: 1 1 100%;
+    width: 100%;
   }
 }
 
@@ -1347,11 +1362,21 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.55rem;
+  gap: 0.4rem;
   width: 100%;
   text-align: left;
-  padding-top: 0.75rem;
-  border-top: 1px solid rgba(0, 58, 62, 0.12);
+  margin-top: 0.15rem;
+  padding: 0.45rem 0.85rem 0;
+  border-top: 0;
+}
+
+.cms-roles-preview__toolbar::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 1px;
+  margin: 0 0 0.15rem;
+  background: rgba(0, 58, 62, 0.14);
 }
 
 .cms-roles-preview__meta {
@@ -1400,10 +1425,38 @@
 
 .cms-roles-preview__card-list .careers-roles__card {
   width: 100%;
+  /* Drop fixed public-card height so content isn’t padded with empty space */
+  height: auto;
+  min-height: 0;
 }
 
-.cms-roles-preview__card-list .careers-roles__btn {
-  pointer-events: none;
+.cms-roles-preview__card-list .careers-roles__card-shell {
+  height: auto;
+}
+
+/* Dashboard-only card insets — keep public careers cards unchanged */
+.cms-roles-preview__card-list .careers-roles__meta {
+  margin-right: 1.75rem;
+  margin-left: 3.15rem;
+  max-width: calc(100% - 11.25rem);
+}
+
+.cms-roles-preview__card-list .careers-roles__card-overlay {
+  /* Kill public-card `margin-top: auto` so titles sit under meta, not mid-card */
+  margin-top: 1.1rem;
+  margin-right: 1.75rem;
+  margin-bottom: 1rem;
+  margin-left: 1.75rem;
+  max-width: calc(100% - 3.5rem);
+}
+
+.cms-roles-preview__card-list .careers-roles__card-overlay--low {
+  margin-left: 1.75rem;
+}
+
+.cms-roles-preview__card-list .careers-roles__card-overlay--high {
+  margin-left: 3.15rem;
+  max-width: calc(100% - 4.9rem);
 }
 
 @media (max-width: 1100px) {
