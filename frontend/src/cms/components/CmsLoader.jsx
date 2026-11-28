@@ -12,3 +12,17 @@ function CmsScreenBar({ className = '' }) {
       className={`cms-screen-bar${className ? ` ${className}` : ''}`}
       aria-hidden="true"
     />
+  )
+}
+
+/** Content-area page loader — keep page headings/actions outside this component. */
+export function CmsPageLoader({ label = 'Loading', className = '' }) {
+  return (
+    <div
+      className={`cms-loader cms-loader--page${className ? ` ${className}` : ''}`}
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      aria-label={label}
+    >
+      <CmsScreenBar />
