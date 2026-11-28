@@ -1,6 +1,18 @@
 const TOKEN_KEY = 'bladefin_cms_token'
 const SESSION_KEY = 'bladefin_cms_session_key'
 const USER_KEY = 'bladefin_cms_user'
+/** Lightweight gate cookie for Next middleware (not the JWT). */
+export const CMS_GATE_COOKIE = 'bladefin_cms_gate'
+
+export function ensureCmsGateCookie() {
+  if (typeof document === 'undefined') return
+  document.cookie = `${CMS_GATE_COOKIE}=1; Path=/; SameSite=Lax; Max-Age=${60 * 60 * 24 * 7}`
+}
+
+function clearCmsGateCookie() {
+  if (typeof document === 'undefined') return
+  document.cookie = `${CMS_GATE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`
+}
 
 export function getCmsToken() {
   if (typeof window === 'undefined') return null
