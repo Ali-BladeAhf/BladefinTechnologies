@@ -756,10 +756,6 @@ export default function RolesManager() {
       </div>
 
       <div className="cms-roles-preview">
-        {loadStatus === 'loading' && !sortedJobs.length ? (
-          <p className="cms-home__status">Loading jobs…</p>
-        ) : null}
-
         {sortedJobs.length ? (
           <div
             className="cms-roles-preview__grid"
