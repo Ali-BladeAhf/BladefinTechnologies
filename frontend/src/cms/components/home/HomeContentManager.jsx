@@ -144,21 +144,6 @@ export default function HomeContentManager() {
     }
   }
 
-  if (!draft && (loadStatus === 'loading' || loadStatus === 'idle')) {
-    return <div className="cms-panel" aria-busy="true">Loading home content…</div>
-  }
-
-  if (!draft) {
-    return (
-      <div className="cms-panel">
-        <h2 className="cms-panel__title">Home content unavailable</h2>
-        <p className="cms-panel__text">
-          Run <code>npm run import:content</code> in the backend, then refresh.
-        </p>
-      </div>
-    )
-  }
-
   return (
     <div className="cms-home">
       <div className="cms-home__header">
