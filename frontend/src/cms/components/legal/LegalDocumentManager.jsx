@@ -589,6 +589,8 @@ export default function LegalDocumentManager({ documentId }) {
           No sections yet. Click Add section to create one.
         </p>
       )}
+      </>
+      ) : null}
     </div>
   )
 }
