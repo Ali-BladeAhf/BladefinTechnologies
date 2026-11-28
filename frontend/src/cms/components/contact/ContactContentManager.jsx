@@ -281,7 +281,8 @@ export default function ContactContentManager() {
             </div>
           </article>
         )
-      })}
+      })
+        : null}
     </div>
   )
 }
