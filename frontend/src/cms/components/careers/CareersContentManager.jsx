@@ -14,7 +14,9 @@ import {
   selectCmsCareersStatus,
 } from '../../../store/slices/cms/cmsCareersSlice'
 import { CAREERS_CMS_SECTIONS } from '../../config/careersSections'
+import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsImageField from '../CmsImageField'
+import { CmsContentAreaLoader } from '../CmsLoader'
 import '../../styles/CmsHome.css'
 
 const SECTION_META = CAREERS_CMS_SECTIONS
