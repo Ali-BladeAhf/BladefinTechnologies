@@ -201,7 +201,8 @@ export default function ContactContentManager() {
                 aria-controls={`contact-panel-${sectionId}`}
                 tabIndex={isActive ? 0 : -1}
                 className={`cms-home__btn-group-item${isActive ? ' is-active' : ''}`}
-                onClick={() => setActiveId(sectionId)}
+                onClick={() => selectTab(sectionId)}
+                disabled={pageLoading || (tabLoading && !isActive)}
               >
                 <span className="cms-home__tab-label">{label}</span>
               </button>
