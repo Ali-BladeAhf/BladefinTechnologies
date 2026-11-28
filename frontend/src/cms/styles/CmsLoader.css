@@ -50,3 +50,29 @@
  */
 .cms-screen-bar {
   display: block;
+  --height-of-loader: 4px;
+  --loader-color: var(--color-accent, #0a8a8f);
+  width: min(20rem, 70vw);
+  height: var(--height-of-loader);
+  border-radius: 30px;
+  background-color: rgba(0, 58, 62, 0.14);
+  position: relative;
+}
+
+.cms-screen-bar::before {
+  content: '';
+  position: absolute;
+  background: var(--loader-color);
+  top: 0;
+  left: 0;
+  width: 0%;
+  height: 100%;
+  border-radius: 30px;
+  animation: cms-screen-bar-moving 1s ease-in-out infinite;
+}
+
+@keyframes cms-screen-bar-moving {
+  50% {
+    width: 100%;
+  }
+
