@@ -280,7 +280,8 @@ export default function AboutContentManager() {
             </div>
           </article>
         )
-      })}
+      })
+        : null}
     </div>
   )
 }
