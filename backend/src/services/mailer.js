@@ -263,7 +263,10 @@ async function sendViaEmailWebhook(payload) {
   const secret = String(process.env.EMAIL_WEBHOOK_SECRET || '').trim()
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(secret ? { 'x-email-secret': secret } : {}),
+    },
     body: JSON.stringify({
       secret: secret || undefined,
       to: payload.to,
@@ -276,11 +279,17 @@ async function sendViaEmailWebhook(payload) {
       from: env.smtp.from || env.smtp.user,
     }),
   })
+  const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    const body = await res.text().catch(() => '')
-    throw new Error(`Email webhook HTTP ${res.status}: ${body.slice(0, 180)}`)
+    throw new Error(
+      data?.message ||
+        `Email webhook HTTP ${res.status}: ${JSON.stringify(data).slice(0, 180)}`,
+    )
   }
-  return { messageId: `webhook-${Date.now()}`, provider: 'webhook' }
+  return {
+    messageId: data?.messageId || `webhook-${Date.now()}`,
+    provider: 'webhook',
+  }
 }
 
 async function sendViaSmtpWithFallback(payload) {
