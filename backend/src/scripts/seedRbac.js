@@ -160,30 +160,45 @@ async function removeDemoStaff() {
   }
 }
 
-async function upsertAdmin(rolesBySlug, { required = true } = {}) {
-  const email = String(env.smtp.user || '')
+function resolveAdminCredentials() {
+  const email = String(
+    process.env.CMS_ADMIN_EMAIL || env.smtp.user || '',
+  )
     .trim()
     .toLowerCase()
-  const password = String(env.smtp.pass || '')
+  const password = String(
+    process.env.CMS_ADMIN_PASSWORD || env.smtp.pass || '',
+  )
+  return { email, password }
+}
+
+async function upsertAdmin(rolesBySlug, { required = true } = {}) {
+  const { email, password } = resolveAdminCredentials()
 
   if (!email || !password) {
     if (required) {
       throw new Error(
-        'SMTP_USER and SMTP_PASS must be set to seed the admin account.',
+        'Set CMS_ADMIN_EMAIL/CMS_ADMIN_PASSWORD or SMTP_USER/SMTP_PASS to seed the admin account.',
       )
     }
-    console.log('  SMTP admin skipped (SMTP_USER / SMTP_PASS not set)')
+    console.warn(
+      '  admin skipped (set CMS_ADMIN_EMAIL/CMS_ADMIN_PASSWORD or SMTP_USER/SMTP_PASS)',
+    )
     return null
   }
 
   if (password.length < 8) {
     if (required) {
       throw new Error(
-        'SMTP_PASS must be at least 8 characters (User password rule).',
+        'Admin password must be at least 8 characters (User password rule).',
       )
     }
-    console.log('  SMTP admin skipped (SMTP_PASS shorter than 8 characters)')
+    console.warn('  admin skipped (password shorter than 8 characters)')
     return null
+  }
+
+  if (!rolesBySlug.admin) {
+    throw new Error('Administrator role missing — cannot seed admin user.')
   }
 
   const adminRole = rolesBySlug.admin
@@ -221,7 +236,18 @@ export async function ensureRbacSeed() {
   const rolesBySlug = await upsertRoles()
   await removeDemoStaff()
   await cleanupObsoleteRoles(rolesBySlug)
-  await upsertAdmin(rolesBySlug, { required: false })
+  const admin = await upsertAdmin(rolesBySlug, { required: false })
+  if (!admin) {
+    const existingAdmins = await User.countDocuments({
+      role: 'admin',
+      isActive: true,
+    })
+    if (!existingAdmins) {
+      console.error(
+        '  WARNING: no active CMS admin user — login will fail until SMTP_USER/SMTP_PASS (or CMS_ADMIN_*) are set on this host',
+      )
+    }
+  }
   console.log('RBAC ensure complete')
   return rolesBySlug
 }
