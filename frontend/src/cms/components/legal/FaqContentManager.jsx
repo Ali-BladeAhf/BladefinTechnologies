@@ -27,6 +27,7 @@ import SectionNavDropdown from './SectionNavDropdown'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import { CmsContentAreaLoader } from '../CmsLoader'
 import CmsConfirmDialog from '../CmsConfirmDialog'
+import CmsEmptyState from '../CmsEmptyState'
 import { scrollCmsToSelector } from '../../utils/cmsScroll'
 
 const DOC = getLegalDocument('faq')
@@ -408,9 +409,11 @@ export default function FaqContentManager() {
           ) : null}
 
           {!sections.length ? (
-            <p className="cms-home__status">
-              No questions yet. Click Add question to create one.
-            </p>
+            <CmsEmptyState
+              icon="lucide:circle-help"
+              title="No questions yet"
+              description="Add a question to grow the FAQ list."
+            />
           ) : null}
         </>
       ) : null}
@@ -421,8 +424,8 @@ export default function FaqContentManager() {
         description={
           pendingDelete ? (
             <>
-              Delete <strong>{pendingDelete.label}</strong>? Save the section
-              to update the live FAQ page.
+              This will remove <strong>{pendingDelete.label}</strong> from the
+              editor. Save the section afterward to publish the change.
             </>
           ) : null
         }
