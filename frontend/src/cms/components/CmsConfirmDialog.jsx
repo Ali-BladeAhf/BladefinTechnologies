@@ -1,5 +1,7 @@
 'use client'
 
+import { createPortal } from 'react-dom'
+import AppIcon from '../../components/AppIcon'
 import '../styles/CmsHome.css'
 import '../styles/CmsRbac.css'
 
@@ -18,8 +20,15 @@ export default function CmsConfirmDialog({
   onCancel,
 }) {
   if (!open) return null
+  if (typeof document === 'undefined') return null
+  const isSignOut = /sign out/i.test(confirmLabel) || /sign out/i.test(title)
+  const confirmIcon = isSignOut
+    ? 'lucide:log-out'
+    : danger
+      ? 'lucide:trash-2'
+      : 'lucide:check'
 
-  return (
+  return createPortal(
     <div className="cms-rbac__modal-root" role="dialog" aria-modal="true">
       <div className="cms-rbac__modal">
         <div className="cms-rbac__modal-head">
@@ -33,24 +42,39 @@ export default function CmsConfirmDialog({
         <div className="cms-rbac__modal-actions">
           <button
             type="button"
-            className="cms-home__ghost-btn"
+            className="cms-home__ghost-btn cms-rbac__action-btn"
             onClick={onCancel}
             disabled={busy}
           >
+            <AppIcon icon="lucide:x" size={14} />
             {cancelLabel}
           </button>
           <button
             type="button"
             className={
-              danger ? 'cms-home__danger-btn' : 'cms-shell__btn cms-shell__btn--primary'
+              danger
+                ? 'cms-home__danger-btn cms-rbac__action-btn'
+                : 'cms-shell__btn cms-shell__btn--primary'
             }
             onClick={onConfirm}
             disabled={busy}
+            aria-busy={busy}
           >
-            {busy ? 'Working…' : confirmLabel}
+            {!busy ? <AppIcon icon={confirmIcon} size={14} /> : null}
+            {busy ? (
+              <span className="cms-rbac__btn-spinner" aria-hidden="true">
+                <AppIcon
+                  icon="lucide:loader-circle"
+                  size={16}
+                  className="cms-rbac__btn-spinner-icon"
+                />
+              </span>
+            ) : null}
+            <span>{confirmLabel}</span>
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
