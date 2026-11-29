@@ -19,6 +19,7 @@ import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsConfirmDialog from '../CmsConfirmDialog'
 import CmsImageField from '../CmsImageField'
 import { CmsContentAreaLoader } from '../CmsLoader'
+import CmsEmptyState from '../CmsEmptyState'
 import { scrollCmsToSelector } from '../../utils/cmsScroll'
 import '../../styles/CmsHome.css'
 
@@ -737,9 +738,11 @@ function EngagementsEditor({ section, onChange }) {
       ))}
 
       {items.length === 0 ? (
-        <p className="cms-home__hint">
-          No engagements yet. Click Add engagement to create one.
-        </p>
+        <CmsEmptyState
+          icon="lucide:folder-kanban"
+          title="No engagements yet"
+          description="Add an engagement to highlight recent client work."
+        />
       ) : null}
 
       <CmsConfirmDialog
@@ -748,8 +751,8 @@ function EngagementsEditor({ section, onChange }) {
         description={
           pendingDelete ? (
             <>
-              Delete <strong>{pendingDelete.label}</strong>? Save the section
-              afterward so the live Work page updates.
+              This will remove <strong>{pendingDelete.label}</strong> from the
+              editor. Save the section afterward to publish the change.
             </>
           ) : null
         }
@@ -887,9 +890,11 @@ function TestimonialsEditor({ section, onChange }) {
       ))}
 
       {items.length === 0 ? (
-        <p className="cms-home__hint">
-          No testimonials yet. Click Add testimonial to create one.
-        </p>
+        <CmsEmptyState
+          icon="lucide:quote"
+          title="No testimonials yet"
+          description="Add a testimonial to feature client feedback."
+        />
       ) : null}
 
       <CmsConfirmDialog
@@ -898,8 +903,8 @@ function TestimonialsEditor({ section, onChange }) {
         description={
           pendingDelete ? (
             <>
-              Delete <strong>{pendingDelete.label}</strong>? Save the section
-              afterward so the live Work page updates.
+              This will remove <strong>{pendingDelete.label}</strong> from the
+              editor. Save the section afterward to publish the change.
             </>
           ) : null
         }
