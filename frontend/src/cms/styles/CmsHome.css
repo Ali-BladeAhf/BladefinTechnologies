@@ -492,16 +492,24 @@
 }
 
 .cms-home__danger-btn {
-  border-color: rgba(180, 35, 24, 0.25);
-  color: #b42318;
+  border-color: #b42318;
+  background: #b42318;
+  color: #fff;
 }
 
 .cms-home__ghost-btn:hover {
   background: var(--color-accent-soft);
 }
 
-.cms-home__danger-btn:hover {
-  background: rgba(180, 35, 24, 0.06);
+.cms-home__danger-btn:hover:not(:disabled) {
+  background: #9a1e14;
+  border-color: #9a1e14;
+  color: #fff;
+}
+
+.cms-home__danger-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .cms-home__hint {
@@ -1224,6 +1232,17 @@
   top: 0.85rem;
   right: 0.85rem;
   z-index: 5;
+  background: transparent;
+  border: none;
+}
+
+.dialog-close-btn.cms-job-modal__close:hover,
+.dialog-close-btn.cms-job-modal__close:focus,
+.dialog-close-btn.cms-job-modal__close:focus-visible,
+.cms-job-modal__close:hover,
+.cms-job-modal__close:focus,
+.cms-job-modal__close:focus-visible {
+  background: rgba(0, 58, 62, 0.08);
 }
 
 .cms-job-modal__body {
