@@ -1,7 +1,10 @@
 /**
  * Prefer server-provided toast/validation copy from API responses.
  */
-export function apiSuccessMessage(payload, fallback = 'Saved successfully.') {
+export function apiSuccessMessage(
+  payload,
+  fallback = 'Your changes were saved successfully.',
+) {
   if (payload == null) return fallback
   if (typeof payload === 'string' && payload.trim()) return payload.trim()
   if (typeof payload?.message === 'string' && payload.message.trim()) {
@@ -19,7 +22,10 @@ export function apiSuccessMessage(payload, fallback = 'Saved successfully.') {
   return fallback
 }
 
-export function apiErrorMessage(errorOrPayload, fallback = 'Request failed.') {
+export function apiErrorMessage(
+  errorOrPayload,
+  fallback = 'Something went wrong. Please try again.',
+) {
   if (errorOrPayload == null) return fallback
   if (typeof errorOrPayload === 'string' && errorOrPayload.trim()) {
     return errorOrPayload.trim()
