@@ -324,6 +324,7 @@ export default function Navbar() {
             href="/"
             onClick={closeMenu}
             onMouseEnter={closeServicesMenu}
+            style={{ marginTop: '-10px' }}
           >
             <img className="navbar__logo" src={logoSrc} alt="" />
             <span className="navbar__brand-text">
