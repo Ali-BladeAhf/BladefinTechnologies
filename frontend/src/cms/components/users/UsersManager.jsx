@@ -10,8 +10,11 @@ import { isValidEmail, toastIfInvalid } from '../../../lib/formToast'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import { CmsContentAreaLoader } from '../CmsLoader'
 import CmsConfirmDialog from '../CmsConfirmDialog'
+import CmsEmptyState from '../CmsEmptyState'
+import DialogCloseButton from '../../../components/DialogCloseButton'
 import '../../styles/CmsHome.css'
 import '../../styles/CmsRbac.css'
+import '../../../styles/DialogCloseButton.css'
 
 const PAGE_SIZES = [10, 20, 50, 100]
 
@@ -180,9 +183,13 @@ export default function UsersManager() {
       setInviteOpen(false)
       setInvite(emptyInvite)
       await load()
-      toast.success(data?.message || 'Staff invite sent.', 'Invited')
+      toast.success(
+        data?.message || 'The staff invite was sent successfully.',
+        'Invite sent',
+      )
     } catch (err) {
-      const msg = err.message || 'Could not invite staff'
+      const msg =
+        err.message || 'The staff invite could not be sent. Please try again.'
       setError(msg)
       toast.error(msg)
     } finally {
@@ -216,9 +223,14 @@ export default function UsersManager() {
       })
       setEditUser(null)
       await load()
-      toast.success(data?.message || 'Staff member updated.')
+      toast.success(
+        data?.message || 'The staff member was updated successfully.',
+        'Staff updated',
+      )
     } catch (err) {
-      const msg = err.message || 'Could not update staff'
+      const msg =
+        err.message ||
+        'The staff member could not be updated. Please try again.'
       setError(msg)
       toast.error(msg)
     } finally {
@@ -234,9 +246,14 @@ export default function UsersManager() {
       const { data } = await cmsAxios.delete(`/users/${removeUser.id}`)
       setRemoveUser(null)
       await load()
-      toast.success(data?.message || 'Staff member removed.', 'Deleted')
+      toast.success(
+        data?.message || 'The staff member was removed successfully.',
+        'Staff removed',
+      )
     } catch (err) {
-      const msg = err.message || 'Could not remove staff'
+      const msg =
+        err.message ||
+        'The staff member could not be removed. Please try again.'
       setError(msg)
       toast.error(msg)
     } finally {
@@ -275,7 +292,10 @@ export default function UsersManager() {
                 roleId: firstId && firstId !== 'undefined' ? firstId : '',
               })
             } catch (err) {
-              toast.error(err.message || 'Could not load access roles.')
+              toast.error(
+                err.message ||
+                  'Access roles could not be loaded. Please try again.',
+              )
               setInvite({ ...emptyInvite })
             }
             setInviteOpen(true)
@@ -351,7 +371,13 @@ export default function UsersManager() {
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6}>No staff found.</td>
+                  <td colSpan={6}>
+                    <CmsEmptyState
+                      icon="lucide:users"
+                      title="No staff found"
+                      description="Invite a teammate to give them access to the CMS."
+                    />
+                  </td>
                 </tr>
               ) : (
                 paged.map((user) => (
@@ -467,14 +493,11 @@ export default function UsersManager() {
                   and set a password.
                 </p>
               </div>
-              <button
-                type="button"
+              <DialogCloseButton
                 className="cms-rbac__modal-close"
-                aria-label="Close"
+                label="Close"
                 onClick={() => setInviteOpen(false)}
-              >
-                <AppIcon icon="lucide:x" size={16} />
-              </button>
+              />
             </div>
             <label
               className={`cms-home__field${invite.name ? ' is-filled' : ''}`}
@@ -548,14 +571,11 @@ export default function UsersManager() {
                   Update name, role, or active status.
                 </p>
               </div>
-              <button
-                type="button"
+              <DialogCloseButton
                 className="cms-rbac__modal-close"
-                aria-label="Close"
+                label="Close"
                 onClick={() => setEditUser(null)}
-              >
-                <AppIcon icon="lucide:x" size={16} />
-              </button>
+              />
             </div>
             <label
               className={`cms-home__field${editForm.name ? ' is-filled' : ''}`}
@@ -629,13 +649,13 @@ export default function UsersManager() {
 
       <CmsConfirmDialog
         open={Boolean(removeUser)}
-        title="Remove staff"
+        title="Remove staff member"
         description={
           removeUser ? (
             <>
-              Do you really want to remove{' '}
-              <strong>{removeUser.name}</strong> from CMS access? They will
-              lose access immediately.
+              This will revoke CMS access for{' '}
+              <strong>{removeUser.name}</strong> immediately. They will no
+              longer be able to sign in.
             </>
           ) : null
         }
