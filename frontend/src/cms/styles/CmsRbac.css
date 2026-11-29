@@ -302,6 +302,11 @@
   backdrop-filter: blur(3px);
 }
 
+/* Step-up password prompt must sit above Add/Edit staff modals. */
+.cms-rbac__modal-root--reauth {
+  z-index: 1600;
+}
+
 .cms-rbac__modal {
   width: min(28rem, 100%);
   background: #fff;

@@ -81,14 +81,12 @@ export default function UsersManager() {
     setReauthOpen(false)
     const action = pendingSensitiveRef.current
     pendingSensitiveRef.current = null
-    if (action === 'invite') {
-      const form = document.getElementById('cms-staff-invite-form')
-      form?.requestSubmit?.()
-    } else if (action === 'update') {
-      const form = document.getElementById('cms-staff-edit-form')
-      form?.requestSubmit?.()
+    // Run the pending action directly — do not requestSubmit (that raced and
+    // left Create spinning with no /users request when reauth sat under the modal).
+    if (action === 'update') {
+      void runUpdate()
     } else if (action === 'remove') {
-      handleRemove()
+      void runRemove()
     }
   }
 
@@ -177,26 +175,14 @@ export default function UsersManager() {
     [filtered, safePage, pageSize],
   )
 
-  async function handleInvite(event) {
-    event.preventDefault()
+  async function runInvite() {
     const selectedRole = roleOptions.find(
       (option) => option.value === String(invite.roleId || ''),
     )
-    const ok = toastIfInvalid(toast, [
-      { ok: Boolean(invite.name.trim()), message: 'Name is required.' },
-      { ok: Boolean(invite.email.trim()), message: 'Email is required.' },
-      {
-        ok: !invite.email.trim() || isValidEmail(invite.email),
-        message: 'Please enter a valid work email.',
-      },
-      {
-        ok: Boolean(invite.roleId && selectedRole),
-        message:
-          'Please select a valid access role. Create or activate roles under Access Roles.',
-      },
-    ])
-    if (!ok) return
-    if (!requireReauth('invite')) return
+    if (!selectedRole) {
+      toast.error('Please select a valid access role.')
+      return
+    }
     setBusy(true)
     setError('')
     try {
@@ -226,22 +212,39 @@ export default function UsersManager() {
     }
   }
 
-  async function handleUpdate(event) {
+  async function handleInvite(event) {
     event.preventDefault()
-    if (!editUser) return
     const selectedRole = roleOptions.find(
-      (option) => option.value === String(editForm.roleId || ''),
+      (option) => option.value === String(invite.roleId || ''),
     )
     const ok = toastIfInvalid(toast, [
-      { ok: Boolean(editForm.name.trim()), message: 'Staff name is required.' },
+      { ok: Boolean(invite.name.trim()), message: 'Name is required.' },
+      { ok: Boolean(invite.email.trim()), message: 'Email is required.' },
       {
-        ok: Boolean(editForm.roleId && selectedRole),
+        ok: !invite.email.trim() || isValidEmail(invite.email),
+        message: 'Please enter a valid work email.',
+      },
+      {
+        ok: Boolean(invite.roleId && selectedRole),
         message:
           'Please select a valid access role. Create or activate roles under Access Roles.',
       },
     ])
     if (!ok) return
-    if (!requireReauth('update')) return
+    // Invite does not require step-up reauth — that dialog was stacking under
+    // this modal and blocked POST /users entirely (Create looked stuck).
+    await runInvite()
+  }
+
+  async function runUpdate() {
+    if (!editUser) return
+    const selectedRole = roleOptions.find(
+      (option) => option.value === String(editForm.roleId || ''),
+    )
+    if (!selectedRole) {
+      toast.error('Please select a valid access role.')
+      return
+    }
     setBusy(true)
     setError('')
     try {
@@ -268,9 +271,27 @@ export default function UsersManager() {
     }
   }
 
-  async function handleRemove() {
+  async function handleUpdate(event) {
+    event.preventDefault()
+    if (!editUser) return
+    const selectedRole = roleOptions.find(
+      (option) => option.value === String(editForm.roleId || ''),
+    )
+    const ok = toastIfInvalid(toast, [
+      { ok: Boolean(editForm.name.trim()), message: 'Staff name is required.' },
+      {
+        ok: Boolean(editForm.roleId && selectedRole),
+        message:
+          'Please select a valid access role. Create or activate roles under Access Roles.',
+      },
+    ])
+    if (!ok) return
+    if (!requireReauth('update')) return
+    await runUpdate()
+  }
+
+  async function runRemove() {
     if (!removeUser) return
-    if (!requireReauth('remove')) return
     setBusy(true)
     setError('')
     try {
@@ -290,6 +311,12 @@ export default function UsersManager() {
     } finally {
       setBusy(false)
     }
+  }
+
+  async function handleRemove() {
+    if (!removeUser) return
+    if (!requireReauth('remove')) return
+    await runRemove()
   }
 
   return (
@@ -512,15 +539,6 @@ export default function UsersManager() {
         }}
       />
 
-      <CmsReauthDialog
-        open={reauthOpen}
-        onCancel={() => {
-          setReauthOpen(false)
-          pendingSensitiveRef.current = null
-        }}
-        onSuccess={handleReauthSuccess}
-      />
-
       {inviteOpen ? (
         <div className="cms-rbac__modal-root" role="dialog" aria-modal="true">
           <form
@@ -603,11 +621,21 @@ export default function UsersManager() {
                 type="submit"
                 className="cms-shell__btn cms-shell__btn--primary"
                 disabled={busy}
+                aria-busy={busy}
               >
                 <span>{busy ? 'Creating…' : 'Create'}</span>
-                <span className="cms-shell__btn-icon" aria-hidden="true">
-                  <span className="cms-shell__btn-arrow">→</span>
-                </span>
+                {busy ? (
+                  <span className="cms-rbac__btn-spinner" aria-hidden="true">
+                    <AppIcon
+                      name="progressActivity"
+                      className="cms-rbac__btn-spinner-icon"
+                    />
+                  </span>
+                ) : (
+                  <span className="cms-shell__btn-icon" aria-hidden="true">
+                    <span className="cms-shell__btn-arrow">→</span>
+                  </span>
+                )}
               </button>
             </div>
           </form>
@@ -721,6 +749,16 @@ export default function UsersManager() {
         busy={busy}
         onCancel={() => setRemoveUser(null)}
         onConfirm={handleRemove}
+      />
+
+      {/* Always last + higher z-index so it never sits under Add/Edit staff. */}
+      <CmsReauthDialog
+        open={reauthOpen}
+        onCancel={() => {
+          setReauthOpen(false)
+          pendingSensitiveRef.current = null
+        }}
+        onSuccess={handleReauthSuccess}
       />
     </div>
   )

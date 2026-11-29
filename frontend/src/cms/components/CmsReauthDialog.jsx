@@ -42,7 +42,11 @@ export default function CmsReauthDialog({
   }
 
   return (
-    <div className="cms-rbac__modal-root" role="dialog" aria-modal="true">
+    <div
+      className="cms-rbac__modal-root cms-rbac__modal-root--reauth"
+      role="dialog"
+      aria-modal="true"
+    >
       <form className="cms-rbac__modal" noValidate onSubmit={handleSubmit}>
         <div className="cms-rbac__modal-head">
           <div>
