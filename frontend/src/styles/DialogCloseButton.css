@@ -1,3 +1,5 @@
+/* Shared close control — soft grey chip only on hover (matches public navbar) */
+
 .dialog-close-btn {
   appearance: none;
   -webkit-appearance: none;
@@ -10,9 +12,9 @@
   height: 2rem;
   margin: 0;
   padding: 0;
-  border: 1.5px solid rgba(0, 58, 62, 0.18);
+  border: none;
   border-radius: 0.4rem;
-  background: #ffffff;
+  background: transparent;
   color: var(--color-brand, #003a3e);
   cursor: pointer;
   box-sizing: border-box;
@@ -20,7 +22,6 @@
   outline: none;
   transition:
     background 0.2s ease,
-    border-color 0.2s ease,
     color 0.2s ease;
 }
 
@@ -36,9 +37,9 @@
 .dialog-close-btn:active {
   outline: none;
   box-shadow: none;
-  border-color: rgba(10, 138, 143, 0.35);
-  background: var(--color-accent-soft, #eef6f6);
-  color: var(--color-accent, #0a8a8f);
+  border: none;
+  background: rgba(0, 58, 62, 0.08);
+  color: var(--color-brand, #003a3e);
 }
 
 .dialog-close-btn:disabled {
