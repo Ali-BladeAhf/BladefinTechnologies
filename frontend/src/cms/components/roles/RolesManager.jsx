@@ -28,6 +28,7 @@ import {
 import { useToast } from '../../../components/toast/ToastProvider'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsConfirmDialog from '../CmsConfirmDialog'
+import CmsEmptyState from '../CmsEmptyState'
 import { CmsContentAreaLoader } from '../CmsLoader'
 import '../../styles/CmsHome.css'
 
@@ -476,15 +477,17 @@ export default function RolesManager() {
       updateCmsJob.fulfilled.match(result)
     ) {
       const text = editingId
-        ? 'Job updated.'
-        : 'Job added to Open Roles. Use “Show on website” to publish it.'
+        ? 'The job was updated successfully.'
+        : 'The job was added to Open Roles. Use “Show on website” to publish it.'
       setMessage(text)
-      toast.success(text)
+      toast.success(text, editingId ? 'Job updated' : 'Job created')
       setFormOpen(false)
       setEditingId(null)
       setDraft(EMPTY_JOB)
     } else {
-      toast.error(result.payload || 'Could not save job.')
+      toast.error(
+        result.payload || 'The job could not be saved. Please try again.',
+      )
     }
   }
 
@@ -503,9 +506,12 @@ export default function RolesManager() {
         ? `"${job.title}" is now live on the Careers page.`
         : `"${job.title}" was hidden from the public site.`
       setMessage(text)
-      toast.success(text)
+      toast.success(text, 'Visibility updated')
     } else {
-      toast.error(result.payload || 'Could not update job visibility.')
+      toast.error(
+        result.payload ||
+          'Job visibility could not be updated. Please try again.',
+      )
     }
   }
 
@@ -517,10 +523,15 @@ export default function RolesManager() {
     const result = await dispatch(deleteCmsJob(id))
     if (deleteCmsJob.fulfilled.match(result)) {
       setMessage('Job deleted.')
-      toast.success('Job deleted from Open Roles.', 'Deleted')
+      toast.success(
+        'The job was removed from Open Roles successfully.',
+        'Job deleted',
+      )
       if (editingId === id) closeForm()
     } else {
-      toast.error(result.payload || 'Could not delete job.')
+      toast.error(
+        result.payload || 'The job could not be deleted. Please try again.',
+      )
     }
     setPendingDeleteId(null)
   }
@@ -841,11 +852,17 @@ export default function RolesManager() {
         {!contentLoading &&
         !sortedJobs.length &&
         (loadStatus === 'succeeded' || loadStatus === 'failed') ? (
-          <p className="cms-home__status">
-            {hasActiveFilters
-              ? 'No roles match your search or filters.'
-              : 'No jobs yet. Click Add job to create one.'}
-          </p>
+          <CmsEmptyState
+            icon={hasActiveFilters ? 'lucide:search' : 'lucide:briefcase'}
+            title={
+              hasActiveFilters ? 'No matching roles' : 'No open roles yet'
+            }
+            description={
+              hasActiveFilters
+                ? 'Try adjusting your search or filters to find a role.'
+                : 'Add a job to show it on the public Careers page.'
+            }
+          />
         ) : null}
       </div>
 
@@ -854,7 +871,7 @@ export default function RolesManager() {
       <CmsConfirmDialog
         open={Boolean(pendingDeleteId)}
         title="Delete open role"
-        description="Delete this job? It will leave the public Careers grid."
+        description="This job will be removed from the public Careers page. This action cannot be undone."
         confirmLabel="Delete"
         busy={saveStatus === 'loading'}
         onCancel={() => setPendingDeleteId(null)}
