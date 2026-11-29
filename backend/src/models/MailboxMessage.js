@@ -14,7 +14,7 @@ const mailboxMessageSchema = new mongoose.Schema(
     messageId: { type: String, default: '', index: true },
     folder: {
       type: String,
-      enum: ['inbox', 'sent', 'drafts', 'archive', 'trash'],
+      enum: ['inbox', 'sent', 'drafts', 'archive', 'trash', 'spam'],
       required: true,
       index: true,
     },
@@ -41,6 +41,24 @@ const mailboxMessageSchema = new mongoose.Schema(
     date: { type: Date, default: Date.now, index: true },
     flags: { type: [String], default: [] },
     seen: { type: Boolean, default: false },
+    inReplyTo: { type: String, default: '' },
+    references: { type: [String], default: [] },
+    attachments: {
+      type: [
+        {
+          filename: { type: String, default: '' },
+          contentType: { type: String, default: 'application/octet-stream' },
+          size: { type: Number, default: 0 },
+          url: { type: String, default: '' },
+          source: {
+            type: String,
+            enum: ['imap', 'application', 'compose'],
+            default: 'imap',
+          },
+        },
+      ],
+      default: [],
+    },
     linkedLeadId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Lead',
