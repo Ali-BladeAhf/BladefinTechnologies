@@ -132,7 +132,11 @@ export default function CareersContentManager() {
       setMessage('Careers page saved.')
       toast.success('All Careers sections were saved.', 'Saved')
     } else {
-      toast.error(result.payload || error || 'Could not save Careers page.')
+      toast.error(
+        result.payload ||
+          error ||
+          'The Careers page could not be saved. Please try again.',
+      )
     }
   }
 
@@ -151,7 +155,11 @@ export default function CareersContentManager() {
       setMessage(`${label} saved.`)
       toast.success(`${label} changes were saved to the server.`, 'Saved')
     } else {
-      toast.error(result.payload || error || 'Could not save this section.')
+      toast.error(
+        result.payload ||
+          error ||
+          'This section could not be saved. Please try again.',
+      )
     }
   }
 
