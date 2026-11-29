@@ -133,7 +133,7 @@ async function prepareAndQueueStaffInvite(user) {
   const otp = user.createOtp('invite')
   await user.save()
   const payload = buildInviteMail(user, otp)
-  // Queue immediately after save; pooled SMTP (warmed at boot) delivers in ~1–3s.
+  // Queue over HTTPS mail provider when configured; Railway blocks Gmail SMTP.
   queueSendMail(payload, 'staff-invite')
   return { inviteQueued: true }
 }

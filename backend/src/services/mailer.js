@@ -4,6 +4,9 @@ import env from '../config/env.js'
 
 let transporter = null
 let warming = null
+/** After Railway SMTP timeouts, skip further SMTP attempts (use HTTPS only). */
+let smtpUnavailable = false
+let smtpUnavailableReason = ''
 
 function hasSmtpConfig() {
   return Boolean(env.smtp.host && env.smtp.user && env.smtp.pass)
@@ -154,6 +157,12 @@ export function resetMailerTransport() {
  * Open + authenticate the pooled SMTP socket at boot so the first staff invite
  * does not pay a 5–20s cold-start penalty on Railway → Gmail.
  */
+function markSmtpUnavailable(reason) {
+  smtpUnavailable = true
+  smtpUnavailableReason = String(reason || 'SMTP unavailable')
+  resetMailerTransport()
+}
+
 export async function warmMailer() {
   if (!isMailConfigured()) {
     return { ok: false, message: 'SMTP env vars missing' }
@@ -171,12 +180,14 @@ export async function warmMailer() {
     try {
       await getTransporter().verify()
       const ms = Date.now() - started
+      smtpUnavailable = false
+      smtpUnavailableReason = ''
       console.log(`[mailer] SMTP pool ready (${ms}ms) host=${env.smtp.host}:${env.smtp.port}`)
       return { ok: true, ms }
     } catch (err) {
-      resetMailerTransport()
+      markSmtpUnavailable(err.message || err)
       console.error(
-        '[mailer] SMTP warmup failed (Railway often blocks Gmail :465/:587). Set RESEND_API_KEY or EMAIL_WEBHOOK_URL for HTTPS delivery:',
+        '[mailer] SMTP warmup failed (Railway blocks Gmail :465/:587). Staff OTPs will not send until RESEND_API_KEY or EMAIL_WEBHOOK_URL is set:',
         err.message || err,
       )
       return { ok: false, message: err.message || String(err) }
@@ -351,15 +362,26 @@ export async function sendMail({
       )
     }
 
+    // Do not burn 16–24s per invite on a known-dead SMTP path (Railway→Gmail).
+    if (smtpUnavailable) {
+      throw new Error(
+        `SMTP unavailable on this host (${smtpUnavailableReason || 'connection timeout'}). Set RESEND_API_KEY or EMAIL_WEBHOOK_URL so staff OTPs can send over HTTPS.`,
+      )
+    }
+
     const info = await sendViaSmtpWithFallback(payload)
     console.log(
       `[mailer] sent via=smtp to=${to} subject="${subject}" ms=${Date.now() - started} id=${info.messageId || ''}`,
     )
     return info
   } catch (err) {
+    const msg = String(err.message || err)
+    if (/timeout|ETIMEDOUT|ECONNREFUSED|ENOTFOUND/i.test(msg)) {
+      markSmtpUnavailable(msg)
+    }
     console.error(
       `[mailer] send failed to=${to} ms=${Date.now() - started}:`,
-      err.message || err,
+      msg,
     )
     // Last resort: if SMTP was preferred/failed, try HTTPS providers.
     if (String(process.env.RESEND_API_KEY || '').trim()) {
