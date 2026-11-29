@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import axios from 'axios'
 import AppIcon from '../../components/AppIcon'
@@ -22,8 +22,15 @@ import {
   getFirstAllowedHref,
   getRequiredModuleForPath,
 } from '../config/nav'
-import { CMS_DEMO_ACCOUNTS } from '../config/demoAccounts'
 import { getApiBaseUrl } from '../../lib/apiBase'
+import { assetSrc } from '../../lib/asset'
+import { resolveMediaUrl } from '../../lib/mediaUrl'
+import logoFallback from '../../assets/bladefin-logo.png'
+import { useAppSelector } from '../../store/hooks'
+import {
+  selectSiteLogo,
+  selectSiteName,
+} from '../../store/slices/siteSettingsSlice'
 import { useToast } from '../../components/toast/ToastProvider'
 import { isValidEmail, toastIfInvalid } from '../../lib/formToast'
 import CmsConfirmDialog from './CmsConfirmDialog'
@@ -32,6 +39,7 @@ import '../styles/CmsAuth.css'
 
 const HR_PRIMARY = '/images/careers/hr-handshake.jpg'
 const HR_SECONDARY = '/images/careers/hr-interview.jpg'
+const OTP_LENGTH = 6
 
 function modeFromPath(pathname, searchParams) {
   if (pathname?.startsWith('/cms/change-password')) return 'change'
@@ -89,23 +97,183 @@ function PasswordField({
 function AuthSteps({ steps, activeIndex }) {
   return (
     <div className="cms-auth__steps" aria-label="Progress">
-      {steps.map((step, index) => (
-        <div key={step.id} className="cms-auth__step-wrap" style={{ display: 'contents' }}>
-          <div
-            className={`cms-auth__step${
-              index === activeIndex ? ' is-active' : ''
-            }${index < activeIndex ? ' is-done' : ''}`}
-          >
-            <span className="cms-auth__step-icon" aria-hidden="true">
-              <AppIcon icon={step.icon} size={14} />
-            </span>
-            <span className="cms-auth__step-label">{step.label}</span>
+      {steps.map((step, index) => {
+        const done = index < activeIndex
+        const active = index === activeIndex
+        return (
+          <div key={step.id} className="cms-auth__step-wrap" style={{ display: 'contents' }}>
+            <div
+              className={`cms-auth__step${active ? ' is-active' : ''}${
+                done ? ' is-done' : ''
+              }`}
+            >
+              <span className="cms-auth__step-icon" aria-hidden="true">
+                <AppIcon
+                  icon={done ? 'lucide:check' : step.icon}
+                  size={14}
+                />
+              </span>
+              <span className="cms-auth__step-label">{step.label}</span>
+            </div>
+            {index < steps.length - 1 ? (
+              <span
+                className={`cms-auth__step-line${
+                  done ? ' is-done' : ''
+                }`}
+                aria-hidden="true"
+              />
+            ) : null}
           </div>
-          {index < steps.length - 1 ? (
-            <span className="cms-auth__step-line" aria-hidden="true" />
-          ) : null}
-        </div>
-      ))}
+        )
+      })}
+    </div>
+  )
+}
+
+function OtpInput({ value, onChange, disabled = false, autoFocus = true }) {
+  const inputsRef = useRef([])
+  const digits = Array.from(
+    { length: OTP_LENGTH },
+    (_, index) => value[index] || '',
+  )
+
+  useEffect(() => {
+    if (!autoFocus || disabled) return undefined
+    const frame = window.requestAnimationFrame(() => {
+      const current = String(value || '')
+      const firstEmpty = current.length < OTP_LENGTH ? current.length : OTP_LENGTH - 1
+      inputsRef.current[firstEmpty]?.focus()
+    })
+    return () => window.cancelAnimationFrame(frame)
+    // Focus once when the OTP step mounts
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoFocus, disabled])
+
+  function commit(nextDigits) {
+    onChange(nextDigits.join('').replace(/\D/g, '').slice(0, OTP_LENGTH))
+  }
+
+  function focusAt(index) {
+    const clamped = Math.max(0, Math.min(OTP_LENGTH - 1, index))
+    inputsRef.current[clamped]?.focus()
+    inputsRef.current[clamped]?.select?.()
+  }
+
+  function handleChange(index, raw) {
+    const cleaned = String(raw || '').replace(/\D/g, '')
+    if (!cleaned) {
+      const next = [...digits]
+      next[index] = ''
+      commit(next)
+      return
+    }
+
+    const chars = cleaned.slice(0, OTP_LENGTH - index).split('')
+    const next = [...digits]
+    chars.forEach((char, offset) => {
+      next[index + offset] = char
+    })
+    commit(next)
+    focusAt(index + chars.length)
+  }
+
+  function handleKeyDown(index, event) {
+    if (event.key === 'Backspace') {
+      event.preventDefault()
+      if (digits[index]) {
+        const next = [...digits]
+        next[index] = ''
+        commit(next)
+        return
+      }
+      if (index > 0) {
+        const next = [...digits]
+        next[index - 1] = ''
+        commit(next)
+        focusAt(index - 1)
+      }
+      return
+    }
+
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      focusAt(index - 1)
+      return
+    }
+
+    if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      focusAt(index + 1)
+    }
+  }
+
+  function handlePaste(event) {
+    event.preventDefault()
+    const pasted = String(event.clipboardData?.getData('text') || '')
+      .replace(/\D/g, '')
+      .slice(0, OTP_LENGTH)
+    if (!pasted) return
+    const next = Array.from({ length: OTP_LENGTH }, (_, i) => pasted[i] || '')
+    commit(next)
+    focusAt(Math.min(pasted.length, OTP_LENGTH - 1))
+  }
+
+  return (
+    <div
+      className="cms-auth__otp"
+      role="group"
+      aria-label="6-digit verification code"
+    >
+      <div className="cms-auth__otp-group">
+        {digits.slice(0, 3).map((digit, index) => (
+          <input
+            key={`otp-${index}`}
+            ref={(node) => {
+              inputsRef.current[index] = node
+            }}
+            className="cms-auth__otp-cell"
+            type="text"
+            inputMode="numeric"
+            autoComplete={index === 0 ? 'one-time-code' : 'off'}
+            maxLength={1}
+            value={digit}
+            disabled={disabled}
+            aria-label={`Digit ${index + 1}`}
+            onChange={(event) => handleChange(index, event.target.value)}
+            onKeyDown={(event) => handleKeyDown(index, event)}
+            onPaste={handlePaste}
+            onFocus={(event) => event.target.select()}
+          />
+        ))}
+      </div>
+      <span className="cms-auth__otp-sep" aria-hidden="true">
+        ·
+      </span>
+      <div className="cms-auth__otp-group">
+        {digits.slice(3).map((digit, offset) => {
+          const index = offset + 3
+          return (
+            <input
+              key={`otp-${index}`}
+              ref={(node) => {
+                inputsRef.current[index] = node
+              }}
+              className="cms-auth__otp-cell"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={1}
+              value={digit}
+              disabled={disabled}
+              aria-label={`Digit ${index + 1}`}
+              onChange={(event) => handleChange(index, event.target.value)}
+              onKeyDown={(event) => handleKeyDown(index, event)}
+              onPaste={handlePaste}
+              onFocus={(event) => event.target.select()}
+            />
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -121,6 +289,10 @@ function AuthShell({
   onBack,
   children,
 }) {
+  const siteName = useAppSelector(selectSiteName)
+  const siteLogo = useAppSelector(selectSiteLogo)
+  const logoSrc = resolveMediaUrl(siteLogo) || assetSrc(logoFallback)
+
   return (
     <AppParticlesProvider>
       <div className="cms-auth">
@@ -131,6 +303,22 @@ function AuthShell({
         <div className="cms-auth__panel">
           <div className="cms-auth__shell">
             <aside className="cms-auth__intro">
+              <div className="cms-auth__brand">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  className="cms-auth__brand-logo"
+                  src={logoSrc}
+                  alt=""
+                />
+                <span className="cms-auth__brand-text">
+                  <span className="cms-auth__brand-name">
+                    {siteName || 'Bladefin'}
+                  </span>
+                  <span className="cms-auth__brand-tag">
+                    Built to last, not just to ship
+                  </span>
+                </span>
+              </div>
               <div className="cms-auth__badge-wrap">
                 <span className="cms-auth__badge">{badge}</span>
               </div>
@@ -165,17 +353,21 @@ function AuthShell({
             </aside>
 
             <div className="cms-auth__form-col">
-              {onBack ? (
-                <button type="button" className="cms-auth__back" onClick={onBack}>
-                  <AppIcon icon="lucide:arrow-left" size={16} />
-                  Back
-                </button>
-              ) : null}
               <div
                 className={`cms-auth__form-head${
                   formIcon ? ' cms-auth__form-head--with-icon' : ''
-                }`}
+                }${onBack ? ' cms-auth__form-head--with-back' : ''}`}
               >
+                {onBack ? (
+                  <button
+                    type="button"
+                    className="cms-auth__back-icon"
+                    onClick={onBack}
+                    aria-label="Go back"
+                  >
+                    <AppIcon icon="lucide:arrow-left" size={18} />
+                  </button>
+                ) : null}
                 {formIcon ? (
                   <span className="cms-auth__change-icon" aria-hidden="true">
                     <AppIcon icon={formIcon} size={20} />
@@ -243,26 +435,6 @@ export default function CmsAuthGate({ children }) {
   const [otpExpired, setOtpExpired] = useState(false)
   const [user, setUser] = useState(null)
   const [signOutOpen, setSignOutOpen] = useState(false)
-  const [demoAccounts, setDemoAccounts] = useState(CMS_DEMO_ACCOUNTS)
-
-  useEffect(() => {
-    let cancelled = false
-    ;(async () => {
-      try {
-        const { data } = await axios.get(`${getApiBaseUrl()}/auth/demo-accounts`, {
-          timeout: 10000,
-        })
-        if (!cancelled && Array.isArray(data?.data) && data.data.length) {
-          setDemoAccounts(data.data)
-        }
-      } catch {
-        // Keep local CMS_DEMO_ACCOUNTS fallback
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   const refreshSession = useCallback(async () => {
     if (!isCmsAuthenticated()) {
@@ -442,19 +614,12 @@ export default function CmsAuthGate({ children }) {
       const msg =
         err.response?.data?.message ||
         err.message ||
-        'Could not update password'
+        'Your password could not be updated. Please try again.'
       setError(msg)
       toast.error(msg)
     } finally {
       setBusy(false)
     }
-  }
-
-  function fillDemo(account) {
-    setEmail(account.email)
-    setPassword(account.password)
-    setError('')
-    setInfo(`Filled ${account.label} demo credentials.`)
   }
 
   function enterCms(nextUser) {
@@ -495,7 +660,11 @@ export default function CmsAuthGate({ children }) {
         password,
       })
       if (!data?.token) throw new Error('Login did not return a token')
-      setCmsTokenSession(data.token, data.user)
+      setCmsTokenSession(
+        data.accessToken || data.token,
+        data.user,
+        data.refreshToken,
+      )
       setPassword('')
       toast.success(
         data?.message || 'Signed in successfully.',
@@ -542,7 +711,9 @@ export default function CmsAuthGate({ children }) {
       )
     } catch (err) {
       const msg =
-        err.response?.data?.message || err.message || 'Could not send code'
+        err.response?.data?.message ||
+        err.message ||
+        'The verification code could not be sent. Please try again.'
       setError(msg)
       toast.error(msg)
     } finally {
@@ -577,7 +748,9 @@ export default function CmsAuthGate({ children }) {
     } catch (err) {
       if (err.response?.data?.expired) setOtpExpired(true)
       const msg =
-        err.response?.data?.message || err.message || 'Could not verify code'
+        err.response?.data?.message ||
+        err.message ||
+        'The verification code could not be verified. Please try again.'
       setError(msg)
       toast.error(msg)
     } finally {
@@ -602,7 +775,9 @@ export default function CmsAuthGate({ children }) {
       )
     } catch (err) {
       setError(
-        err.response?.data?.message || err.message || 'Could not resend code',
+        err.response?.data?.message ||
+          err.message ||
+          'The verification code could not be resent. Please try again.',
       )
     } finally {
       setBusy(false)
@@ -634,7 +809,11 @@ export default function CmsAuthGate({ children }) {
         body,
       )
       if (data?.token) {
-        setCmsTokenSession(data.token, data.user)
+        setCmsTokenSession(
+          data.accessToken || data.token,
+          data.user,
+          data.refreshToken,
+        )
         setPassword('')
         setConfirmPassword('')
         toast.success(data?.message || 'Password updated.', 'Welcome')
@@ -647,7 +826,9 @@ export default function CmsAuthGate({ children }) {
       }
     } catch (err) {
       const msg =
-        err.response?.data?.message || err.message || 'Could not reset password'
+        err.response?.data?.message ||
+        err.message ||
+        'Your password could not be reset. Please try again.'
       setError(msg)
       toast.error(msg)
     } finally {
@@ -686,7 +867,9 @@ export default function CmsAuthGate({ children }) {
     } catch (err) {
       if (err.response?.data?.expired) setOtpExpired(true)
       const msg =
-        err.response?.data?.message || err.message || 'Could not verify code'
+        err.response?.data?.message ||
+        err.message ||
+        'The verification code could not be verified. Please try again.'
       setError(msg)
       toast.error(msg)
     } finally {
@@ -711,7 +894,9 @@ export default function CmsAuthGate({ children }) {
       )
     } catch (err) {
       setError(
-        err.response?.data?.message || err.message || 'Could not resend code',
+        err.response?.data?.message ||
+          err.message ||
+          'The verification code could not be resent. Please try again.',
       )
     } finally {
       setBusy(false)
@@ -740,7 +925,11 @@ export default function CmsAuthGate({ children }) {
         { activateTicket, password },
       )
       if (!data?.token) throw new Error('Activation did not return a token')
-      setCmsTokenSession(data.token, data.user)
+      setCmsTokenSession(
+        data.accessToken || data.token,
+        data.user,
+        data.refreshToken,
+      )
       setPassword('')
       setConfirmPassword('')
       toast.success(data?.message || 'Account activated.', 'Welcome')
@@ -749,7 +938,7 @@ export default function CmsAuthGate({ children }) {
       const msg =
         err.response?.data?.message ||
         err.message ||
-        'Could not activate account'
+        'Your account could not be activated. Please try again.'
       setError(msg)
       toast.error(msg)
     } finally {
@@ -842,18 +1031,12 @@ export default function CmsAuthGate({ children }) {
           introTitle="Reset password"
           introText="Verify your email with a one-time code, then choose a new password for your CMS account."
           caption="Secure access for Bladefin CMS roles and staff."
-          formTitle={
-            forgotStep === 0
-              ? 'Reset password'
-              : forgotStep === 1
-                ? 'Enter verification code'
-                : 'Choose a new password'
-          }
+          formTitle="Reset password"
           formText={
             forgotStep === 0
               ? "Enter your email and we'll send you a verification code."
               : forgotStep === 1
-                ? `We sent a 6-digit code to ${email || 'your email'}. It expires in 30 minutes.`
+                ? `Enter the 6-digit code sent to ${email || 'your email'}`
                 : 'Enter and confirm your new password to finish.'
           }
           onBack={
@@ -902,29 +1085,13 @@ export default function CmsAuthGate({ children }) {
 
           {forgotStep === 1 ? (
             <form className="cms-auth__form" noValidate onSubmit={handleVerifyResetOtp}>
-              <label
-                className={`cms-home__field cms-home__field--full${
-                  otp ? ' is-filled' : ''
-                }`}
-              >
-                <input
-                  className="cms-home__input"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  value={otp}
-                  placeholder=" "
-                  onChange={(e) =>
-                    setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
-                  }
-                  required
-                  minLength={6}
-                  maxLength={6}
-                />
-                <span className="cms-home__label">Verification code</span>
-              </label>
+              <OtpInput
+                value={otp}
+                onChange={setOtp}
+                disabled={busy}
+              />
               {otpExpired ? (
-                <p className="cms-auth__hint">
+                <p className="cms-auth__hint cms-auth__hint--center">
                   Code expired.{' '}
                   <button
                     type="button"
@@ -932,19 +1099,19 @@ export default function CmsAuthGate({ children }) {
                     onClick={handleResendResetOtp}
                     disabled={busy}
                   >
-                    Resend new OTP
+                    Try again
                   </button>
                 </p>
               ) : (
-                <p className="cms-auth__hint">
-                  Didn’t get it?{' '}
+                <p className="cms-auth__hint cms-auth__hint--center">
+                  Didn&apos;t receive the code?{' '}
                   <button
                     type="button"
                     className="cms-auth__link"
                     onClick={handleResendResetOtp}
                     disabled={busy}
                   >
-                    Resend code
+                    Try again
                   </button>
                 </p>
               )}
@@ -1011,11 +1178,11 @@ export default function CmsAuthGate({ children }) {
           introText="Enter the OTP from your invite email, then set the credentials you’ll use to sign in."
           caption="Staff invites expire after 30 minutes — you can resend a new code anytime."
           formTitle={
-            activateStep === 0 ? 'Enter verification code' : 'Set sign-in credentials'
+            activateStep === 0 ? 'Activate account' : 'Set sign-in credentials'
           }
           formText={
             activateStep === 0
-              ? `Check ${email || 'your email'} for a 6-digit code (valid 30 minutes).`
+              ? `Enter the 6-digit code sent to ${email || 'your email'}`
               : 'Choose a password (min 8 characters) to finish activation and open the dashboard.'
           }
           onBack={activateStep === 0 ? goLogin : () => setActivateStep(0)}
@@ -1040,49 +1207,33 @@ export default function CmsAuthGate({ children }) {
                 />
                 <span className="cms-home__label">Email</span>
               </label>
-              <label
-                className={`cms-home__field cms-home__field--full${
-                  otp ? ' is-filled' : ''
-                }`}
-              >
-                <input
-                  className="cms-home__input"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  value={otp}
-                  placeholder=" "
-                  onChange={(e) =>
-                    setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
-                  }
-                  required
-                  minLength={6}
-                  maxLength={6}
-                />
-                <span className="cms-home__label">OTP code</span>
-              </label>
+              <OtpInput
+                value={otp}
+                onChange={setOtp}
+                disabled={busy}
+              />
               {otpExpired ? (
-                <p className="cms-auth__hint">
-                  OTP expired.{' '}
+                <p className="cms-auth__hint cms-auth__hint--center">
+                  Code expired.{' '}
                   <button
                     type="button"
                     className="cms-auth__link"
                     onClick={handleResendInviteOtp}
                     disabled={busy}
                   >
-                    Resend new OTP
+                    Try again
                   </button>
                 </p>
               ) : (
-                <p className="cms-auth__hint">
-                  Need a new code?{' '}
+                <p className="cms-auth__hint cms-auth__hint--center">
+                  Didn&apos;t receive the code?{' '}
                   <button
                     type="button"
                     className="cms-auth__link"
                     onClick={handleResendInviteOtp}
                     disabled={busy}
                   >
-                    Resend OTP
+                    Try again
                   </button>
                 </p>
               )}
@@ -1216,28 +1367,6 @@ export default function CmsAuthGate({ children }) {
             </button>
           </div>
         </form>
-
-        <div className="cms-auth__quick">
-          <p className="cms-auth__quick-title">Quick fill demos</p>
-          <div className="cms-auth__quick-grid">
-            {demoAccounts.map((account) => (
-              <button
-                key={account.key}
-                type="button"
-                className="cms-auth__quick-card"
-                style={{ '--quick-accent': account.accent }}
-                onClick={() => fillDemo(account)}
-              >
-                <span className="cms-auth__quick-icon" aria-hidden="true">
-                  <AppIcon icon={account.icon} size={16} />
-                </span>
-                <span className="cms-auth__quick-label">{account.label}</span>
-                <span className="cms-auth__quick-hint">Click to fill</span>
-                <span className="cms-auth__quick-accent" aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        </div>
       </AuthShell>
     )
   }
@@ -1285,8 +1414,9 @@ export default function CmsAuthGate({ children }) {
         <CmsConfirmDialog
           open={signOutOpen}
           title="Sign out"
-          description="Do you really want to sign out of the CMS dashboard?"
+          description="You will be signed out of the CMS dashboard. Unsaved changes on this page may be lost."
           confirmLabel="Sign out"
+          danger
           onCancel={() => setSignOutOpen(false)}
           onConfirm={confirmLogout}
         />
