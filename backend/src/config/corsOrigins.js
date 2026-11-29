@@ -33,6 +33,15 @@ export function isAllowedCorsOrigin(origin) {
     ) {
       return true
     }
+    // Vercel preview deployments (*.vercel.app) — production custom domain
+    // is already covered by CLIENT_URL; previews were CORS-blocked and made
+    // Create Staff look stuck with no usable API response.
+    if (
+      url.protocol === 'https:' &&
+      (url.hostname === 'vercel.app' || url.hostname.endsWith('.vercel.app'))
+    ) {
+      return true
+    }
   } catch {
     return false
   }

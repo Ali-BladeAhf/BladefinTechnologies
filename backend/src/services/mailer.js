@@ -14,12 +14,28 @@ function lookupIpv4(hostname, _options, callback) {
   dns.lookup(hostname, { family: 4 }, callback)
 }
 
+/**
+ * Railway often cannot open smtp.gmail.com:587 (STARTTLS) — connection timeouts.
+ * Prefer implicit TLS on 465; allow env override. Also try Gmail service preset.
+ */
+function resolveSmtpEndpoint() {
+  const host = String(env.smtp.host || '').trim() || 'smtp.gmail.com'
+  const configuredPort = Number(env.smtp.port) || 587
+  const force465 =
+    String(process.env.SMTP_FORCE_465 || '').toLowerCase() === 'true' ||
+    (host.includes('gmail.com') && configuredPort === 587)
+  const port = force465 ? 465 : configuredPort
+  const secure =
+    force465 ||
+    env.smtp.secure ||
+    port === 465
+  return { host, port, secure }
+}
+
 function buildTransportOptions() {
-  return {
-    host: env.smtp.host,
-    port: env.smtp.port,
-    secure: env.smtp.secure,
-    requireTLS: !env.smtp.secure && env.smtp.port === 587,
+  const { host, port, secure } = resolveSmtpEndpoint()
+  const isGmail = /gmail\.com$/i.test(host)
+  const base = {
     auth: {
       user: env.smtp.user,
       pass: env.smtp.pass,
@@ -30,12 +46,41 @@ function buildTransportOptions() {
     maxMessages: 100,
     rateDelta: 1000,
     rateLimit: 8,
-    connectionTimeout: 12_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 20_000,
-    tls: { minVersion: 'TLSv1.2', servername: env.smtp.host },
+    // Fail fast — Railway→Gmail dead sockets should not burn 24s per invite.
+    connectionTimeout: 8_000,
+    greetingTimeout: 8_000,
+    socketTimeout: 15_000,
+    tls: { minVersion: 'TLSv1.2', servername: host },
     lookup: lookupIpv4,
   }
+
+  if (isGmail) {
+    // Nodemailer's Gmail preset uses the correct host/ports and avoids STARTTLS
+    // quirks that hang on some Railway regions.
+    return {
+      ...base,
+      service: 'gmail',
+      host,
+      port,
+      secure,
+    }
+  }
+
+  return {
+    ...base,
+    host,
+    port,
+    secure,
+    requireTLS: !secure && port === 587,
+  }
+}
+
+function attachTransportGuards(next) {
+  next.on('error', (err) => {
+    console.error('[mailer] transport error:', err.message || err)
+    resetMailerTransport()
+  })
+  return next
 }
 
 function getTransporter() {
@@ -46,14 +91,38 @@ function getTransporter() {
   }
 
   if (!transporter) {
-    transporter = nodemailer.createTransport(buildTransportOptions())
-    transporter.on('error', (err) => {
-      console.error('[mailer] transport error:', err.message || err)
-      resetMailerTransport()
-    })
+    const opts = buildTransportOptions()
+    console.log(
+      `[mailer] creating transport host=${opts.host || 'service'} port=${opts.port} secure=${opts.secure}`,
+    )
+    transporter = attachTransportGuards(nodemailer.createTransport(opts))
   }
 
   return transporter
+}
+
+/** Alternate endpoint when the primary socket times out (587 ↔ 465). */
+function buildFallbackTransportOptions() {
+  const primary = resolveSmtpEndpoint()
+  const use465 = primary.port !== 465
+  return {
+    host: primary.host,
+    port: use465 ? 465 : 587,
+    secure: use465,
+    requireTLS: !use465,
+    auth: {
+      user: env.smtp.user,
+      pass: env.smtp.pass,
+    },
+    pool: true,
+    maxConnections: 1,
+    maxMessages: 50,
+    connectionTimeout: 8_000,
+    greetingTimeout: 8_000,
+    socketTimeout: 15_000,
+    tls: { minVersion: 'TLSv1.2', servername: primary.host },
+    lookup: lookupIpv4,
+  }
 }
 
 /** Drop cached transporter after hard SMTP failures so the next send reconnects. */
@@ -160,18 +229,36 @@ export async function sendMail({
       err.message || err,
     )
     resetMailerTransport()
-    // One reconnect + retry — covers dropped pooled sockets after idle.
+    // Retry on the alternate Gmail port (465 vs 587) — Railway often blocks one.
     const retryStarted = Date.now()
     try {
-      const info = await sendOnce(payload)
+      const fallback = attachTransportGuards(
+        nodemailer.createTransport(buildFallbackTransportOptions()),
+      )
+      transporter = fallback
+      const info = await fallback.sendMail({
+        from: `"${env.smtp.fromName || 'Bladefin Technologies'}" <${
+          env.smtp.from || env.smtp.user
+        }>`,
+        to: payload.to,
+        cc: payload.cc || undefined,
+        subject: payload.subject,
+        text: payload.text,
+        html: payload.html || undefined,
+        replyTo: payload.replyTo || undefined,
+        attachments: payload.attachments || undefined,
+        inReplyTo: payload.inReplyTo || undefined,
+        references: payload.references || undefined,
+        headers: payload.headers || undefined,
+      })
       console.log(
-        `[mailer] retry ok to=${to} ms=${Date.now() - retryStarted} id=${info.messageId || ''}`,
+        `[mailer] fallback ok to=${to} ms=${Date.now() - retryStarted} id=${info.messageId || ''}`,
       )
       return info
     } catch (retryErr) {
       resetMailerTransport()
       console.error(
-        `[mailer] retry failed to=${to} ms=${Date.now() - retryStarted}:`,
+        `[mailer] fallback failed to=${to} ms=${Date.now() - retryStarted}:`,
         retryErr.message || retryErr,
       )
       throw retryErr

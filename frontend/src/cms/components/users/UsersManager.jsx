@@ -196,12 +196,13 @@ export default function UsersManager() {
       setInviteOpen(false)
       setInvite(emptyInvite)
       setError('')
-      await load()
       toast.success(
         data?.message ||
           'Staff created. The activation email is sending in the background.',
         data?.inviteQueued || data?.inviteSent ? 'Invite queued' : 'Staff created',
       )
+      // Refresh list after the button unlocks — never keep Creating… on reload.
+      void load()
     } catch (err) {
       const msg =
         err.message || 'The staff invite could not be sent. Please try again.'
