@@ -27,6 +27,7 @@ import {
 import { useToast } from '../../../components/toast/ToastProvider'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsConfirmDialog from '../CmsConfirmDialog'
+import CmsEmptyState from '../CmsEmptyState'
 import { CmsContentAreaLoader } from '../CmsLoader'
 import '../../styles/CmsHome.css'
 import '../../styles/CmsMedia.css'
@@ -209,9 +210,15 @@ export default function MediaLibraryManager() {
         setMessage(`Uploaded “${file.name}”.`)
         setPage(1)
         setSelectedId(result.payload?._id || null)
-        toast.success(`Uploaded “${file.name}”.`, 'Upload complete')
+        toast.success(
+          `“${file.name}” was uploaded successfully.`,
+          'Upload complete',
+        )
       } else {
-        toast.error(result.payload || 'Upload failed.')
+        toast.error(
+          result.payload ||
+            'The file could not be uploaded. Please try again.',
+        )
       }
     }
   }
@@ -230,9 +237,15 @@ export default function MediaLibraryManager() {
     if (deleteCmsMediaItem.fulfilled.match(result)) {
       setMessage('Asset removed from the library.')
       if (String(selectedId) === String(item._id)) setSelectedId(null)
-      toast.success('Asset removed from the library.', 'Deleted')
+      toast.success(
+        'The media asset was removed from the library.',
+        'Media deleted',
+      )
     } else {
-      toast.error(result.payload || 'Could not delete asset.')
+      toast.error(
+        result.payload ||
+          'The media asset could not be deleted. Please try again.',
+      )
     }
     setPendingDelete(null)
   }
@@ -246,9 +259,12 @@ export default function MediaLibraryManager() {
     )
     if (updateCmsMediaItem.fulfilled.match(result)) {
       setMessage('Alt text saved.')
-      toast.success('Alt text saved.')
+      toast.success('Alt text was saved successfully.', 'Success')
     } else {
-      toast.error(result.payload || 'Could not save alt text.')
+      toast.error(
+        result.payload ||
+          'Alt text could not be saved. Please try again.',
+      )
     }
   }
 
@@ -286,7 +302,7 @@ export default function MediaLibraryManager() {
     if (!url) return
     navigator.clipboard?.writeText(url).then(
       () => setMessage('URL copied to clipboard.'),
-      () => setMessage('Could not copy URL.'),
+      () => setMessage('The URL could not be copied. Please try again.'),
     )
   }
 
@@ -485,36 +501,43 @@ export default function MediaLibraryManager() {
         }}
       >
         {!items.length && loadStatus === 'succeeded' ? (
-          <div className="cms-media__empty">
-            <span className="cms-media__empty-icon" aria-hidden="true">
-              <AppIcon icon="lucide:image-plus" size={26} strokeWidth={1.5} />
-            </span>
-            <p className="cms-media__empty-title">
-              {hasActiveFilters ? 'No matching assets' : 'No assets yet'}
-            </p>
-            <p className="cms-media__empty-text">
-              {hasActiveFilters
-                ? 'Try clearing search or folder filters, or upload a new file.'
-                : 'Upload images to start building your library, or drop files here.'}
-            </p>
-            {hasActiveFilters ? (
-              <button
-                type="button"
-                className="cms-home__ghost-btn"
-                onClick={clearFilters}
-              >
-                Clear filters
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="cms-home__ghost-btn"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                Choose files
-              </button>
-            )}
-          </div>
+          <>
+            <CmsEmptyState
+              icon={hasActiveFilters ? 'lucide:search' : 'lucide:image'}
+              title={hasActiveFilters ? 'No matching assets' : 'No assets yet'}
+              description={
+                hasActiveFilters
+                  ? 'Try clearing search or folder filters, or upload a new file.'
+                  : 'Upload images to start building your media library.'
+              }
+            />
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                marginTop: '-1.25rem',
+                paddingBottom: '2rem',
+              }}
+            >
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  className="cms-home__ghost-btn"
+                  onClick={clearFilters}
+                >
+                  Clear filters
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="cms-home__ghost-btn"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Choose files
+                </button>
+              )}
+            </div>
+          </>
         ) : null}
 
         {items.length && view === 'grid' ? (
@@ -871,11 +894,11 @@ export default function MediaLibraryManager() {
         description={
           pendingDelete ? (
             <>
-              Remove{' '}
+              This will permanently remove{' '}
               <strong>
                 {pendingDelete.originalName || pendingDelete.filename}
               </strong>{' '}
-              from the library? This cannot be undone.
+              from the media library. This action cannot be undone.
             </>
           ) : null
         }
