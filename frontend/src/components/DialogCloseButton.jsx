@@ -3,8 +3,7 @@
 import AppIcon from './AppIcon'
 
 /**
- * Form/dialog close control — same lucide:x + stroke as the navbar toggle,
- * with a full border (forms) vs the borderless navbar chip.
+ * Form/dialog close control — same lucide:x + soft grey chip as the public navbar.
  */
 export default function DialogCloseButton({
   className = '',
