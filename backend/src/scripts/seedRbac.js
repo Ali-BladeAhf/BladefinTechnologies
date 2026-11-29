@@ -1,45 +1,24 @@
 /**
- * Seed dynamic RBAC roles + bootstrap admin + demo quick-fill staff.
+ * Seed Administrator RBAC role + bootstrap admin (SMTP credentials).
  *
  * Usage: npm run seed:rbac
  * Also runs automatically on API boot via ensureRbacSeed() (Railway-safe).
  *
  * SMTP admin: SMTP_USER / SMTP_PASS (optional on boot — skipped if missing).
- * Demo staff: always upserted from demoAccounts.js (password DemoPass123!).
  */
 import mongoose from 'mongoose'
 import env from '../config/env.js'
 import Role from '../models/Role.js'
 import User from '../models/User.js'
 import {
-  DEMO_PASSWORD,
-  DEMO_QUICK_FILL,
-} from '../config/demoAccounts.js'
-import {
   ADMIN_ONLY_MODULES,
   ALL_PERMISSIONS,
-  DUMMY_ROLE_SEEDS,
-  EDITOR_PERMISSIONS,
   OBSOLETE_ROLE_REMAP,
   PERMISSION_KEYS,
   sanitizePermissions,
-  VIEWER_PERMISSIONS,
 } from '../rbac/permissions.js'
 
 const PERMISSION_KEY_SET = new Set(PERMISSION_KEYS)
-
-/** Non-admin seeded roles never keep users.* / roles.* from the seed catalog. */
-function scopedPermissions(seed) {
-  const list = sanitizePermissions(seed.permissions || [])
-  if (seed.slug === 'admin') return [...ALL_PERMISSIONS]
-  return list.filter(
-    (key) =>
-      !ADMIN_ONLY_MODULES.some(
-        (module) =>
-          key === module || String(key).startsWith(`${module}.`),
-      ),
-  )
-}
 
 const SYSTEM_ROLE_SEEDS = [
   {
@@ -49,28 +28,18 @@ const SYSTEM_ROLE_SEEDS = [
     permissions: ALL_PERMISSIONS,
     isSystem: true,
   },
-  {
-    name: 'Editor',
-    slug: 'editor',
-    description: 'Manage pages, catalog, legal, media, and inbox (not staff/roles/settings)',
-    permissions: EDITOR_PERMISSIONS,
-    isSystem: true,
-  },
-  {
-    name: 'Viewer',
-    slug: 'viewer',
-    description: 'Read-only browse of pages, catalog, legal, and media',
-    permissions: VIEWER_PERMISSIONS,
-    isSystem: true,
-  },
 ]
 
-const CANONICAL_SLUGS = new Set([
-  ...SYSTEM_ROLE_SEEDS.map((seed) => seed.slug),
-  ...DUMMY_ROLE_SEEDS.map((seed) => seed.slug),
-])
+const CANONICAL_SLUGS = new Set(SYSTEM_ROLE_SEEDS.map((seed) => seed.slug))
 
-const LEGACY_DEMO_EMAILS = [
+/** Former demo / quick-fill staff emails — removed on ensure. */
+const DEMO_STAFF_EMAILS = [
+  'admin@bladefin.demo',
+  'editor@bladefin.demo',
+  'viewer@bladefin.demo',
+  'hr@bladefin.demo',
+  'media@bladefin.demo',
+  'inbox@bladefin.demo',
   'manager@bladefin.demo',
   'maintenance@bladefin.demo',
   'finance@bladefin.demo',
@@ -79,7 +48,10 @@ const LEGACY_DEMO_EMAILS = [
 ]
 
 async function upsertRole(seed) {
-  const permissions = scopedPermissions(seed)
+  const permissions =
+    seed.slug === 'admin'
+      ? [...ALL_PERMISSIONS]
+      : sanitizePermissions(seed.permissions || [])
   const role = await Role.findOneAndUpdate(
     { slug: seed.slug },
     {
@@ -108,10 +80,6 @@ async function upsertRoles() {
   const bySlug = {}
   for (const seed of SYSTEM_ROLE_SEEDS) {
     bySlug[seed.slug] = await upsertRole(seed)
-  }
-  for (const seed of DUMMY_ROLE_SEEDS) {
-    if (bySlug[seed.slug]) continue
-    bySlug[seed.slug] = await upsertRole({ ...seed, isSystem: false })
   }
   return bySlug
 }
@@ -145,7 +113,6 @@ async function cleanupObsoleteRoles(rolesBySlug) {
       continue
     }
 
-    // Drop unknown permission keys (legacy typos like "catalog", "pages")
     const cleaned = sanitizePermissions(role.permissions || []).filter((key) =>
       PERMISSION_KEY_SET.has(key),
     )
@@ -160,7 +127,7 @@ async function cleanupObsoleteRoles(rolesBySlug) {
               ),
           )
 
-    // Non-canonical leftovers (not in current seed) → deactivate
+    // Non-canonical leftovers (not admin) → deactivate / delete
     if (!CANONICAL_SLUGS.has(role.slug)) {
       const staffCount = await User.countDocuments({ roleId: role._id })
       if (staffCount === 0) {
@@ -186,13 +153,10 @@ async function cleanupObsoleteRoles(rolesBySlug) {
   }
 }
 
-async function removeLegacyDemoStaff() {
-  const demoEmails = new Set(DEMO_QUICK_FILL.map((item) => item.email))
-  const legacy = LEGACY_DEMO_EMAILS.filter((email) => !demoEmails.has(email))
-  if (!legacy.length) return
-  const result = await User.deleteMany({ email: { $in: legacy } })
+async function removeDemoStaff() {
+  const result = await User.deleteMany({ email: { $in: DEMO_STAFF_EMAILS } })
   if (result.deletedCount) {
-    console.log(`  removed ${result.deletedCount} legacy demo staff`)
+    console.log(`  removed ${result.deletedCount} demo staff`)
   }
 }
 
@@ -248,48 +212,17 @@ async function upsertAdmin(rolesBySlug, { required = true } = {}) {
   return user
 }
 
-async function upsertDemoUser(seed, rolesBySlug) {
-  const role = rolesBySlug[seed.roleSlug] || rolesBySlug.editor
-  let user = await User.findOne({ email: seed.email }).select('+password')
-  if (!user) {
-    user = await User.create({
-      name: seed.name,
-      email: seed.email,
-      password: DEMO_PASSWORD,
-      role: role.slug,
-      roleId: role._id,
-      isActive: true,
-    })
-    console.log(`  demo user created: ${seed.email} (${seed.label})`)
-  } else {
-    user.name = seed.name
-    user.role = role.slug
-    user.roleId = role._id
-    user.isActive = true
-    user.password = DEMO_PASSWORD
-    await user.save()
-    console.log(`  demo user updated: ${seed.email} (${seed.label})`)
-  }
-}
-
-async function upsertDemoStaff(rolesBySlug) {
-  for (const seed of DEMO_QUICK_FILL) {
-    await upsertDemoUser(seed, rolesBySlug)
-  }
-}
-
 /**
  * Idempotent RBAC ensure — safe to call on every API boot (Railway / local).
  * Does not connect or disconnect mongoose; caller must already be connected.
  */
 export async function ensureRbacSeed() {
-  console.log('Ensuring RBAC roles + demo staff…')
+  console.log('Ensuring RBAC admin role…')
   const rolesBySlug = await upsertRoles()
+  await removeDemoStaff()
   await cleanupObsoleteRoles(rolesBySlug)
-  await removeLegacyDemoStaff()
   await upsertAdmin(rolesBySlug, { required: false })
-  await upsertDemoStaff(rolesBySlug)
-  console.log(`RBAC ensure complete (demo password: ${DEMO_PASSWORD})`)
+  console.log('RBAC ensure complete')
   return rolesBySlug
 }
 
@@ -299,15 +232,13 @@ async function main() {
   console.log(`Connected: ${mongoose.connection.name}`)
 
   const rolesBySlug = await upsertRoles()
+  await removeDemoStaff()
   await cleanupObsoleteRoles(rolesBySlug)
-  await removeLegacyDemoStaff()
   await upsertAdmin(rolesBySlug, { required: true })
-  await upsertDemoStaff(rolesBySlug)
 
   console.log('RBAC seed complete.')
-  console.log(`  demo staff password: ${DEMO_PASSWORD}`)
-  console.log('  distinct roles:')
-  for (const seed of [...SYSTEM_ROLE_SEEDS, ...DUMMY_ROLE_SEEDS]) {
+  console.log('  roles:')
+  for (const seed of SYSTEM_ROLE_SEEDS) {
     const role = rolesBySlug[seed.slug]
     const mods = [
       ...new Set((role?.permissions || []).map((key) => key.split('.')[0])),
