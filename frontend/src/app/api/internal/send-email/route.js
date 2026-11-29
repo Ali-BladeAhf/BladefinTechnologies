@@ -1,14 +1,12 @@
-import nodemailer from 'nodemailer'
 import { NextResponse } from 'next/server'
+import { sendSmtpMail } from '../../../../lib/serverSmtp'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
 /**
- * HTTPS mail bridge for the Railway API.
- * Railway blocks outbound Gmail SMTP; Vercel calls Gmail and returns quickly.
- *
- * Auth: header x-email-secret or JSON body.secret must match EMAIL_WEBHOOK_SECRET.
+ * Optional Railway → Vercel webhook bridge (shared secret).
+ * Prefer /api/cms/send-staff-invite from the CMS UI (JWT auth).
  */
 function unauthorized() {
   return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 })
@@ -43,70 +41,25 @@ export async function POST(request) {
     )
   }
 
-  const user = String(process.env.SMTP_USER || '').trim()
-  const pass = String(process.env.SMTP_PASS || '').trim()
-  if (!user || !pass) {
-    return NextResponse.json(
-      { ok: false, message: 'SMTP_USER / SMTP_PASS are not configured on Vercel' },
-      { status: 503 },
-    )
-  }
-
-  const fromAddress =
-    String(process.env.SMTP_FROM || user).trim() || user
-  const fromName =
-    String(body?.fromName || process.env.SMTP_FROM_NAME || 'Bladefin Technologies').trim()
-
-  const host = String(process.env.SMTP_HOST || 'smtp.gmail.com').trim()
-  const port = Number(process.env.SMTP_PORT || 465)
-  const secure =
-    process.env.SMTP_SECURE != null
-      ? String(process.env.SMTP_SECURE).toLowerCase() === 'true'
-      : port === 465
-
-  const started = Date.now()
   try {
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure,
-      auth: { user, pass },
-      connectionTimeout: 12_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 20_000,
-      tls: { minVersion: 'TLSv1.2', servername: host },
-    })
-
-    const info = await transporter.sendMail({
-      from: `"${fromName}" <${fromAddress}>`,
+    const info = await sendSmtpMail({
       to,
-      cc: body?.cc || undefined,
+      cc: body?.cc,
       subject,
-      text: body?.text || undefined,
-      html: body?.html || undefined,
-      replyTo: body?.replyTo || fromAddress,
+      text: body?.text,
+      html: body?.html,
+      replyTo: body?.replyTo,
+      fromName: body?.fromName,
     })
-
-    try {
-      transporter.close()
-    } catch {
-      // ignore
-    }
-
-    return NextResponse.json({
-      ok: true,
-      messageId: info.messageId || null,
-      ms: Date.now() - started,
-    })
+    return NextResponse.json({ ok: true, ...info })
   } catch (err) {
     console.error('[send-email]', err?.message || err)
     return NextResponse.json(
       {
         ok: false,
         message: err?.message || 'Failed to send email',
-        ms: Date.now() - started,
       },
-      { status: 502 },
+      { status: err?.status || 502 },
     )
   }
 }

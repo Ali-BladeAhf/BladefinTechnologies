@@ -3,12 +3,7 @@ import User from '../models/User.js'
 import Role from '../models/Role.js'
 import env from '../config/env.js'
 import { serializeAuthUser } from '../rbac/access.js'
-import {
-  sendMail,
-  queueSendMail,
-  isMailConfigured,
-  getMailDeliveryMode,
-} from '../services/mailer.js'
+import { isMailConfigured } from '../services/mailer.js'
 
 function escapeRegex(value) {
   return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -131,64 +126,32 @@ function buildInviteMail(user, otp) {
 }
 
 /**
- * Persist invite OTP, then deliver email.
- * Railway blocks Gmail SMTP — when mail cannot be sent, return the OTP so the
- * admin can share it manually (staff create must still succeed).
+ * Persist invite OTP and return the mail payload.
+ * Railway cannot open Gmail SMTP — the CMS frontend (Vercel) sends the email
+ * via /api/cms/send-staff-invite using the admin JWT.
  */
 async function prepareAndQueueStaffInvite(user) {
   const otp = user.createOtp('invite')
   await user.save()
   const payload = buildInviteMail(user, otp)
-  const mode = getMailDeliveryMode()
-  const activateUrl = payload.text?.match(/https?:\/\/\S+/)?.[0] || ''
+  const activateUrl = `${env.clientUrl.replace(/\/$/, '')}/cms/activate?email=${encodeURIComponent(user.email)}`
 
-  if (mode === 'https') {
-    try {
-      await sendMail(payload)
-      return {
-        inviteQueued: true,
-        inviteSent: true,
-        delivery: 'sent',
-        activateUrl,
-      }
-    } catch (err) {
-      console.error(
-        `[staff-invite] HTTPS mail failed for ${user.email}:`,
-        err.message || err,
-      )
-      return {
-        inviteQueued: false,
-        inviteSent: false,
-        delivery: 'manual',
-        inviteOtp: otp,
-        activateUrl,
-        mailError: err.message || String(err),
-      }
-    }
-  }
+  // Do not send from Railway — Gmail SMTP is blocked there. The CMS UI sends
+  // inviteMail through Vercel /api/cms/send-staff-invite after create.
 
-  if (mode === 'smtp') {
-    queueSendMail(payload, 'staff-invite')
-    return {
-      inviteQueued: true,
-      inviteSent: true,
-      delivery: 'queued',
-      activateUrl,
-    }
-  }
-
-  // SMTP unavailable on Railway (or no provider) — do not hang; surface OTP.
-  console.warn(
-    `[staff-invite] mail delivery unavailable for ${user.email}; returning OTP to admin`,
-  )
   return {
-    inviteQueued: false,
+    inviteQueued: true,
     inviteSent: false,
-    delivery: 'manual',
+    delivery: 'client',
     inviteOtp: otp,
     activateUrl,
-    mailError:
-      'Outbound Gmail SMTP is blocked on Railway. Configure EMAIL_WEBHOOK_URL or RESEND_API_KEY, or share the OTP manually.',
+    inviteMail: {
+      to: payload.to,
+      subject: payload.subject,
+      text: payload.text,
+      html: payload.html,
+      replyTo: payload.replyTo,
+    },
   }
 }
 
@@ -295,16 +258,11 @@ export async function createUser(req, res, next) {
       await user.save()
     }
 
-    const message =
-      inviteMeta.delivery === 'manual' && inviteMeta.inviteOtp
-        ? existing
-          ? `Staff updated. Email could not be sent from the server — share this OTP: ${inviteMeta.inviteOtp}`
-          : `Staff created. Email could not be sent from the server — share this OTP: ${inviteMeta.inviteOtp}`
-        : inviteMeta.inviteQueued || inviteMeta.inviteSent
-          ? existing
-            ? 'Staff updated. Activation email is sending.'
-            : 'Staff created. Activation email is sending.'
-          : 'Staff member created.'
+    const message = sendInvite
+      ? existing
+        ? 'Staff updated. Sending activation email…'
+        : 'Staff created. Sending activation email…'
+      : 'Staff member created.'
 
     res.status(existing ? 200 : 201).json({
       success: true,
@@ -313,6 +271,7 @@ export async function createUser(req, res, next) {
       delivery: inviteMeta.delivery,
       inviteOtp: inviteMeta.inviteOtp || undefined,
       activateUrl: inviteMeta.activateUrl || undefined,
+      inviteMail: inviteMeta.inviteMail || undefined,
       mailError: inviteMeta.mailError || undefined,
       resent: Boolean(existing),
       message,
