@@ -1,10 +1,18 @@
 'use client'
 
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
+import AppIcon from '../../components/AppIcon'
+import DialogCloseButton from '../../components/DialogCloseButton'
 import cmsAxios from '../../store/api/cmsAxios'
 import { setReauthUntil } from '../lib/cmsSession'
+import '../styles/CmsHome.css'
 import '../styles/CmsRbac.css'
+import '../../styles/DialogCloseButton.css'
 
+/**
+ * Step-up password dialog — same chrome as CmsConfirmDialog / Staff modals.
+ */
 export default function CmsReauthDialog({
   open,
   title = 'Confirm it’s you',
@@ -17,6 +25,7 @@ export default function CmsReauthDialog({
   const [error, setError] = useState('')
 
   if (!open) return null
+  if (typeof document === 'undefined') return null
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -41,7 +50,14 @@ export default function CmsReauthDialog({
     }
   }
 
-  return (
+  function handleCancel() {
+    if (busy) return
+    setPassword('')
+    setError('')
+    onCancel?.()
+  }
+
+  return createPortal(
     <div
       className="cms-rbac__modal-root cms-rbac__modal-root--reauth"
       role="dialog"
@@ -51,9 +67,18 @@ export default function CmsReauthDialog({
         <div className="cms-rbac__modal-head">
           <div>
             <h2 className="cms-rbac__modal-title">{title}</h2>
-            <p className="cms-rbac__modal-sub">{description}</p>
+            {description ? (
+              <p className="cms-rbac__modal-sub">{description}</p>
+            ) : null}
           </div>
+          <DialogCloseButton
+            className="cms-rbac__modal-close"
+            label="Close"
+            onClick={handleCancel}
+            disabled={busy}
+          />
         </div>
+
         <label className={`cms-home__field${password ? ' is-filled' : ''}`}>
           <input
             className="cms-home__input"
@@ -63,32 +88,48 @@ export default function CmsReauthDialog({
             placeholder=" "
             onChange={(e) => setPassword(e.target.value)}
             autoFocus
+            disabled={busy}
           />
           <span className="cms-home__label">Password</span>
         </label>
+
         {error ? (
           <p className="cms-home__status is-error" role="alert">
             {error}
           </p>
         ) : null}
+
         <div className="cms-rbac__modal-actions">
           <button
             type="button"
-            className="cms-home__ghost-btn"
-            onClick={onCancel}
+            className="cms-home__ghost-btn cms-rbac__action-btn"
+            onClick={handleCancel}
             disabled={busy}
           >
+            <AppIcon icon="lucide:x" size={14} />
             Cancel
           </button>
           <button
             type="submit"
-            className="cms-shell__btn cms-shell__btn--primary"
+            className="cms-shell__btn cms-shell__btn--primary cms-rbac__action-btn"
             disabled={busy}
+            aria-busy={busy}
           >
+            {!busy ? <AppIcon icon="lucide:shield-check" size={14} /> : null}
+            {busy ? (
+              <span className="cms-rbac__btn-spinner" aria-hidden="true">
+                <AppIcon
+                  icon="lucide:loader-circle"
+                  size={16}
+                  className="cms-rbac__btn-spinner-icon"
+                />
+              </span>
+            ) : null}
             <span>{busy ? 'Verifying…' : 'Confirm'}</span>
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   )
 }
