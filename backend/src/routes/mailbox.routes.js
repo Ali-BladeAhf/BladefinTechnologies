@@ -4,7 +4,9 @@ import {
   deleteMailboxMessage,
   getMailboxMessage,
   getMailboxStatus,
+  getReplyDraft,
   listMailboxMessages,
+  replyMailboxMessage,
   syncMailboxMessages,
   updateMailboxMessage,
 } from '../controllers/mailbox.controller.js'
@@ -18,7 +20,9 @@ router.get('/status', ...canRead, getMailboxStatus)
 router.post('/sync', ...canWrite, syncMailboxMessages)
 router.get('/messages', ...canRead, listMailboxMessages)
 router.get('/messages/:id', ...canRead, getMailboxMessage)
+router.get('/messages/:id/reply-draft', ...canRead, getReplyDraft)
 router.post('/messages', ...canWrite, composeMailboxMessage)
+router.post('/messages/:id/reply', ...canWrite, replyMailboxMessage)
 router.patch('/messages/:id', ...canWrite, updateMailboxMessage)
 router.delete('/messages/:id', ...canWrite, deleteMailboxMessage)
 
