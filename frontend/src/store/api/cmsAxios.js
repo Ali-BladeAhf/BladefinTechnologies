@@ -1,8 +1,10 @@
 import axios from 'axios'
 import {
   clearCmsAuth,
+  getCmsRefreshToken,
   getCmsSessionKey,
   getCmsToken,
+  setCmsTokenSession,
 } from '../../cms/lib/cmsAuth'
 import { getApiBaseUrl } from '../../lib/apiBase'
 
@@ -16,6 +18,8 @@ const cmsAxios = axios.create({
   },
   timeout: 20000,
 })
+
+let refreshInFlight = null
 
 cmsAxios.interceptors.request.use((config) => {
   config.baseURL = getApiBaseUrl()
@@ -37,9 +41,51 @@ cmsAxios.interceptors.request.use((config) => {
 
 cmsAxios.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const status = error.response?.status
+    const originalRequest = error.config || {}
+
     if (status === 401 && typeof window !== 'undefined') {
+      const token = getCmsToken()
+      const refreshToken = getCmsRefreshToken()
+      const isAuthRefreshCall = String(originalRequest.url || '').includes(
+        '/auth/refresh-token',
+      )
+
+      if (
+        token &&
+        refreshToken &&
+        !originalRequest._retry &&
+        !isAuthRefreshCall
+      ) {
+        originalRequest._retry = true
+        try {
+          if (!refreshInFlight) {
+            refreshInFlight = axios
+              .post(`${getApiBaseUrl()}/auth/refresh-token`, {
+                refreshToken,
+              })
+              .finally(() => {
+                refreshInFlight = null
+              })
+          }
+          const refreshRes = await refreshInFlight
+          const refreshed = refreshRes?.data || {}
+          const newAccess =
+            refreshed?.accessToken || refreshed?.token || null
+          const newRefresh = refreshed?.refreshToken || refreshToken
+          const user = refreshed?.user || null
+          if (!newAccess) throw new Error('Session refresh failed.')
+
+          setCmsTokenSession(newAccess, user, newRefresh)
+          originalRequest.headers = originalRequest.headers || {}
+          originalRequest.headers.Authorization = `Bearer ${newAccess}`
+          return cmsAxios(originalRequest)
+        } catch {
+          // fall through to hard logout
+        }
+      }
+
       clearCmsAuth()
       if (window.location.pathname.startsWith('/cms')) {
         window.dispatchEvent(new CustomEvent('cms:auth-expired'))
