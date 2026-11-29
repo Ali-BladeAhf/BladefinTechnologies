@@ -158,7 +158,11 @@ export default function SettingsManager() {
       toast.success('Site settings were saved.', 'Saved')
       dispatch(fetchSiteSettings())
     } else {
-      toast.error(result.payload || error || 'Could not save settings.')
+      toast.error(
+        result.payload ||
+          error ||
+          'Site settings could not be saved. Please try again.',
+      )
     }
   }
 
@@ -433,9 +437,8 @@ export default function SettingsManager() {
         description={
           pendingRemove ? (
             <>
-              Do you really want to remove{' '}
-              <strong>{pendingRemove.label}</strong>? Save settings to apply
-              this on the live site.
+              This will remove <strong>{pendingRemove.label}</strong> from
+              settings. Save afterward to apply the change.
             </>
           ) : null
         }
