@@ -35,6 +35,11 @@ const env = {
   mongoUriAtlas: atlasUri,
   jwtSecret: process.env.JWT_SECRET || 'dev-only-change-me',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  jwtRefreshSecret:
+    process.env.JWT_REFRESH_SECRET ||
+    process.env.JWT_SECRET ||
+    'dev-only-change-me',
+  jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '30d',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:3000',
   clientUrls: String(process.env.CLIENT_URLS || '')
     .split(',')
