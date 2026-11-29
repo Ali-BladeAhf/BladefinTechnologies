@@ -19,6 +19,7 @@ import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsConfirmDialog from '../CmsConfirmDialog'
 import CmsImageField from '../CmsImageField'
 import { CmsContentAreaLoader } from '../CmsLoader'
+import CmsEmptyState from '../CmsEmptyState'
 import CmsPagination from '../CmsPagination'
 import { scrollCmsToSelector } from '../../utils/cmsScroll'
 import '../../styles/CmsHome.css'
@@ -573,9 +574,11 @@ function ServeEditor({ section, onChange }) {
       })}
 
       {industries.length === 0 ? (
-        <p className="cms-home__hint">
-          No industry cards yet. Click Add card to create one.
-        </p>
+        <CmsEmptyState
+          icon="lucide:building-2"
+          title="No industry cards yet"
+          description="Add a card to showcase an industry on the public site."
+        />
       ) : null}
 
       {industries.length > 0 ? (
@@ -604,8 +607,8 @@ function ServeEditor({ section, onChange }) {
         description={
           pendingDelete ? (
             <>
-              Delete <strong>{pendingDelete.label}</strong>? Save the section
-              afterward so the live Industries page updates.
+              This will remove <strong>{pendingDelete.label}</strong> from the
+              editor. Save the section afterward to publish the change.
             </>
           ) : null
         }
