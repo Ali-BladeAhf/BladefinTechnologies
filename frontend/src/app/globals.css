@@ -1,4 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap');
+/* Shared close chip — transparent by default, soft grey on hover (public + CMS) */
+@import '../styles/DialogCloseButton.css';
 
 :root {
   /* Shared brand tokens — public site + CMS */
