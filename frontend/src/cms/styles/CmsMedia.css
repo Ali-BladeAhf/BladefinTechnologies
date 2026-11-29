@@ -570,6 +570,17 @@
   top: 0.85rem;
   right: 0.85rem;
   z-index: 6;
+  background: transparent;
+  border: none;
+}
+
+.dialog-close-btn.cms-media__modal-close:hover,
+.dialog-close-btn.cms-media__modal-close:focus,
+.dialog-close-btn.cms-media__modal-close:focus-visible,
+.cms-media__modal-close:hover,
+.cms-media__modal-close:focus,
+.cms-media__modal-close:focus-visible {
+  background: rgba(0, 58, 62, 0.08);
 }
 
 .cms-media__detail-preview {
