@@ -3,7 +3,7 @@ import User from '../models/User.js'
 import Role from '../models/Role.js'
 import env from '../config/env.js'
 import { serializeAuthUser } from '../rbac/access.js'
-import { sendMail, isMailConfigured } from '../services/mailer.js'
+import { queueSendMail, isMailConfigured } from '../services/mailer.js'
 
 function escapeRegex(value) {
   return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -133,17 +133,8 @@ async function prepareAndQueueStaffInvite(user) {
   const otp = user.createOtp('invite')
   await user.save()
   const payload = buildInviteMail(user, otp)
-  // Fire-and-forget: never block the HTTP response on SMTP.
-  void sendMail(payload)
-    .then(() => {
-      console.log(`[staff-invite] email sent to ${user.email}`)
-    })
-    .catch((mailErr) => {
-      console.error(
-        `[staff-invite] SMTP failed for ${user.email}:`,
-        mailErr.message || mailErr,
-      )
-    })
+  // Queue immediately after save; pooled SMTP (warmed at boot) delivers in ~1–3s.
+  queueSendMail(payload, 'staff-invite')
   return { inviteQueued: true }
 }
 

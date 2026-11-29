@@ -1,10 +1,41 @@
+import dns from 'dns'
 import nodemailer from 'nodemailer'
 import env from '../config/env.js'
 
 let transporter = null
+let warming = null
 
 function isMailConfigured() {
   return Boolean(env.smtp.host && env.smtp.user && env.smtp.pass)
+}
+
+/** Prefer IPv4 — Railway → Gmail over IPv6 often stalls for tens of seconds. */
+function lookupIpv4(hostname, _options, callback) {
+  dns.lookup(hostname, { family: 4 }, callback)
+}
+
+function buildTransportOptions() {
+  return {
+    host: env.smtp.host,
+    port: env.smtp.port,
+    secure: env.smtp.secure,
+    requireTLS: !env.smtp.secure && env.smtp.port === 587,
+    auth: {
+      user: env.smtp.user,
+      pass: env.smtp.pass,
+    },
+    // Keep one hot connection so invites don't wait on a cold TLS handshake.
+    pool: true,
+    maxConnections: 1,
+    maxMessages: 100,
+    rateDelta: 1000,
+    rateLimit: 8,
+    connectionTimeout: 12_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+    tls: { minVersion: 'TLSv1.2', servername: env.smtp.host },
+    lookup: lookupIpv4,
+  }
 }
 
 function getTransporter() {
@@ -15,19 +46,10 @@ function getTransporter() {
   }
 
   if (!transporter) {
-    transporter = nodemailer.createTransport({
-      host: env.smtp.host,
-      port: env.smtp.port,
-      secure: env.smtp.secure,
-      auth: {
-        user: env.smtp.user,
-        pass: env.smtp.pass,
-      },
-      // Railway → Gmail can be slow; fail soft instead of hanging the API forever.
-      connectionTimeout: 45_000,
-      greetingTimeout: 30_000,
-      socketTimeout: 60_000,
-      tls: { minVersion: 'TLSv1.2' },
+    transporter = nodemailer.createTransport(buildTransportOptions())
+    transporter.on('error', (err) => {
+      console.error('[mailer] transport error:', err.message || err)
+      resetMailerTransport()
     })
   }
 
@@ -36,15 +58,69 @@ function getTransporter() {
 
 /** Drop cached transporter after hard SMTP failures so the next send reconnects. */
 export function resetMailerTransport() {
+  if (transporter) {
+    try {
+      transporter.close()
+    } catch {
+      // ignore close errors
+    }
+  }
   transporter = null
+  warming = null
+}
+
+/**
+ * Open + authenticate the pooled SMTP socket at boot so the first staff invite
+ * does not pay a 5–20s cold-start penalty on Railway → Gmail.
+ */
+export async function warmMailer() {
+  if (!isMailConfigured()) {
+    return { ok: false, message: 'SMTP env vars missing' }
+  }
+  if (warming) return warming
+  warming = (async () => {
+    const started = Date.now()
+    try {
+      await getTransporter().verify()
+      const ms = Date.now() - started
+      console.log(`[mailer] SMTP pool ready (${ms}ms) host=${env.smtp.host}:${env.smtp.port}`)
+      return { ok: true, ms }
+    } catch (err) {
+      resetMailerTransport()
+      console.error('[mailer] SMTP warmup failed:', err.message || err)
+      return { ok: false, message: err.message || String(err) }
+    } finally {
+      warming = null
+    }
+  })()
+  return warming
 }
 
 export async function verifyMailer() {
   if (!isMailConfigured()) {
     return { ok: false, message: 'SMTP env vars missing' }
   }
+  const started = Date.now()
   await getTransporter().verify()
-  return { ok: true, message: 'SMTP connection verified' }
+  return { ok: true, message: 'SMTP connection verified', ms: Date.now() - started }
+}
+
+async function sendOnce(mail) {
+  const fromAddress = env.smtp.from || env.smtp.user
+  const fromName = env.smtp.fromName || 'Bladefin Technologies'
+  return getTransporter().sendMail({
+    from: `"${fromName}" <${fromAddress}>`,
+    to: mail.to,
+    cc: mail.cc || undefined,
+    subject: mail.subject,
+    text: mail.text,
+    html: mail.html || undefined,
+    replyTo: mail.replyTo || undefined,
+    attachments: mail.attachments || undefined,
+    inReplyTo: mail.inReplyTo || undefined,
+    references: mail.references || undefined,
+    headers: mail.headers || undefined,
+  })
 }
 
 export async function sendMail({
@@ -59,27 +135,70 @@ export async function sendMail({
   references,
   headers,
 }) {
-  const fromAddress = env.smtp.from || env.smtp.user
-  const fromName = env.smtp.fromName || 'Bladefin Technologies'
+  const payload = {
+    to,
+    cc,
+    subject,
+    text,
+    html,
+    replyTo,
+    attachments,
+    inReplyTo,
+    references,
+    headers,
+  }
+  const started = Date.now()
   try {
-    const info = await getTransporter().sendMail({
-      from: `"${fromName}" <${fromAddress}>`,
-      to,
-      cc: cc || undefined,
-      subject,
-      text,
-      html: html || undefined,
-      replyTo: replyTo || undefined,
-      attachments: attachments || undefined,
-      inReplyTo: inReplyTo || undefined,
-      references: references || undefined,
-      headers: headers || undefined,
-    })
+    const info = await sendOnce(payload)
+    console.log(
+      `[mailer] sent to=${to} subject="${subject}" ms=${Date.now() - started} id=${info.messageId || ''}`,
+    )
     return info
   } catch (err) {
+    console.error(
+      `[mailer] send failed to=${to} ms=${Date.now() - started}:`,
+      err.message || err,
+    )
     resetMailerTransport()
-    throw err
+    // One reconnect + retry — covers dropped pooled sockets after idle.
+    const retryStarted = Date.now()
+    try {
+      const info = await sendOnce(payload)
+      console.log(
+        `[mailer] retry ok to=${to} ms=${Date.now() - retryStarted} id=${info.messageId || ''}`,
+      )
+      return info
+    } catch (retryErr) {
+      resetMailerTransport()
+      console.error(
+        `[mailer] retry failed to=${to} ms=${Date.now() - retryStarted}:`,
+        retryErr.message || retryErr,
+      )
+      throw retryErr
+    }
   }
+}
+
+/**
+ * Queue outbound mail without blocking the HTTP response.
+ * Starts the send on the next tick so the response can flush first.
+ */
+export function queueSendMail(payload, label = 'mail') {
+  setImmediate(() => {
+    const started = Date.now()
+    void sendMail(payload)
+      .then((info) => {
+        console.log(
+          `[${label}] delivered to=${payload.to} ms=${Date.now() - started} id=${info?.messageId || ''}`,
+        )
+      })
+      .catch((err) => {
+        console.error(
+          `[${label}] failed to=${payload.to} ms=${Date.now() - started}:`,
+          err.message || err,
+        )
+      })
+  })
 }
 
 export { isMailConfigured }

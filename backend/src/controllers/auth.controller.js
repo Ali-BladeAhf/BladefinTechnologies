@@ -6,7 +6,7 @@ import User from '../models/User.js'
 import Role from '../models/Role.js'
 import { getDemoQuickFillPublic } from '../config/demoAccounts.js'
 import { serializeAuthUser } from '../rbac/access.js'
-import { sendMail, isMailConfigured } from '../services/mailer.js'
+import { sendMail, queueSendMail, isMailConfigured } from '../services/mailer.js'
 
 /** Public demo quick-fill cards (labels match seeded Access Roles / Staff). */
 export async function demoAccounts(_req, res) {
@@ -703,19 +703,22 @@ export async function resendInviteOtp(req, res, next) {
 
     const activateUrl = `${env.clientUrl.replace(/\/$/, '')}/cms/activate?email=${encodeURIComponent(user.email)}`
 
-    await sendMail({
-      to: user.email,
-      subject: 'Your new Bladefin CMS activation code',
-      text: `Your new verification code is ${otp}. It expires in 30 minutes.\n\nOpen: ${activateUrl}\n`,
-      html: otpEmailHtml({
-        title: 'Activate your CMS account',
-        intro: `Hi ${user.name}, here is a new verification code to finish setting up your Bladefin CMS account.`,
-        otp,
-        linkUrl: activateUrl,
-        linkLabel: 'Continue activation',
-      }),
-      replyTo: env.smtp.from || env.smtp.user,
-    })
+    queueSendMail(
+      {
+        to: user.email,
+        subject: 'Your new Bladefin CMS activation code',
+        text: `Your new verification code is ${otp}. It expires in 30 minutes.\n\nOpen: ${activateUrl}\n`,
+        html: otpEmailHtml({
+          title: 'Activate your CMS account',
+          intro: `Hi ${user.name}, here is a new verification code to finish setting up your Bladefin CMS account.`,
+          otp,
+          linkUrl: activateUrl,
+          linkLabel: 'Continue activation',
+        }),
+        replyTo: env.smtp.from || env.smtp.user,
+      },
+      'invite-resend',
+    )
 
     res.json(generic)
   } catch (err) {

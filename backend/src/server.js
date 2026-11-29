@@ -2,7 +2,10 @@ import app from './app.js'
 import { connectDB } from './config/db.js'
 import env from './config/env.js'
 import { ensureRbacSeed } from './scripts/seedRbac.js'
-import { upgradeStoredNotificationEmails } from './services/mailer.js'
+import {
+  upgradeStoredNotificationEmails,
+  warmMailer,
+} from './services/mailer.js'
 
 async function start() {
   try {
@@ -28,6 +31,8 @@ async function start() {
     app.listen(env.port, () => {
       console.log(`CMS API listening on http://localhost:${env.port}`)
       console.log(`Health check: http://localhost:${env.port}/api/health`)
+      // Warm Gmail SMTP pool so the first staff invite is not cold-start slow.
+      void warmMailer()
     })
   } catch (err) {
     console.error('Failed to start server:', err.message)
