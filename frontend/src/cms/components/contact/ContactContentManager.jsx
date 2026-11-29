@@ -131,7 +131,11 @@ export default function ContactContentManager() {
       setMessage('Contact page saved.')
       toast.success('All Contact sections were saved.', 'Saved')
     } else {
-      toast.error(result.payload || error || 'Could not save Contact page.')
+      toast.error(
+        result.payload ||
+          error ||
+          'The Contact page could not be saved. Please try again.',
+      )
     }
   }
 
@@ -150,7 +154,11 @@ export default function ContactContentManager() {
       setMessage(`${label} saved.`)
       toast.success(`${label} changes were saved to the server.`, 'Saved')
     } else {
-      toast.error(result.payload || error || 'Could not save this section.')
+      toast.error(
+        result.payload ||
+          error ||
+          'This section could not be saved. Please try again.',
+      )
     }
   }
 
