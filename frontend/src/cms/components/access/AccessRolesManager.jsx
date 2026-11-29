@@ -11,8 +11,11 @@ import { toastIfInvalid } from '../../../lib/formToast'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import { CmsContentAreaLoader } from '../CmsLoader'
 import CmsConfirmDialog from '../CmsConfirmDialog'
+import CmsEmptyState from '../CmsEmptyState'
+import DialogCloseButton from '../../../components/DialogCloseButton'
 import '../../styles/CmsHome.css'
 import '../../styles/CmsRbac.css'
+import '../../../styles/DialogCloseButton.css'
 
 const PAGE_SIZES = [10, 20, 50, 100]
 
@@ -139,11 +142,15 @@ export default function AccessRolesManager() {
       setCreateOpen(false)
       setName('')
       await load()
-      toast.success(data?.message || 'Access role created.', 'Created')
+      toast.success(
+        data?.message || 'The access role was created successfully.',
+        'Role created',
+      )
       const id = data?.data?.id || data?.data?._id
       if (id) router.push(`/cms/access-roles/${id}`)
     } catch (err) {
-      const msg = err.message || 'Could not create role'
+      const msg =
+        err.message || 'The access role could not be created. Please try again.'
       setError(msg)
       toast.error(msg)
     } finally {
@@ -167,9 +174,13 @@ export default function AccessRolesManager() {
       setEditRole(null)
       setName('')
       await load()
-      toast.success(data?.message || 'Role updated.')
+      toast.success(
+        data?.message || 'The access role was updated successfully.',
+        'Role updated',
+      )
     } catch (err) {
-      const msg = err.message || 'Could not update role'
+      const msg =
+        err.message || 'The access role could not be updated. Please try again.'
       setError(msg)
       toast.error(msg)
     } finally {
@@ -187,9 +198,13 @@ export default function AccessRolesManager() {
       )
       setDeleteRole(null)
       await load()
-      toast.success(data?.message || 'Role deleted.', 'Deleted')
+      toast.success(
+        data?.message || 'The access role was deleted successfully.',
+        'Role deleted',
+      )
     } catch (err) {
-      const msg = err.message || 'Could not delete role'
+      const msg =
+        err.message || 'The access role could not be deleted. Please try again.'
       setError(msg)
       toast.error(msg)
     } finally {
@@ -277,7 +292,13 @@ export default function AccessRolesManager() {
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6}>No roles found.</td>
+                  <td colSpan={6}>
+                    <CmsEmptyState
+                      icon="lucide:shield"
+                      title="No roles found"
+                      description="Create an access role to control what staff can manage."
+                    />
+                  </td>
                 </tr>
               ) : (
                 paged.map((role) => {
@@ -412,14 +433,11 @@ export default function AccessRolesManager() {
                   Add a new role for CMS staff. You can set permissions next.
                 </p>
               </div>
-              <button
-                type="button"
+              <DialogCloseButton
                 className="cms-rbac__modal-close"
-                aria-label="Close"
+                label="Close"
                 onClick={() => setCreateOpen(false)}
-              >
-                <AppIcon icon="lucide:x" size={16} />
-              </button>
+              />
             </div>
             <label className={`cms-home__field${name ? ' is-filled' : ''}`}>
               <input
@@ -464,14 +482,11 @@ export default function AccessRolesManager() {
                 <h2 className="cms-rbac__modal-title">Edit role</h2>
                 <p className="cms-rbac__modal-sub">Update the role display name.</p>
               </div>
-              <button
-                type="button"
+              <DialogCloseButton
                 className="cms-rbac__modal-close"
-                aria-label="Close"
+                label="Close"
                 onClick={() => setEditRole(null)}
-              >
-                <AppIcon icon="lucide:x" size={16} />
-              </button>
+              />
             </div>
             <label className={`cms-home__field${name ? ' is-filled' : ''}`}>
               <input
@@ -509,13 +524,13 @@ export default function AccessRolesManager() {
 
       <CmsConfirmDialog
         open={Boolean(deleteRole)}
-        title="Delete role"
+        title="Delete access role"
         description={
           deleteRole ? (
             <>
-              Do you really want to delete{' '}
-              <strong>{deleteRole.name}</strong>? Reassign any staff on this
-              role first, or the delete will be blocked.
+              This will permanently delete the{' '}
+              <strong>{deleteRole.name}</strong> role. Reassign any staff using
+              this role before continuing.
             </>
           ) : null
         }
