@@ -437,6 +437,13 @@ export function queueSendMail(payload, label = 'mail') {
   })
 }
 
+export function getMailDeliveryMode() {
+  if (hasHttpsMailConfig()) return 'https'
+  if (hasSmtpConfig() && !smtpUnavailable) return 'smtp'
+  if (hasSmtpConfig() && smtpUnavailable) return 'unavailable'
+  return 'none'
+}
+
 export { isMailConfigured }
 
 function escapeHtml(value) {

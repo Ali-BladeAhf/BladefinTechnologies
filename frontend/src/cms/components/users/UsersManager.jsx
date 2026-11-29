@@ -196,11 +196,22 @@ export default function UsersManager() {
       setInviteOpen(false)
       setInvite(emptyInvite)
       setError('')
-      toast.success(
-        data?.message ||
-          'Staff created. The activation email is sending in the background.',
-        data?.inviteQueued || data?.inviteSent ? 'Invite queued' : 'Staff created',
-      )
+      if (data?.inviteOtp) {
+        toast.success(
+          `Activation OTP: ${data.inviteOtp}${
+            data?.activateUrl ? ` — ${data.activateUrl}` : ''
+          }. Email could not leave the API host; share this code with the staff member.`,
+          'Share this OTP',
+        )
+      } else {
+        toast.success(
+          data?.message ||
+            'Staff created. The activation email is sending in the background.',
+          data?.inviteQueued || data?.inviteSent
+            ? 'Invite queued'
+            : 'Staff created',
+        )
+      }
       // Refresh list after the button unlocks — never keep Creating… on reload.
       void load()
     } catch (err) {

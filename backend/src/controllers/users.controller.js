@@ -3,7 +3,12 @@ import User from '../models/User.js'
 import Role from '../models/Role.js'
 import env from '../config/env.js'
 import { serializeAuthUser } from '../rbac/access.js'
-import { queueSendMail, isMailConfigured } from '../services/mailer.js'
+import {
+  sendMail,
+  queueSendMail,
+  isMailConfigured,
+  getMailDeliveryMode,
+} from '../services/mailer.js'
 
 function escapeRegex(value) {
   return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -126,16 +131,65 @@ function buildInviteMail(user, otp) {
 }
 
 /**
- * Persist invite OTP immediately, then send SMTP in the background so Create
- * returns in milliseconds instead of waiting on Gmail/Railway latency.
+ * Persist invite OTP, then deliver email.
+ * Railway blocks Gmail SMTP — when mail cannot be sent, return the OTP so the
+ * admin can share it manually (staff create must still succeed).
  */
 async function prepareAndQueueStaffInvite(user) {
   const otp = user.createOtp('invite')
   await user.save()
   const payload = buildInviteMail(user, otp)
-  // Queue over HTTPS mail provider when configured; Railway blocks Gmail SMTP.
-  queueSendMail(payload, 'staff-invite')
-  return { inviteQueued: true }
+  const mode = getMailDeliveryMode()
+  const activateUrl = payload.text?.match(/https?:\/\/\S+/)?.[0] || ''
+
+  if (mode === 'https') {
+    try {
+      await sendMail(payload)
+      return {
+        inviteQueued: true,
+        inviteSent: true,
+        delivery: 'sent',
+        activateUrl,
+      }
+    } catch (err) {
+      console.error(
+        `[staff-invite] HTTPS mail failed for ${user.email}:`,
+        err.message || err,
+      )
+      return {
+        inviteQueued: false,
+        inviteSent: false,
+        delivery: 'manual',
+        inviteOtp: otp,
+        activateUrl,
+        mailError: err.message || String(err),
+      }
+    }
+  }
+
+  if (mode === 'smtp') {
+    queueSendMail(payload, 'staff-invite')
+    return {
+      inviteQueued: true,
+      inviteSent: true,
+      delivery: 'queued',
+      activateUrl,
+    }
+  }
+
+  // SMTP unavailable on Railway (or no provider) — do not hang; surface OTP.
+  console.warn(
+    `[staff-invite] mail delivery unavailable for ${user.email}; returning OTP to admin`,
+  )
+  return {
+    inviteQueued: false,
+    inviteSent: false,
+    delivery: 'manual',
+    inviteOtp: otp,
+    activateUrl,
+    mailError:
+      'Outbound Gmail SMTP is blocked on Railway. Configure EMAIL_WEBHOOK_URL or RESEND_API_KEY, or share the OTP manually.',
+  }
 }
 
 /**
@@ -217,11 +271,17 @@ export async function createUser(req, res, next) {
       })
     }
 
-    let inviteQueued = false
+    let inviteMeta = {
+      inviteQueued: false,
+      inviteSent: false,
+      delivery: null,
+      inviteOtp: null,
+      activateUrl: '',
+      mailError: null,
+    }
 
     if (sendInvite) {
-      await prepareAndQueueStaffInvite(user)
-      inviteQueued = true
+      inviteMeta = await prepareAndQueueStaffInvite(user)
     } else {
       const password = String(req.body.password || '')
       if (password.length < 8) {
@@ -235,16 +295,25 @@ export async function createUser(req, res, next) {
       await user.save()
     }
 
-    const message = inviteQueued
-      ? existing
-        ? 'Staff updated. Activation email is sending in the background.'
-        : 'Staff created. Activation email is sending in the background.'
-      : 'Staff member created.'
+    const message =
+      inviteMeta.delivery === 'manual' && inviteMeta.inviteOtp
+        ? existing
+          ? `Staff updated. Email could not be sent from the server — share this OTP: ${inviteMeta.inviteOtp}`
+          : `Staff created. Email could not be sent from the server — share this OTP: ${inviteMeta.inviteOtp}`
+        : inviteMeta.inviteQueued || inviteMeta.inviteSent
+          ? existing
+            ? 'Staff updated. Activation email is sending.'
+            : 'Staff created. Activation email is sending.'
+          : 'Staff member created.'
 
     res.status(existing ? 200 : 201).json({
       success: true,
-      inviteSent: inviteQueued,
-      inviteQueued,
+      inviteSent: Boolean(inviteMeta.inviteSent || inviteMeta.inviteQueued),
+      inviteQueued: Boolean(inviteMeta.inviteQueued),
+      delivery: inviteMeta.delivery,
+      inviteOtp: inviteMeta.inviteOtp || undefined,
+      activateUrl: inviteMeta.activateUrl || undefined,
+      mailError: inviteMeta.mailError || undefined,
       resent: Boolean(existing),
       message,
       data: mapStaffUser({
