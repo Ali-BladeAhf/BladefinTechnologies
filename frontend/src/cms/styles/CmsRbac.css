@@ -165,8 +165,15 @@
 }
 
 .cms-rbac__name-icon {
-  color: var(--color-accent, #0a8a8f);
+  width: 1.85rem;
+  height: 1.85rem;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--color-accent, #0a8a8f);
+  background: rgba(10, 138, 143, 0.12);
 }
 
 .cms-rbac__avatar {

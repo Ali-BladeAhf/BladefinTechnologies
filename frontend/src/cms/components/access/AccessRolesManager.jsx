@@ -310,11 +310,9 @@ export default function AccessRolesManager() {
                     <tr key={id}>
                       <td>
                         <span className="cms-rbac__name-cell">
-                          <AppIcon
-                            icon="lucide:shield"
-                            size={16}
-                            className="cms-rbac__name-icon"
-                          />
+                          <span className="cms-rbac__name-icon" aria-hidden="true">
+                            <AppIcon icon="lucide:shield" size={15} />
+                          </span>
                           {role.name}
                         </span>
                       </td>
