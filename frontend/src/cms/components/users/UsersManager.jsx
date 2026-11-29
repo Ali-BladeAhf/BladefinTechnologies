@@ -173,39 +173,22 @@ export default function UsersManager() {
     setBusy(true)
     setError('')
     try {
-      const { data } = await cmsAxios.post(
-        '/users',
-        {
-          name: invite.name.trim(),
-          email: invite.email.trim(),
-          roleId: selectedRole.value,
-          role: selectedRole.slug || undefined,
-          sendInvite: true,
-        },
-        // SMTP invite can exceed the default 20s axios timeout on cold Railway/Gmail.
-        { timeout: 60000 },
-      )
+      const { data } = await cmsAxios.post('/users', {
+        name: invite.name.trim(),
+        email: invite.email.trim(),
+        roleId: selectedRole.value,
+        role: selectedRole.slug || undefined,
+        sendInvite: true,
+      })
       setInviteOpen(false)
       setInvite(emptyInvite)
       setError('')
       await load()
-      if (data?.inviteSent) {
-        toast.success(
-          data?.message || 'The staff invite was sent successfully.',
-          'Invite sent',
-        )
-      } else if (data?.success) {
-        toast.info(
-          data?.message ||
-            'Staff was saved. Invite email is pending — try Add staff again to resend.',
-          'Staff saved',
-        )
-      } else {
-        toast.success(
-          data?.message || 'The staff invite was sent successfully.',
-          'Invite sent',
-        )
-      }
+      toast.success(
+        data?.message ||
+          'Staff created. The activation email is sending in the background.',
+        data?.inviteQueued || data?.inviteSent ? 'Invite queued' : 'Staff created',
+      )
     } catch (err) {
       const msg =
         err.message || 'The staff invite could not be sent. Please try again.'

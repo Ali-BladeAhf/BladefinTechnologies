@@ -126,21 +126,26 @@ function buildInviteMail(user, otp) {
 }
 
 /**
- * Persist invite OTP, then attempt SMTP. Staff create must succeed even if Gmail is slow.
+ * Persist invite OTP immediately, then send SMTP in the background so Create
+ * returns in milliseconds instead of waiting on Gmail/Railway latency.
  */
-async function prepareAndSendStaffInvite(user) {
+async function prepareAndQueueStaffInvite(user) {
   const otp = user.createOtp('invite')
   await user.save()
-  try {
-    await sendMail(buildInviteMail(user, otp))
-    return { inviteSent: true, mailError: null }
-  } catch (mailErr) {
-    console.error('[staff-invite] SMTP failed:', mailErr.message || mailErr)
-    return {
-      inviteSent: false,
-      mailError: mailErr.message || 'Connection timeout',
-    }
-  }
+  const payload = buildInviteMail(user, otp)
+  setImmediate(() => {
+    sendMail(payload)
+      .then(() => {
+        console.log(`[staff-invite] email sent to ${user.email}`)
+      })
+      .catch((mailErr) => {
+        console.error(
+          `[staff-invite] SMTP failed for ${user.email}:`,
+          mailErr.message || mailErr,
+        )
+      })
+  })
+  return { inviteQueued: true }
 }
 
 /**
@@ -222,13 +227,11 @@ export async function createUser(req, res, next) {
       })
     }
 
-    let inviteSent = false
-    let mailError = null
+    let inviteQueued = false
 
     if (sendInvite) {
-      const mailResult = await prepareAndSendStaffInvite(user)
-      inviteSent = mailResult.inviteSent
-      mailError = mailResult.mailError
+      await prepareAndQueueStaffInvite(user)
+      inviteQueued = true
     } else {
       const password = String(req.body.password || '')
       if (password.length < 8) {
@@ -246,20 +249,17 @@ export async function createUser(req, res, next) {
       .populate('roleId', 'name slug permissions isSystem')
       .lean()
 
-    let message = 'Staff member created.'
-    if (sendInvite && inviteSent) {
-      message = existing
-        ? 'Pending invite updated and a new activation email was sent.'
-        : 'Staff invite sent.'
-    } else if (sendInvite && !inviteSent) {
-      message = `Staff saved, but the invite email could not be sent (${mailError || 'SMTP timeout'}). Open /cms/activate?email=${encodeURIComponent(email)} or try Add staff again to resend.`
-    }
+    const message = inviteQueued
+      ? existing
+        ? 'Staff updated. Activation email is sending in the background.'
+        : 'Staff created. Activation email is sending in the background.'
+      : 'Staff member created.'
 
     res.status(existing ? 200 : 201).json({
       success: true,
-      inviteSent,
+      inviteSent: inviteQueued,
+      inviteQueued,
       resent: Boolean(existing),
-      mailError: mailError || undefined,
       message,
       data: mapStaffUser(populated),
     })
