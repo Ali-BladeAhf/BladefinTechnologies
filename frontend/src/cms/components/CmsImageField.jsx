@@ -192,7 +192,9 @@ export default function CmsImageField({
       setPhase('idle')
       setProgress(0)
       setFileName('')
-      setError(err?.message || 'Upload failed')
+      setError(
+        err?.message || 'The file could not be uploaded. Please try again.',
+      )
     } finally {
       window.clearInterval(tick)
     }
