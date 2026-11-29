@@ -6,6 +6,7 @@ import {
   forgotPassword,
   login,
   me,
+  refreshAccessToken,
   register,
   resendInviteOtp,
   resendResetOtp,
@@ -19,6 +20,7 @@ const router = Router()
 
 router.get('/demo-accounts', demoAccounts)
 router.post('/login', login)
+router.post('/refresh-token', refreshAccessToken)
 router.post('/forgot-password', forgotPassword)
 router.post('/verify-reset-otp', verifyResetOtp)
 router.post('/resend-reset-otp', resendResetOtp)
