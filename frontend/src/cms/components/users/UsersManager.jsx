@@ -173,13 +173,18 @@ export default function UsersManager() {
     setBusy(true)
     setError('')
     try {
-      const { data } = await cmsAxios.post('/users', {
-        name: invite.name.trim(),
-        email: invite.email.trim(),
-        roleId: selectedRole.value,
-        role: selectedRole.slug || undefined,
-        sendInvite: true,
-      })
+      const { data } = await cmsAxios.post(
+        '/users',
+        {
+          name: invite.name.trim(),
+          email: invite.email.trim(),
+          roleId: selectedRole.value,
+          role: selectedRole.slug || undefined,
+          sendInvite: true,
+        },
+        // SMTP invite can exceed the default 20s axios timeout on cold Railway/Gmail.
+        { timeout: 60000 },
+      )
       setInviteOpen(false)
       setInvite(emptyInvite)
       await load()

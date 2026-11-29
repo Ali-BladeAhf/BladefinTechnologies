@@ -11,6 +11,7 @@ import {
   clearCmsAuth,
   cmsCanAccessModule,
   getCmsPermissions,
+  getCmsRefreshToken,
   getCmsToken,
   getCmsUser,
   ensureCmsGateCookie,
@@ -457,11 +458,55 @@ export default function CmsAuthGate({ children }) {
           setAuthed(true)
           return true
         }
-      } catch {
-        clearCmsAuth()
-        setAuthed(false)
-        setUser(null)
-        return false
+      } catch (err) {
+        const status = err?.response?.status
+        const timedOut =
+          err?.code === 'ECONNABORTED' ||
+          /timeout/i.test(String(err?.message || ''))
+        const refreshToken = getCmsRefreshToken()
+
+        // Keep the local session on network/timeouts; only rotate/clear on real auth failure.
+        if (!timedOut && status === 401 && refreshToken) {
+          try {
+            const refreshRes = await axios.post(
+              `${getApiBaseUrl()}/auth/refresh-token`,
+              { refreshToken },
+              { timeout: 15000 },
+            )
+            const refreshed = refreshRes?.data || {}
+            const newAccess =
+              refreshed?.accessToken || refreshed?.token || null
+            const newRefresh = refreshed?.refreshToken || refreshToken
+            const nextUser = refreshed?.user || null
+            if (newAccess) {
+              setCmsTokenSession(newAccess, nextUser, newRefresh)
+              setUser(nextUser || getCmsUser())
+              ensureCmsGateCookie()
+              setAuthed(true)
+              return true
+            }
+          } catch {
+            // fall through to clear only when refresh fails
+          }
+          clearCmsAuth()
+          setAuthed(false)
+          setUser(null)
+          return false
+        }
+
+        if (!timedOut && status === 401) {
+          clearCmsAuth()
+          setAuthed(false)
+          setUser(null)
+          return false
+        }
+
+        // Network blip / API waking up: keep cached user signed in.
+        const cached = getCmsUser()
+        setUser(cached)
+        ensureCmsGateCookie()
+        setAuthed(Boolean(cached || token))
+        return Boolean(cached || token)
       }
     }
 

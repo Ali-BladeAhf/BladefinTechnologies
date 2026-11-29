@@ -44,7 +44,11 @@ cmsAxios.interceptors.response.use(
   async (error) => {
     const status = error.response?.status
     const originalRequest = error.config || {}
+    const timedOut =
+      error.code === 'ECONNABORTED' ||
+      /timeout/i.test(String(error.message || ''))
 
+    // Network / timeout errors are not auth failures — never wipe the session.
     if (status === 401 && typeof window !== 'undefined') {
       const token = getCmsToken()
       const refreshToken = getCmsRefreshToken()
@@ -82,7 +86,7 @@ cmsAxios.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${newAccess}`
           return cmsAxios(originalRequest)
         } catch {
-          // fall through to hard logout
+          // Only hard-logout when refresh itself fails with 401.
         }
       }
 
@@ -91,8 +95,10 @@ cmsAxios.interceptors.response.use(
         window.dispatchEvent(new CustomEvent('cms:auth-expired'))
       }
     }
-    const message =
-      error.response?.data?.message || error.message || 'Request failed'
+
+    const message = timedOut
+      ? 'The request took too long. Please try again — your session is still active.'
+      : error.response?.data?.message || error.message || 'Request failed'
     return Promise.reject(new Error(message))
   },
 )

@@ -23,6 +23,9 @@ function getTransporter() {
         user: env.smtp.user,
         pass: env.smtp.pass,
       },
+      connectionTimeout: 20_000,
+      greetingTimeout: 20_000,
+      socketTimeout: 45_000,
     })
   }
 
