@@ -130,7 +130,11 @@ export default function AboutContentManager() {
       setMessage('About page saved.')
       toast.success('All About sections were saved.', 'Saved')
     } else {
-      toast.error(result.payload || error || 'Could not save About page.')
+      toast.error(
+        result.payload ||
+          error ||
+          'The About page could not be saved. Please try again.',
+      )
     }
   }
 
@@ -149,7 +153,11 @@ export default function AboutContentManager() {
       setMessage(`${label} saved.`)
       toast.success(`${label} changes were saved to the server.`, 'Saved')
     } else {
-      toast.error(result.payload || error || 'Could not save this section.')
+      toast.error(
+        result.payload ||
+          error ||
+          'This section could not be saved. Please try again.',
+      )
     }
   }
 
