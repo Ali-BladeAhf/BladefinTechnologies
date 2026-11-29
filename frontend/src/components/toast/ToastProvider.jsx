@@ -49,7 +49,13 @@ export function ToastProvider({ children }) {
         ...prev.slice(-4),
         {
           id,
-          title: title || (type === 'error' ? 'Something went wrong' : 'Done'),
+          title:
+            title ||
+            (type === 'error'
+              ? 'Unable to complete'
+              : type === 'success'
+                ? 'Success'
+                : 'Notice'),
           message: message || '',
           type,
           leaving: false,
@@ -74,9 +80,9 @@ export function ToastProvider({ children }) {
   const api = useMemo(
     () => ({
       push,
-      success: (message, title = 'Saved') =>
+      success: (message, title = 'Success') =>
         push({ type: 'success', title, message }),
-      error: (message, title = 'Error') =>
+      error: (message, title = 'Unable to complete') =>
         push({ type: 'error', title, message }),
       info: (message, title = 'Notice') =>
         push({ type: 'info', title, message }),
@@ -116,7 +122,7 @@ export function ToastProvider({ children }) {
               aria-label="Dismiss notification"
               onClick={() => dismiss(toast.id)}
             >
-              <AppIcon icon="lucide:x" size={14} strokeWidth={2.2} />
+              <AppIcon icon="lucide:x" size={14} strokeWidth={2.25} />
             </button>
           </div>
         ))}
