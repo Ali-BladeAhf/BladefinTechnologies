@@ -131,7 +131,9 @@ export default function RolePermissionsManager({ roleId }) {
       setMessage('Permissions saved.')
       toast.success('Role permissions were saved.', 'Saved')
     } catch (err) {
-      const msg = err.message || 'Could not save permissions'
+      const msg =
+        err.message ||
+        'Role permissions could not be saved. Please try again.'
       setError(msg)
       toast.error(msg)
     } finally {
