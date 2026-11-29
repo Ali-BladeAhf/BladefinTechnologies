@@ -627,7 +627,8 @@ export default function UsersManager() {
                 {busy ? (
                   <span className="cms-rbac__btn-spinner" aria-hidden="true">
                     <AppIcon
-                      name="progressActivity"
+                      icon="lucide:loader-circle"
+                      size={16}
                       className="cms-rbac__btn-spinner-icon"
                     />
                   </span>
