@@ -11,7 +11,9 @@ import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import { CmsContentAreaLoader } from '../CmsLoader'
 import CmsConfirmDialog from '../CmsConfirmDialog'
 import CmsEmptyState from '../CmsEmptyState'
+import CmsReauthDialog from '../CmsReauthDialog'
 import DialogCloseButton from '../../../components/DialogCloseButton'
+import { hasFreshReauth } from '../../lib/cmsSession'
 import '../../styles/CmsHome.css'
 import '../../styles/CmsRbac.css'
 import '../../../styles/DialogCloseButton.css'
@@ -64,7 +66,31 @@ export default function UsersManager() {
   const [busy, setBusy] = useState(false)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
+  const [reauthOpen, setReauthOpen] = useState(false)
+  const pendingSensitiveRef = useRef(null)
   const menuRef = useRef(null)
+
+  function requireReauth(action) {
+    if (hasFreshReauth()) return true
+    pendingSensitiveRef.current = action
+    setReauthOpen(true)
+    return false
+  }
+
+  function handleReauthSuccess() {
+    setReauthOpen(false)
+    const action = pendingSensitiveRef.current
+    pendingSensitiveRef.current = null
+    if (action === 'invite') {
+      const form = document.getElementById('cms-staff-invite-form')
+      form?.requestSubmit?.()
+    } else if (action === 'update') {
+      const form = document.getElementById('cms-staff-edit-form')
+      form?.requestSubmit?.()
+    } else if (action === 'remove') {
+      handleRemove()
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -170,6 +196,7 @@ export default function UsersManager() {
       },
     ])
     if (!ok) return
+    if (!requireReauth('invite')) return
     setBusy(true)
     setError('')
     try {
@@ -214,6 +241,7 @@ export default function UsersManager() {
       },
     ])
     if (!ok) return
+    if (!requireReauth('update')) return
     setBusy(true)
     setError('')
     try {
@@ -242,6 +270,7 @@ export default function UsersManager() {
 
   async function handleRemove() {
     if (!removeUser) return
+    if (!requireReauth('remove')) return
     setBusy(true)
     setError('')
     try {
@@ -483,9 +512,23 @@ export default function UsersManager() {
         }}
       />
 
+      <CmsReauthDialog
+        open={reauthOpen}
+        onCancel={() => {
+          setReauthOpen(false)
+          pendingSensitiveRef.current = null
+        }}
+        onSuccess={handleReauthSuccess}
+      />
+
       {inviteOpen ? (
         <div className="cms-rbac__modal-root" role="dialog" aria-modal="true">
-          <form className="cms-rbac__modal" noValidate onSubmit={handleInvite}>
+          <form
+            id="cms-staff-invite-form"
+            className="cms-rbac__modal"
+            noValidate
+            onSubmit={handleInvite}
+          >
             <div className="cms-rbac__modal-head">
               <div>
                 <h2 className="cms-rbac__modal-title">Add staff</h2>
@@ -573,7 +616,12 @@ export default function UsersManager() {
 
       {editUser ? (
         <div className="cms-rbac__modal-root" role="dialog" aria-modal="true">
-          <form className="cms-rbac__modal" noValidate onSubmit={handleUpdate}>
+          <form
+            id="cms-staff-edit-form"
+            className="cms-rbac__modal"
+            noValidate
+            onSubmit={handleUpdate}
+          >
             <div className="cms-rbac__modal-head">
               <div>
                 <h2 className="cms-rbac__modal-title">Edit staff</h2>

@@ -36,11 +36,22 @@ async function buildAuthPayload(user) {
   const authUser = await serializeAuthUser(user)
   const accessToken = signAccessToken(user)
   const refreshToken = signRefreshToken(user)
+  const now = Date.now()
   return {
     accessToken,
     refreshToken,
     token: accessToken, // backward compatibility
     user: authUser,
+    session: {
+      issuedAt: now,
+      accessExpiresInMs: 15 * 60 * 1000,
+      refreshExpiresInMs: 7 * 24 * 60 * 60 * 1000,
+      idleTimeoutMs: env.session.idleTimeoutMs,
+      absoluteTimeoutMs: env.session.absoluteTimeoutMs,
+      warningMs: env.session.warningMs,
+      reauthWindowMs: env.session.reauthWindowMs,
+      absoluteExpiresAt: now + env.session.absoluteTimeoutMs,
+    },
   }
 }
 
@@ -472,6 +483,54 @@ export async function changePassword(req, res, next) {
     await user.save()
 
     res.json({ success: true, message: 'Password updated successfully.' })
+  } catch (err) {
+    next(err)
+  }
+}
+
+/**
+ * Step-up auth for sensitive CMS actions (staff invite/delete, role changes, etc.).
+ * Verifies password and returns a short-lived reauth token.
+ */
+export async function reauth(req, res, next) {
+  try {
+    const password = String(req.body.password || '')
+    if (!password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password is required to continue.',
+      })
+    }
+
+    const user = await User.findById(req.user._id).select('+password')
+    if (!user || !user.password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Reauthentication is not available for this account.',
+      })
+    }
+
+    if (!(await user.comparePassword(password))) {
+      return res.status(401).json({
+        success: false,
+        message: 'Password is incorrect.',
+      })
+    }
+
+    const expiresInMs = env.session.reauthWindowMs
+    const reauthToken = jwt.sign(
+      { id: user._id, purpose: 'cms-reauth' },
+      env.jwtSecret,
+      { expiresIn: Math.max(60, Math.round(expiresInMs / 1000)) },
+    )
+
+    res.json({
+      success: true,
+      message: 'Reauthenticated.',
+      reauthToken,
+      expiresInMs,
+      expiresAt: Date.now() + expiresInMs,
+    })
   } catch (err) {
     next(err)
   }

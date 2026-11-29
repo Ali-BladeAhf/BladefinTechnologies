@@ -1,3 +1,10 @@
+import {
+  clearSessionTimers,
+  markSessionStarted,
+  persistSessionPolicy,
+  touchSessionActivity,
+} from './cmsSession'
+
 const TOKEN_KEY = 'bladefin_cms_token'
 const REFRESH_TOKEN_KEY = 'bladefin_cms_refresh_token'
 const SESSION_KEY = 'bladefin_cms_session_key'
@@ -44,7 +51,12 @@ export function isCmsAuthenticated() {
   return Boolean(getCmsToken() || getCmsSessionKey())
 }
 
-export function setCmsTokenSession(token, user, refreshToken = null) {
+export function setCmsTokenSession(
+  token,
+  user,
+  refreshToken = null,
+  sessionMeta = null,
+) {
   window.localStorage.setItem(TOKEN_KEY, token)
   if (refreshToken) {
     window.localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
@@ -53,6 +65,16 @@ export function setCmsTokenSession(token, user, refreshToken = null) {
     window.localStorage.setItem(USER_KEY, JSON.stringify(user))
   }
   window.sessionStorage.removeItem(SESSION_KEY)
+  if (sessionMeta) {
+    persistSessionPolicy(sessionMeta)
+    markSessionStarted(sessionMeta.issuedAt || Date.now())
+  } else {
+    // Token refresh keeps absolute session start; only bump activity.
+    touchSessionActivity()
+    if (!window.localStorage.getItem('bladefin_cms_session_started_at')) {
+      markSessionStarted(Date.now())
+    }
+  }
   ensureCmsGateCookie()
 }
 
@@ -81,6 +103,7 @@ export function clearCmsAuth() {
   window.localStorage.removeItem(REFRESH_TOKEN_KEY)
   window.localStorage.removeItem(USER_KEY)
   window.sessionStorage.removeItem(SESSION_KEY)
+  clearSessionTimers()
   clearCmsGateCookie()
 }
 

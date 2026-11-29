@@ -35,6 +35,7 @@ import {
 import { useToast } from '../../components/toast/ToastProvider'
 import { isValidEmail, toastIfInvalid } from '../../lib/formToast'
 import CmsConfirmDialog from './CmsConfirmDialog'
+import CmsSessionGuard from './CmsSessionGuard'
 import '../styles/CmsHome.css'
 import '../styles/CmsAuth.css'
 
@@ -541,12 +542,14 @@ export default function CmsAuthGate({ children }) {
   }, [pathname, searchParams, resetTokenFromUrl, emailFromUrl, stepFromUrl])
 
   useEffect(() => {
-    function onExpired() {
+    function onExpired(event) {
       clearCmsAuth()
       setAuthed(false)
       setUser(null)
       setMode('login')
-      setError('Session expired. Please sign in again.')
+      setError(
+        event?.detail?.message || 'Session expired. Please sign in again.',
+      )
       if (pathname && pathname !== '/cms' && pathname.startsWith('/cms')) {
         router.replace('/cms')
       }
@@ -712,6 +715,7 @@ export default function CmsAuthGate({ children }) {
         data.accessToken || data.token,
         data.user,
         data.refreshToken,
+        data.session || null,
       )
       setPassword('')
       toast.success(
@@ -861,6 +865,7 @@ export default function CmsAuthGate({ children }) {
           data.accessToken || data.token,
           data.user,
           data.refreshToken,
+          data.session || null,
         )
         setPassword('')
         setConfirmPassword('')
@@ -977,6 +982,7 @@ export default function CmsAuthGate({ children }) {
         data.accessToken || data.token,
         data.user,
         data.refreshToken,
+        data.session || null,
       )
       setPassword('')
       setConfirmPassword('')
@@ -1472,5 +1478,10 @@ export default function CmsAuthGate({ children }) {
     )
   }
 
-  return children
+  return (
+    <>
+      <CmsSessionGuard enabled={Boolean(authed && ready)} />
+      {children}
+    </>
+  )
 }

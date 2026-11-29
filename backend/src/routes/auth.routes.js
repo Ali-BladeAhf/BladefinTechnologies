@@ -6,6 +6,7 @@ import {
   forgotPassword,
   login,
   me,
+  reauth,
   refreshAccessToken,
   register,
   resendInviteOtp,
@@ -29,6 +30,7 @@ router.post('/verify-invite-otp', verifyInviteOtp)
 router.post('/activate-invite', activateInvite)
 router.post('/resend-invite-otp', resendInviteOtp)
 router.post('/change-password', protect, changePassword)
+router.post('/reauth', protect, reauth)
 router.post('/register', protect, requirePermission('users.write'), register)
 router.get('/me', protect, me)
 

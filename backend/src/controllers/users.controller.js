@@ -57,7 +57,7 @@ async function resolveRole({ role, roleId }) {
     )
   }
 
-  return { roleId: doc._id, role: doc.slug }
+  return { roleId: doc._id, role: doc.slug, roleDoc: doc }
 }
 
 function mapStaffUser(user) {
@@ -133,18 +133,17 @@ async function prepareAndQueueStaffInvite(user) {
   const otp = user.createOtp('invite')
   await user.save()
   const payload = buildInviteMail(user, otp)
-  setImmediate(() => {
-    sendMail(payload)
-      .then(() => {
-        console.log(`[staff-invite] email sent to ${user.email}`)
-      })
-      .catch((mailErr) => {
-        console.error(
-          `[staff-invite] SMTP failed for ${user.email}:`,
-          mailErr.message || mailErr,
-        )
-      })
-  })
+  // Fire-and-forget: never block the HTTP response on SMTP.
+  void sendMail(payload)
+    .then(() => {
+      console.log(`[staff-invite] email sent to ${user.email}`)
+    })
+    .catch((mailErr) => {
+      console.error(
+        `[staff-invite] SMTP failed for ${user.email}:`,
+        mailErr.message || mailErr,
+      )
+    })
   return { inviteQueued: true }
 }
 
@@ -245,10 +244,6 @@ export async function createUser(req, res, next) {
       await user.save()
     }
 
-    const populated = await User.findById(user._id)
-      .populate('roleId', 'name slug permissions isSystem')
-      .lean()
-
     const message = inviteQueued
       ? existing
         ? 'Staff updated. Activation email is sending in the background.'
@@ -261,7 +256,10 @@ export async function createUser(req, res, next) {
       inviteQueued,
       resent: Boolean(existing),
       message,
-      data: mapStaffUser(populated),
+      data: mapStaffUser({
+        ...user.toObject(),
+        roleId: assignment.roleDoc || user.roleId,
+      }),
     })
   } catch (err) {
     if (err.status) {

@@ -130,13 +130,21 @@ const env = {
   mongoUriLocal: localUri,
   mongoUriAtlas: atlasUri,
   jwtSecret: process.env.JWT_SECRET || 'dev-only-change-me',
-  // Access token lifetime (default 30 days). Refresh token is longer-lived.
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '30d',
+  // Access JWT: 15 minutes. Refresh JWT: 7 days.
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '15m',
   jwtRefreshSecret:
     process.env.JWT_REFRESH_SECRET ||
     process.env.JWT_SECRET ||
     'dev-only-change-me',
-  jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '90d',
+  jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+  session: {
+    idleTimeoutMs: Number(process.env.CMS_IDLE_TIMEOUT_MS) || 15 * 60 * 1000,
+    absoluteTimeoutMs:
+      Number(process.env.CMS_ABSOLUTE_TIMEOUT_MS) || 8 * 60 * 60 * 1000,
+    warningMs: Number(process.env.CMS_SESSION_WARNING_MS) || 2 * 60 * 1000,
+    reauthWindowMs:
+      Number(process.env.CMS_REAUTH_WINDOW_MS) || 5 * 60 * 1000,
+  },
   clientUrl: process.env.CLIENT_URL || 'http://localhost:3000',
   clientUrls: String(process.env.CLIENT_URLS || '')
     .split(',')
