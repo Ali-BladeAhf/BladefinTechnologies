@@ -18,7 +18,7 @@ function getTransporter() {
     transporter = nodemailer.createTransport({
       host: env.smtp.host,
       port: env.smtp.port,
-      secure: env.smtp.secure, // true for 465, false for 587 + STARTTLS
+      secure: env.smtp.secure,
       auth: {
         user: env.smtp.user,
         pass: env.smtp.pass,
@@ -29,9 +29,6 @@ function getTransporter() {
   return transporter
 }
 
-/**
- * Verify SMTP credentials (useful for health/diagnostics).
- */
 export async function verifyMailer() {
   if (!isMailConfigured()) {
     return { ok: false, message: 'SMTP env vars missing' }
@@ -40,35 +37,32 @@ export async function verifyMailer() {
   return { ok: true, message: 'SMTP connection verified' }
 }
 
-/**
- * Send an email via the configured SMTP account.
- * @param {{
- *   to?: string|string[],
- *   subject: string,
- *   text: string,
- *   html?: string,
- *   replyTo?: string,
- *   attachments?: import('nodemailer').SendMailOptions['attachments'],
- * }} options
- */
 export async function sendMail({
   to = env.smtp.to,
+  cc,
   subject,
   text,
   html,
   replyTo,
   attachments,
+  inReplyTo,
+  references,
+  headers,
 }) {
   const fromAddress = env.smtp.from || env.smtp.user
   const fromName = env.smtp.fromName || 'Bladefin Technologies'
   const info = await getTransporter().sendMail({
     from: `"${fromName}" <${fromAddress}>`,
     to,
+    cc: cc || undefined,
     subject,
     text,
     html: html || undefined,
     replyTo: replyTo || undefined,
     attachments: attachments || undefined,
+    inReplyTo: inReplyTo || undefined,
+    references: references || undefined,
+    headers: headers || undefined,
   })
   return info
 }
@@ -83,101 +77,414 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;')
 }
 
-function rowsToHtml(rows) {
-  const body = rows
-    .filter(([, value]) => value != null && String(value).trim() !== '')
-    .map(
-      ([label, value]) =>
-        `<tr>
-          <td style="padding:8px 12px;border:1px solid #d7e2e3;font-weight:600;color:#003a3e;vertical-align:top;white-space:nowrap;">${escapeHtml(label)}</td>
-          <td style="padding:8px 12px;border:1px solid #d7e2e3;color:#1a1f20;white-space:pre-wrap;">${escapeHtml(value)}</td>
-        </tr>`,
+function formatSubmittedAt(value) {
+  const date = value ? new Date(value) : new Date()
+  if (Number.isNaN(date.getTime())) return String(value || '')
+  try {
+    return (
+      new Intl.DateTimeFormat('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: 'UTC',
+      }).format(date) + ' UTC'
     )
-    .join('')
-
-  return `<!doctype html>
-<html>
-  <body style="margin:0;padding:24px;background:#f4f7f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #d7e2e3;">
-      <tr>
-        <td style="padding:18px 20px;background:linear-gradient(135deg,#0a8a8f,#003a3e);color:#fff;font-size:18px;font-weight:700;">
-          Bladefin Technologies
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:20px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
-            ${body}
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`
-}
-
-function rowsToText(rows) {
-  return rows
-    .filter(([, value]) => value != null && String(value).trim() !== '')
-    .map(([label, value]) => `${label}: ${String(value).trim()}`)
-    .join('\n')
+  } catch {
+    return date.toISOString()
+  }
 }
 
 /**
- * Notify HR of a contact-form enquiry.
+ * Simple notification email — Google-style centered card, light border, airy padding.
  */
-export async function sendContactEnquiryEmail(payload) {
-  const rows = [
-    ['Type', 'Website contact enquiry'],
-    ['Name', payload.name],
-    ['Email', payload.email],
-    ['Phone', payload.phone],
-    ['Service', payload.service],
-    ['Message', payload.message],
-    ['Page', payload.page || '/contact'],
-    ['Submitted', new Date().toISOString()],
+function buildNotificationEmail({
+  title,
+  intro,
+  fields,
+  cvNote,
+  links = [],
+}) {
+  const visible = fields.filter(
+    ([, value]) => value != null && String(value).trim() !== '',
+  )
+
+  const detailBlocks = visible
+    .map(
+      ([label, value]) => `
+      <tr>
+        <td style="padding:0 0 14px;font-family:Arial,Helvetica,sans-serif;">
+          <div style="font-size:12px;font-weight:700;color:#5f6368;margin:0 0 2px;">
+            ${escapeHtml(label)}
+          </div>
+          <div style="font-size:14px;line-height:1.55;color:#202124;white-space:pre-wrap;word-break:break-word;">
+            ${escapeHtml(value)}
+          </div>
+        </td>
+      </tr>`,
+    )
+    .join('')
+
+  const linkRow =
+    Array.isArray(links) && links.length
+      ? `<tr>
+        <td style="padding:6px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.8;">
+          ${links
+            .map(
+              (link, index) =>
+                `${index > 0 ? '<span style="color:#dadce0;padding:0 8px;">·</span>' : ''}<a href="${escapeHtml(link.href)}" style="color:#1a73e8;text-decoration:underline;">${escapeHtml(link.label)}</a>`,
+            )
+            .join('')}
+        </td>
+      </tr>`
+      : ''
+
+  const text = [
+    'Hi team,',
+    '',
+    `${title}.`,
+    intro ? intro : '',
+    '',
+    ...visible.map(([label, value]) => `${label}: ${String(value).trim()}`),
+    cvNote ? `\n${cvNote}` : '',
+    links.length
+      ? `\n${links.map((link) => `${link.label}: ${link.href}`).join('\n')}`
+      : '',
+    '',
+    'Thanks,',
+    'Bladefin Technologies',
   ]
+    .filter((line) => line !== undefined)
+    .join('\n')
+
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${escapeHtml(title)}</title>
+  <!-- bf-notify-v5 -->
+</head>
+<body style="margin:0;padding:0;background:#ffffff;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;">
+    <tr>
+      <td style="padding:16px 8px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#202124;">
+        <p style="margin:0 0 12px;">Hi team,</p>
+        <p style="margin:0 0 12px;"><strong>${escapeHtml(title)}.</strong>${
+          intro ? ` ${escapeHtml(intro)}` : ''
+        }</p>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;border-collapse:collapse;">
+          ${detailBlocks}
+        </table>
+        ${
+          cvNote
+            ? `<p style="margin:8px 0 12px;color:#5f6368;">${escapeHtml(cvNote)}</p>`
+            : ''
+        }
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+          ${linkRow}
+        </table>
+        <p style="margin:18px 0 0;color:#202124;">
+          Thanks,<br />
+          Bladefin Technologies
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`
+
+  return { html, text }
+}
+
+function decodeHtmlEntities(value) {
+  return String(value || '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+}
+
+function stripTags(value) {
+  return decodeHtmlEntities(String(value || '').replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function extractLegacyFields(html = '', text = '') {
+  const fields = {}
+  const htmlPairs = [
+    ...String(html).matchAll(
+      /<td[^>]*>\s*([^<]+?)\s*<\/td>\s*<td[^>]*>\s*([\s\S]*?)\s*<\/td>/gi,
+    ),
+  ]
+  for (const match of htmlPairs) {
+    const label = stripTags(match[1])
+    const value = stripTags(match[2])
+    if (label && value) fields[label.toLowerCase()] = value
+  }
+  for (const match of String(text).matchAll(/^([^:\n]+):\s*(.+)$/gm)) {
+    const label = String(match[1] || '').trim()
+    const value = String(match[2] || '').trim()
+    if (label && value && !fields[label.toLowerCase()]) {
+      fields[label.toLowerCase()] = value
+    }
+  }
+  return fields
+}
+
+function isLegacyNotificationEmail({ html = '', text = '', subject = '' } = {}) {
+  const blob = `${html}\n${text}\n${subject}`
+  if (blob.includes('bf-notify-v5')) return false
+  const lower = blob.toLowerCase()
+  const isContact =
+    lower.includes('website contact enquiry') ||
+    lower.includes('new contact enquiry') ||
+    lower.includes('website enquiry') ||
+    /bf-notify-v[234]/i.test(blob)
+  const isCareers =
+    lower.includes('careers application') ||
+    lower.includes('new career application') ||
+    lower.includes('job application') ||
+    lower.includes('new job application') ||
+    /bf-notify-v[234]/i.test(blob)
+  return isContact || isCareers
+}
+
+function notificationLinks() {
+  const base = String(env.clientUrl || 'http://localhost:3000').replace(/\/$/, '')
+  return [
+    { label: 'Open mailbox', href: `${base}/cms/inbox` },
+    { label: 'View leads', href: `${base}/cms/leads` },
+  ]
+}
+
+/**
+ * Rewrite old contact/careers notification HTML into the simple template.
+ */
+export function upgradeLegacyNotificationEmail({
+  html = '',
+  text = '',
+  subject = '',
+} = {}) {
+  if (!isLegacyNotificationEmail({ html, text, subject })) return null
+
+  const fields = extractLegacyFields(html, text)
+  const type = String(fields.type || '').toLowerCase()
+  const isCareers =
+    type.includes('career') ||
+    String(subject).toLowerCase().includes('career') ||
+    String(subject).toLowerCase().includes('application')
+
+  const submittedRaw = fields.submitted || ''
+  const submitted = submittedRaw
+    ? formatSubmittedAt(submittedRaw)
+    : formatSubmittedAt(new Date())
+
+  if (isCareers) {
+    const cvName = fields['cv file'] || fields.cv || ''
+    const fullName = fields['full name'] || fields.name || 'Someone'
+    const role = fields['desired role'] || 'a role'
+    return buildNotificationEmail({
+      title: 'New job application',
+      intro: `${fullName} applied for ${role} through the Careers page.`,
+      fields: [
+        ['Full name', fields['full name'] || fields.name],
+        ['Email', fields.email],
+        ['Phone', fields.phone],
+        ['Gender', fields.gender],
+        ['Current title', fields['current title']],
+        ['Desired role', fields['desired role']],
+        ['Role type', fields['role type']],
+        ['Notes', fields.notes],
+        ['CV', cvName && cvName !== 'Not attached' ? cvName : ''],
+        ['Submitted', submitted],
+      ],
+      cvNote:
+        cvName && cvName !== 'Not attached'
+          ? `The CV is attached to this email (${cvName}). You can also download it from Mailbox.`
+          : 'No CV was attached with this application.',
+      links: notificationLinks(),
+    })
+  }
+
+  const name = fields.name || 'Someone'
+  const service = fields.service ? ` about ${fields.service}` : ''
+  return buildNotificationEmail({
+    title: 'New contact enquiry',
+    intro: `${name} sent a message through the website${service}.`,
+    fields: [
+      ['Name', fields.name],
+      ['Email', fields.email],
+      ['Phone', fields.phone],
+      ['Service', fields.service],
+      ['Message', fields.message],
+      ['Submitted', submitted],
+    ],
+    links: notificationLinks(),
+  })
+}
+
+export async function upgradeStoredNotificationEmails() {
+  const MailboxMessage = (await import('../models/MailboxMessage.js')).default
+  const candidates = await MailboxMessage.find({
+    $or: [
+      {
+        html: {
+          $regex:
+            'Website contact enquiry|Careers application|New contact enquiry|New job application|#d7e2e3|bf-notify-v2|bf-notify-v3',
+          $options: 'i',
+        },
+      },
+      {
+        text: {
+          $regex:
+            'Website contact enquiry|Careers application|New contact enquiry|New job application',
+          $options: 'i',
+        },
+      },
+      {
+        subject: {
+          $regex: 'contact enquiry|career application',
+          $options: 'i',
+        },
+      },
+    ],
+  }).limit(400)
+
+  let upgraded = 0
+  for (const doc of candidates) {
+    if (String(doc.html || '').includes('bf-notify-v5')) continue
+    const next = upgradeLegacyNotificationEmail({
+      html: doc.html,
+      text: doc.text,
+      subject: doc.subject,
+    })
+    if (!next) continue
+    doc.html = next.html
+    doc.text = next.text
+    doc.snippet = String(next.text || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 180)
+    // eslint-disable-next-line no-await-in-loop
+    await doc.save()
+    upgraded += 1
+  }
+
+  // Attach careers CVs from Application records where mailbox rows have none
+  let linked = 0
+  try {
+    const { ensureMessageAttachments } = await import('./mailbox.js')
+    const careerRows = await MailboxMessage.find({
+      $and: [
+        {
+          $or: [
+            {
+              subject: {
+                $regex: 'career application|job application',
+                $options: 'i',
+              },
+            },
+            {
+              html: {
+                $regex: 'job application|careers application',
+                $options: 'i',
+              },
+            },
+          ],
+        },
+        {
+          $or: [
+            { attachments: { $exists: false } },
+            { attachments: { $size: 0 } },
+          ],
+        },
+      ],
+    }).limit(200)
+
+    for (const row of careerRows) {
+      // eslint-disable-next-line no-await-in-loop
+      const attachments = await ensureMessageAttachments(row)
+      if (attachments.length) linked += 1
+    }
+  } catch (err) {
+    console.error('[mailer] CV link pass failed:', err.message)
+  }
+
+  return { scanned: candidates.length, upgraded, linked }
+}
+
+export async function sendContactEnquiryEmail(payload) {
+  const submitted = formatSubmittedAt(payload.submittedAt || new Date())
+  const name = payload.name || 'Someone'
+  const service = payload.service ? ` about ${payload.service}` : ''
+  const { html, text } = buildNotificationEmail({
+    title: 'New contact enquiry',
+    intro: `${name} sent a message through the website${service}.`,
+    fields: [
+      ['Name', payload.name],
+      ['Email', payload.email],
+      ['Phone', payload.phone],
+      ['Service', payload.service],
+      ['Message', payload.message],
+      ['Submitted', submitted],
+    ],
+    links: notificationLinks(),
+  })
 
   return sendMail({
     subject: `New contact enquiry from ${payload.name || payload.email}`,
-    text: rowsToText(rows),
-    html: rowsToHtml(rows),
+    text,
+    html,
     replyTo: payload.email,
   })
 }
 
-/**
- * Notify HR of a careers application (optional CV attachment).
- */
 export async function sendCareersApplicationEmail(payload, attachment) {
-  const rows = [
-    ['Type', 'Careers application'],
-    ['Full name', payload.fullName],
-    ['Email', payload.email],
-    ['Phone', payload.phone],
-    ['Gender', payload.gender],
-    ['Current title', payload.currentTitle],
-    ['Desired role', payload.desiredRole],
-    ['Role type', payload.roleType],
-    ['Notes', payload.notes],
-    ['CV file', attachment?.filename || 'Not attached'],
-    ['Submitted', new Date().toISOString()],
-  ]
+  const submitted = formatSubmittedAt(payload.submittedAt || new Date())
+  const hasCv = Boolean(attachment?.filename && attachment?.content)
+  const fullName = payload.fullName || 'Someone'
+  const role = payload.desiredRole || 'a role'
+  const { html, text } = buildNotificationEmail({
+    title: 'New job application',
+    intro: `${fullName} applied for ${role} through the Careers page.`,
+    fields: [
+      ['Full name', payload.fullName],
+      ['Email', payload.email],
+      ['Phone', payload.phone],
+      ['Gender', payload.gender],
+      ['Current title', payload.currentTitle],
+      ['Desired role', payload.desiredRole],
+      ['Role type', payload.roleType],
+      ['Notes', payload.notes],
+      ['CV', hasCv ? attachment.filename : ''],
+      ['Submitted', submitted],
+    ],
+    cvNote: hasCv
+      ? `The CV is attached to this email (${attachment.filename}).`
+      : 'No CV was attached with this application.',
+    links: notificationLinks(),
+  })
 
-  const attachments = attachment?.content
+  const attachments = hasCv
     ? [
         {
           filename: attachment.filename,
           content: attachment.content,
-          contentType: attachment.contentType,
+          contentType: attachment.contentType || 'application/octet-stream',
         },
       ]
     : undefined
 
   return sendMail({
     subject: `New career application: ${payload.desiredRole || 'General'} — ${payload.fullName || payload.email}`,
-    text: rowsToText(rows),
-    html: rowsToHtml(rows),
+    text,
+    html,
     replyTo: payload.email,
     attachments,
   })
