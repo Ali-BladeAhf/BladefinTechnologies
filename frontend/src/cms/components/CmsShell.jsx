@@ -34,10 +34,20 @@ export default function CmsShell({ children }) {
 
   useEffect(() => {
     restoreNativeCmsScroll()
+    return () => {
+      restoreNativeCmsScroll()
+    }
+  }, [])
+
+  useEffect(() => {
+    restoreNativeCmsScroll()
   }, [pathname])
 
   useEffect(() => {
     closeSidebar()
+    document
+      .querySelector('.cms-shell__content')
+      ?.scrollTo({ top: 0, left: 0, behavior: 'auto' })
   }, [pathname, closeSidebar])
 
   useEffect(() => {
@@ -47,11 +57,8 @@ export default function CmsShell({ children }) {
       if (event.key === 'Escape') closeSidebar()
     }
 
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', onKeyDown)
     return () => {
-      document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [sidebarOpen, closeSidebar])
