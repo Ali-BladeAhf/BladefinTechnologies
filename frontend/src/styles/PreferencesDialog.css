@@ -78,6 +78,14 @@
 
 .pref-dialog__close {
   flex-shrink: 0;
+  background: transparent;
+  border: none;
+}
+
+.pref-dialog__close:hover,
+.pref-dialog__close:focus,
+.pref-dialog__close:focus-visible {
+  background: rgba(0, 58, 62, 0.08);
 }
 
 /* ── Body ──────────────────────────────────────────────────────────────── */
