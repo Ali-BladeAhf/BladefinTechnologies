@@ -1,13 +1,16 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import AppIcon from '../../components/AppIcon'
 import { getBreadcrumbs } from '../config/nav'
 import { clearCmsAuth, getCmsToken, getCmsUser } from '../lib/cmsAuth'
 import CmsConfirmDialog from './CmsConfirmDialog'
+import CmsNotificationDrawer from './CmsNotificationDrawer'
+import { getUnreadCount } from '../lib/cmsNotifications'
 import '../styles/CmsHome.css'
+import '../styles/CmsNotifications.css'
 
 function initials(name = '', email = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean)
@@ -31,8 +34,20 @@ export default function CmsHeader({ onMenuClick }) {
   const [signOutOpen, setSignOutOpen] = useState(false)
   const [menuMessage, setMenuMessage] = useState('')
   const [menuError, setMenuError] = useState('')
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
   const menuRef = useRef(null)
   const menuId = useId()
+
+  const refreshUnread = useCallback(() => {
+    setUnreadCount(getUnreadCount())
+  }, [])
+
+  useEffect(() => {
+    refreshUnread()
+    window.addEventListener('cms:notifications-updated', refreshUnread)
+    return () => window.removeEventListener('cms:notifications-updated', refreshUnread)
+  }, [refreshUnread])
 
   useEffect(() => {
     setUser(getCmsUser())
@@ -156,6 +171,34 @@ export default function CmsHeader({ onMenuClick }) {
           </span>
         </Link>
 
+        {/* Notification bell */}
+        <button
+          type="button"
+          className={`cms-shell__notif-btn${notifOpen ? ' is-open' : ''}`}
+          aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+          onClick={() => {
+            setNotifOpen((v) => {
+              const next = !v
+              // Close any open mailbox/table ⋯ menus so they don't peek through
+              if (next) {
+                window.dispatchEvent(new CustomEvent('cms:close-row-menus'))
+              }
+              return next
+            })
+          }}
+        >
+          <AppIcon icon="lucide:bell" size={17} />
+          {unreadCount > 0 ? (
+            <span className="cms-shell__notif-badge">
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          ) : null}
+        </button>
+
+        {notifOpen ? (
+          <CmsNotificationDrawer onClose={() => setNotifOpen(false)} />
+        ) : null}
+
         <div className="cms-shell__user-menu" ref={menuRef}>
           <button
             type="button"
@@ -224,8 +267,9 @@ export default function CmsHeader({ onMenuClick }) {
       <CmsConfirmDialog
         open={signOutOpen}
         title="Sign out"
-        description="Do you really want to sign out of the CMS dashboard?"
+        description="You will be signed out of the CMS dashboard. Unsaved changes on this page may be lost."
         confirmLabel="Sign out"
+        danger
         onCancel={() => setSignOutOpen(false)}
         onConfirm={confirmSignOut}
       />
