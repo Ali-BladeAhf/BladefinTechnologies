@@ -350,8 +350,6 @@ export function getDashboardQuickLinks(permissions = []) {
     { href: '/cms/content/careers', label: 'Edit careers', module: 'careers' },
     { href: '/cms/services', label: 'Manage services', module: 'services' },
     { href: '/cms/roles', label: 'Open roles', module: 'jobs' },
-    { href: '/cms/inbox', label: 'Open mailbox', module: 'leads' },
-    { href: '/cms/leads', label: 'View leads', module: 'leads' },
     { href: '/cms/media', label: 'Media library', module: 'media' },
     { href: '/cms/legal/faq', label: 'Edit FAQ', module: 'legal' },
     { href: '/cms/settings', label: 'Settings', module: 'settings' },
