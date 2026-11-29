@@ -18,6 +18,7 @@ import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsImageField from '../CmsImageField'
 import SectionNavDropdown from '../legal/SectionNavDropdown'
 import { CmsContentAreaLoader } from '../CmsLoader'
+import CmsEmptyState from '../CmsEmptyState'
 import '../../styles/CmsHome.css'
 
 function Field({ label, children, full }) {
@@ -429,9 +430,11 @@ export default function ServicesContentManager() {
       {!contentLoading &&
       !sorted.length &&
       (loadStatus === 'succeeded' || loadStatus === 'failed') ? (
-        <p className="cms-home__status">
-          No services found. Import seed data or create services in the API.
-        </p>
+        <CmsEmptyState
+          icon="lucide:layers"
+          title="No services yet"
+          description="Import seed data or create services to populate this section."
+        />
       ) : null}
 
       {!contentLoading && draft ? (
