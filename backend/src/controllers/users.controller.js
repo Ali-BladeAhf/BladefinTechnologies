@@ -107,8 +107,38 @@ export async function listUsers(req, res, next) {
   }
 }
 
+async function sendStaffInviteEmail(user) {
+  const otp = user.createOtp('invite')
+  await user.save()
+  const activateUrl = `${env.clientUrl.replace(/\/$/, '')}/cms/activate?email=${encodeURIComponent(user.email)}`
+  try {
+    await sendMail({
+      to: user.email,
+      subject: 'Activate your Bladefin CMS account',
+      text: `You have been invited to the Bladefin CMS.\n\nYour verification code: ${otp}\nThis code expires in 30 minutes.\n\nOpen this link, enter the code, then set your sign-in password:\n${activateUrl}\n`,
+      html: `<div style="font-family:system-ui,sans-serif;max-width:32rem;margin:0 auto;color:#003a3e">
+        <h2 style="margin:0 0 0.75rem">Activate your CMS account</h2>
+        <p style="margin:0 0 1rem;line-height:1.5;color:#4a5c5e">Hi ${user.name}, you have been invited to the <strong>Bladefin CMS</strong>. Use the verification code below, then set your sign-in credentials.</p>
+        <p style="margin:0 0 0.35rem;font-size:0.85rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#6b7c7e">Verification code</p>
+        <p style="margin:0 0 1.25rem;font-size:1.85rem;font-weight:700;letter-spacing:0.28em">${otp}</p>
+        <p style="margin:0 0 1rem;line-height:1.5;color:#4a5c5e">This code expires in <strong>30 minutes</strong>. After it expires you can request a new code from the activation page.</p>
+        <p style="margin:0 0 1rem"><a href="${activateUrl}" style="color:#0a8a8f">Open activation page</a></p>
+      </div>`,
+      replyTo: env.smtp.from || env.smtp.user,
+    })
+  } catch (mailErr) {
+    throw Object.assign(
+      new Error(
+        `Staff was saved, but the invite email could not be sent (${mailErr.message || 'SMTP error'}). Use Resend from the activation page or try Add staff again.`,
+      ),
+      { status: 502 },
+    )
+  }
+}
+
 /**
  * Invite staff: create account + email activation/reset link (no password set).
+ * Pending invites (no password yet) can be re-sent instead of failing as duplicates.
  */
 export async function createUser(req, res, next) {
   try {
@@ -129,13 +159,6 @@ export async function createUser(req, res, next) {
       })
     }
 
-    const exists = await User.findOne({ email })
-    if (exists) {
-      return res
-        .status(409)
-        .json({ success: false, message: 'Email already registered' })
-    }
-
     if (!req.body.roleId && !req.body.role) {
       return res.status(400).json({
         success: false,
@@ -148,43 +171,54 @@ export async function createUser(req, res, next) {
       roleId: req.body.roleId,
     })
 
-    const user = new User({
-      name,
-      email,
-      password: undefined,
-      role: assignment.role,
-      roleId: assignment.roleId,
-      isActive: req.body.isActive !== false,
-    })
-
     const sendInvite = req.body.sendInvite !== false
+    const existing = await User.findOne({ email }).select('+password')
+
+    if (existing?.password) {
+      return res.status(409).json({
+        success: false,
+        message:
+          'This email is already registered as active staff. Edit that person in the Staff list, or use a different email.',
+      })
+    }
+
+    if (existing && !sendInvite) {
+      return res.status(409).json({
+        success: false,
+        message:
+          'This email already has a pending invite. Enable send invite to resend the activation code.',
+      })
+    }
+
+    if (sendInvite && !isMailConfigured()) {
+      return res.status(503).json({
+        success: false,
+        message:
+          'SMTP is not configured — cannot send the staff activation email.',
+      })
+    }
+
+    let user = existing
+    if (user) {
+      user.name = name
+      user.role = assignment.role
+      user.roleId = assignment.roleId
+      user.isActive = req.body.isActive !== false
+    } else {
+      user = new User({
+        name,
+        email,
+        password: undefined,
+        role: assignment.role,
+        roleId: assignment.roleId,
+        isActive: req.body.isActive !== false,
+      })
+    }
+
     let inviteSent = false
 
     if (sendInvite) {
-      if (!isMailConfigured()) {
-        return res.status(503).json({
-          success: false,
-          message:
-            'SMTP is not configured — cannot send the staff activation email.',
-        })
-      }
-      const otp = user.createOtp('invite')
-      await user.save()
-      const activateUrl = `${env.clientUrl.replace(/\/$/, '')}/cms/activate?email=${encodeURIComponent(user.email)}`
-      await sendMail({
-        to: user.email,
-        subject: 'Activate your Bladefin CMS account',
-        text: `You have been invited to the Bladefin CMS.\n\nYour verification code: ${otp}\nThis code expires in 30 minutes.\n\nOpen this link, enter the code, then set your sign-in password:\n${activateUrl}\n`,
-        html: `<div style="font-family:system-ui,sans-serif;max-width:32rem;margin:0 auto;color:#003a3e">
-          <h2 style="margin:0 0 0.75rem">Activate your CMS account</h2>
-          <p style="margin:0 0 1rem;line-height:1.5;color:#4a5c5e">Hi ${user.name}, you have been invited to the <strong>Bladefin CMS</strong>. Use the verification code below, then set your sign-in credentials.</p>
-          <p style="margin:0 0 0.35rem;font-size:0.85rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#6b7c7e">Verification code</p>
-          <p style="margin:0 0 1.25rem;font-size:1.85rem;font-weight:700;letter-spacing:0.28em">${otp}</p>
-          <p style="margin:0 0 1rem;line-height:1.5;color:#4a5c5e">This code expires in <strong>30 minutes</strong>. After it expires you can request a new code from the activation page.</p>
-          <p style="margin:0 0 1rem"><a href="${activateUrl}" style="color:#0a8a8f">Open activation page</a></p>
-        </div>`,
-        replyTo: env.smtp.from || env.smtp.user,
-      })
+      await sendStaffInviteEmail(user)
       inviteSent = true
     } else {
       const password = String(req.body.password || '')
@@ -203,17 +237,27 @@ export async function createUser(req, res, next) {
       .populate('roleId', 'name slug permissions isSystem')
       .lean()
 
-    res.status(201).json({
+    res.status(existing ? 200 : 201).json({
       success: true,
       inviteSent,
+      resent: Boolean(existing),
       message: inviteSent
-        ? 'Staff invite sent.'
+        ? existing
+          ? 'Pending invite updated and a new activation email was sent.'
+          : 'Staff invite sent.'
         : 'Staff member created.',
       data: mapStaffUser(populated),
     })
   } catch (err) {
     if (err.status) {
       return res.status(err.status).json({ success: false, message: err.message })
+    }
+    if (err?.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message:
+          'This email is already registered as staff. Edit that person in the Staff list, or use a different email.',
+      })
     }
     next(err)
   }

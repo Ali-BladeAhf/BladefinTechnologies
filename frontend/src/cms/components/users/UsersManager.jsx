@@ -191,7 +191,7 @@ export default function UsersManager() {
       const msg =
         err.message || 'The staff invite could not be sent. Please try again.'
       setError(msg)
-      toast.error(msg)
+      toast.error(msg, 'Invite failed')
     } finally {
       setBusy(false)
     }
@@ -538,11 +538,19 @@ export default function UsersManager() {
                 setInvite((prev) => ({ ...prev, roleId: value }))
               }
             />
+            {error ? (
+              <p className="cms-home__status is-error" role="alert">
+                {error}
+              </p>
+            ) : null}
             <div className="cms-rbac__modal-actions">
               <button
                 type="button"
                 className="cms-home__ghost-btn"
-                onClick={() => setInviteOpen(false)}
+                onClick={() => {
+                  setError('')
+                  setInviteOpen(false)
+                }}
               >
                 Cancel
               </button>
