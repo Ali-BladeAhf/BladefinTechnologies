@@ -16,12 +16,32 @@ export async function demoAccounts(_req, res) {
   })
 }
 
-function signToken(user) {
+function signAccessToken(user) {
   return jwt.sign(
     { id: user._id, role: user.role, roleId: user.roleId || null },
     env.jwtSecret,
     { expiresIn: env.jwtExpiresIn },
   )
+}
+
+function signRefreshToken(user) {
+  return jwt.sign(
+    { id: user._id, purpose: 'cms-refresh' },
+    env.jwtRefreshSecret,
+    { expiresIn: env.jwtRefreshExpiresIn },
+  )
+}
+
+async function buildAuthPayload(user) {
+  const authUser = await serializeAuthUser(user)
+  const accessToken = signAccessToken(user)
+  const refreshToken = signRefreshToken(user)
+  return {
+    accessToken,
+    refreshToken,
+    token: accessToken, // backward compatibility
+    user: authUser,
+  }
 }
 
 async function resolveRoleAssignment({ role, roleId }) {
@@ -98,9 +118,8 @@ export async function register(req, res, next) {
       roleId: assignment.roleId,
     })
 
-    const token = signToken(user)
-    const authUser = await serializeAuthUser(user)
-    res.status(201).json({ success: true, token, user: authUser })
+    const auth = await buildAuthPayload(user)
+    res.status(201).json({ success: true, ...auth })
   } catch (err) {
     if (err.status) {
       return res.status(err.status).json({ success: false, message: err.message })
@@ -159,9 +178,54 @@ export async function login(req, res, next) {
     user.lastLoginAt = new Date()
     await user.save({ validateBeforeSave: false })
 
-    const token = signToken(user)
-    const authUser = await serializeAuthUser(user)
-    res.json({ success: true, token, user: authUser })
+    const auth = await buildAuthPayload(user)
+    res.json({ success: true, ...auth })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function refreshAccessToken(req, res, next) {
+  try {
+    const refreshToken = String(req.body?.refreshToken || '').trim()
+    if (!refreshToken) {
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh token is required.',
+      })
+    }
+
+    let decoded
+    try {
+      decoded = jwt.verify(refreshToken, env.jwtRefreshSecret)
+    } catch {
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh session is invalid or has expired.',
+      })
+    }
+
+    if (decoded?.purpose !== 'cms-refresh') {
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh session is invalid or has expired.',
+      })
+    }
+
+    const user = await User.findById(decoded.id)
+    if (!user || !user.isActive) {
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh session is invalid or has expired.',
+      })
+    }
+
+    const auth = await buildAuthPayload(user)
+    res.json({
+      success: true,
+      message: 'Session refreshed successfully.',
+      ...auth,
+    })
   } catch (err) {
     next(err)
   }
@@ -359,13 +423,11 @@ export async function resetPassword(req, res, next) {
     user.clearOtp()
     await user.save()
 
-    const jwtToken = signToken(user)
-    const authUser = await serializeAuthUser(user)
+    const auth = await buildAuthPayload(user)
     res.json({
       success: true,
       message: 'Password updated. You are now signed in.',
-      token: jwtToken,
-      user: authUser,
+      ...auth,
     })
   } catch (err) {
     next(err)
@@ -532,13 +594,11 @@ export async function activateInvite(req, res, next) {
     user.lastLoginAt = new Date()
     await user.save()
 
-    const token = signToken(user)
-    const authUser = await serializeAuthUser(user)
+    const auth = await buildAuthPayload(user)
     res.json({
       success: true,
       message: 'Account activated. You are now signed in.',
-      token,
-      user: authUser,
+      ...auth,
     })
   } catch (err) {
     next(err)
