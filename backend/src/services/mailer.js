@@ -5,8 +5,20 @@ import env from '../config/env.js'
 let transporter = null
 let warming = null
 
-function isMailConfigured() {
+function hasSmtpConfig() {
   return Boolean(env.smtp.host && env.smtp.user && env.smtp.pass)
+}
+
+function hasHttpsMailConfig() {
+  return Boolean(
+    String(process.env.RESEND_API_KEY || '').trim() ||
+      String(process.env.EMAIL_WEBHOOK_URL || '').trim(),
+  )
+}
+
+function isMailConfigured() {
+  // Railway blocks outbound SMTP (465/587) to Gmail — HTTPS providers still count.
+  return hasSmtpConfig() || hasHttpsMailConfig()
 }
 
 /** Prefer IPv4 — Railway → Gmail over IPv6 often stalls for tens of seconds. */
@@ -146,6 +158,13 @@ export async function warmMailer() {
   if (!isMailConfigured()) {
     return { ok: false, message: 'SMTP env vars missing' }
   }
+  if (hasHttpsMailConfig()) {
+    const via = process.env.RESEND_API_KEY
+      ? 'resend'
+      : 'email_webhook'
+    console.log(`[mailer] HTTPS mail ready via=${via} (Railway SMTP to Gmail is blocked)`)
+    return { ok: true, via }
+  }
   if (warming) return warming
   warming = (async () => {
     const started = Date.now()
@@ -156,7 +175,10 @@ export async function warmMailer() {
       return { ok: true, ms }
     } catch (err) {
       resetMailerTransport()
-      console.error('[mailer] SMTP warmup failed:', err.message || err)
+      console.error(
+        '[mailer] SMTP warmup failed (Railway often blocks Gmail :465/:587). Set RESEND_API_KEY or EMAIL_WEBHOOK_URL for HTTPS delivery:',
+        err.message || err,
+      )
       return { ok: false, message: err.message || String(err) }
     } finally {
       warming = null
@@ -192,6 +214,92 @@ async function sendOnce(mail) {
   })
 }
 
+async function sendViaResend(payload) {
+  const apiKey = String(process.env.RESEND_API_KEY || '').trim()
+  if (!apiKey) throw new Error('RESEND_API_KEY is not set')
+  if (payload.attachments?.length) {
+    throw new Error('Resend path does not support attachments yet; use SMTP/webhook')
+  }
+  const fromAddress =
+    process.env.RESEND_FROM || env.smtp.from || env.smtp.user
+  const fromName = env.smtp.fromName || 'Bladefin Technologies'
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: `${fromName} <${fromAddress}>`,
+      to: [payload.to],
+      cc: payload.cc || undefined,
+      subject: payload.subject,
+      html: payload.html || undefined,
+      text: payload.text || undefined,
+      reply_to: payload.replyTo || env.smtp.from || env.smtp.user || undefined,
+    }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new Error(data?.message || `Resend HTTP ${res.status}`)
+  }
+  return { messageId: data?.id || `resend-${Date.now()}`, provider: 'resend' }
+}
+
+async function sendViaEmailWebhook(payload) {
+  const url = String(process.env.EMAIL_WEBHOOK_URL || '').trim()
+  if (!url) throw new Error('EMAIL_WEBHOOK_URL is not set')
+  const secret = String(process.env.EMAIL_WEBHOOK_SECRET || '').trim()
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      secret: secret || undefined,
+      to: payload.to,
+      cc: payload.cc || undefined,
+      subject: payload.subject,
+      text: payload.text,
+      html: payload.html,
+      replyTo: payload.replyTo || env.smtp.from || env.smtp.user,
+      fromName: env.smtp.fromName || 'Bladefin Technologies',
+      from: env.smtp.from || env.smtp.user,
+    }),
+  })
+  if (!res.ok) {
+    const body = await res.text().catch(() => '')
+    throw new Error(`Email webhook HTTP ${res.status}: ${body.slice(0, 180)}`)
+  }
+  return { messageId: `webhook-${Date.now()}`, provider: 'webhook' }
+}
+
+async function sendViaSmtpWithFallback(payload) {
+  try {
+    return await sendOnce(payload)
+  } catch (err) {
+    console.error('[mailer] primary SMTP failed:', err.message || err)
+    resetMailerTransport()
+    const fallback = attachTransportGuards(
+      nodemailer.createTransport(buildFallbackTransportOptions()),
+    )
+    transporter = fallback
+    return fallback.sendMail({
+      from: `"${env.smtp.fromName || 'Bladefin Technologies'}" <${
+        env.smtp.from || env.smtp.user
+      }>`,
+      to: payload.to,
+      cc: payload.cc || undefined,
+      subject: payload.subject,
+      text: payload.text,
+      html: payload.html || undefined,
+      replyTo: payload.replyTo || undefined,
+      attachments: payload.attachments || undefined,
+      inReplyTo: payload.inReplyTo || undefined,
+      references: payload.references || undefined,
+      headers: payload.headers || undefined,
+    })
+  }
+}
+
 export async function sendMail({
   to = env.smtp.to,
   cc,
@@ -217,10 +325,35 @@ export async function sendMail({
     headers,
   }
   const started = Date.now()
+  const preferHttps =
+    String(process.env.EMAIL_PREFER_HTTPS || 'true').toLowerCase() !== 'false'
+
   try {
-    const info = await sendOnce(payload)
+    // Railway blocks Gmail SMTP — prefer HTTPS providers when configured.
+    if (preferHttps && String(process.env.RESEND_API_KEY || '').trim()) {
+      const info = await sendViaResend(payload)
+      console.log(
+        `[mailer] sent via=resend to=${to} subject="${subject}" ms=${Date.now() - started} id=${info.messageId}`,
+      )
+      return info
+    }
+    if (preferHttps && String(process.env.EMAIL_WEBHOOK_URL || '').trim()) {
+      const info = await sendViaEmailWebhook(payload)
+      console.log(
+        `[mailer] sent via=webhook to=${to} subject="${subject}" ms=${Date.now() - started} id=${info.messageId}`,
+      )
+      return info
+    }
+
+    if (!hasSmtpConfig()) {
+      throw new Error(
+        'No mail provider configured. Set RESEND_API_KEY (recommended on Railway) or SMTP_*.',
+      )
+    }
+
+    const info = await sendViaSmtpWithFallback(payload)
     console.log(
-      `[mailer] sent to=${to} subject="${subject}" ms=${Date.now() - started} id=${info.messageId || ''}`,
+      `[mailer] sent via=smtp to=${to} subject="${subject}" ms=${Date.now() - started} id=${info.messageId || ''}`,
     )
     return info
   } catch (err) {
@@ -228,41 +361,26 @@ export async function sendMail({
       `[mailer] send failed to=${to} ms=${Date.now() - started}:`,
       err.message || err,
     )
-    resetMailerTransport()
-    // Retry on the alternate Gmail port (465 vs 587) — Railway often blocks one.
-    const retryStarted = Date.now()
-    try {
-      const fallback = attachTransportGuards(
-        nodemailer.createTransport(buildFallbackTransportOptions()),
-      )
-      transporter = fallback
-      const info = await fallback.sendMail({
-        from: `"${env.smtp.fromName || 'Bladefin Technologies'}" <${
-          env.smtp.from || env.smtp.user
-        }>`,
-        to: payload.to,
-        cc: payload.cc || undefined,
-        subject: payload.subject,
-        text: payload.text,
-        html: payload.html || undefined,
-        replyTo: payload.replyTo || undefined,
-        attachments: payload.attachments || undefined,
-        inReplyTo: payload.inReplyTo || undefined,
-        references: payload.references || undefined,
-        headers: payload.headers || undefined,
-      })
-      console.log(
-        `[mailer] fallback ok to=${to} ms=${Date.now() - retryStarted} id=${info.messageId || ''}`,
-      )
-      return info
-    } catch (retryErr) {
-      resetMailerTransport()
-      console.error(
-        `[mailer] fallback failed to=${to} ms=${Date.now() - retryStarted}:`,
-        retryErr.message || retryErr,
-      )
-      throw retryErr
+    // Last resort: if SMTP was preferred/failed, try HTTPS providers.
+    if (String(process.env.RESEND_API_KEY || '').trim()) {
+      try {
+        const info = await sendViaResend(payload)
+        console.log(`[mailer] recovered via=resend to=${to} id=${info.messageId}`)
+        return info
+      } catch (resendErr) {
+        console.error('[mailer] resend recovery failed:', resendErr.message || resendErr)
+      }
     }
+    if (String(process.env.EMAIL_WEBHOOK_URL || '').trim()) {
+      try {
+        const info = await sendViaEmailWebhook(payload)
+        console.log(`[mailer] recovered via=webhook to=${to} id=${info.messageId}`)
+        return info
+      } catch (hookErr) {
+        console.error('[mailer] webhook recovery failed:', hookErr.message || hookErr)
+      }
+    }
+    throw err
   }
 }
 
