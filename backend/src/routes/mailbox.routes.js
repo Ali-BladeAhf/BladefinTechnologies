@@ -13,8 +13,8 @@ import {
 import { protect, requirePermission } from '../middleware/auth.js'
 
 const router = Router()
-const canRead = [protect, requirePermission('leads.read')]
-const canWrite = [protect, requirePermission('leads.write')]
+const canRead = [protect, requirePermission('mailbox.read')]
+const canWrite = [protect, requirePermission('mailbox.write')]
 
 router.get('/status', ...canRead, getMailboxStatus)
 router.post('/sync', ...canWrite, syncMailboxMessages)

@@ -9,7 +9,7 @@ export const CMS_PATH_MODULES = [
   ['/cms/users', 'users'],
   ['/cms/settings', 'settings'],
   ['/cms/media', 'media'],
-  ['/cms/inbox', 'leads'],
+  ['/cms/inbox', 'mailbox'],
   ['/cms/leads', 'leads'],
   ['/cms/applications', 'applications'],
   ['/cms/services', 'services'],
@@ -156,7 +156,7 @@ export const cmsNavGroups = [
         label: 'Mailbox',
         href: '/cms/inbox',
         icon: 'lucide:mail',
-        module: 'leads',
+        module: 'mailbox',
       },
       {
         id: 'leads',

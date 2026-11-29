@@ -160,6 +160,30 @@ async function removeDemoStaff() {
   }
 }
 
+/**
+ * Roles that already had leads.* before Mailbox was split out keep parity.
+ */
+async function grantMailboxFromLeads() {
+  const roles = await Role.find({
+    permissions: { $elemMatch: { $regex: /^leads\./ } },
+  })
+  for (const role of roles) {
+    if (role.slug === 'admin') continue
+    const next = new Set(sanitizePermissions(role.permissions || []))
+    let changed = false
+    for (const action of ['read', 'write', 'execute']) {
+      if (next.has(`leads.${action}`) && !next.has(`mailbox.${action}`)) {
+        next.add(`mailbox.${action}`)
+        changed = true
+      }
+    }
+    if (!changed) continue
+    role.permissions = [...next]
+    await role.save()
+    console.log(`  granted mailbox.* from leads.* on role: ${role.slug}`)
+  }
+}
+
 function resolveAdminCredentials() {
   const email = String(
     process.env.CMS_ADMIN_EMAIL || env.smtp.user || '',
@@ -236,6 +260,7 @@ export async function ensureRbacSeed() {
   const rolesBySlug = await upsertRoles()
   await removeDemoStaff()
   await cleanupObsoleteRoles(rolesBySlug)
+  await grantMailboxFromLeads()
   const admin = await upsertAdmin(rolesBySlug, { required: false })
   if (!admin) {
     const existingAdmins = await User.countDocuments({
@@ -260,6 +285,7 @@ async function main() {
   const rolesBySlug = await upsertRoles()
   await removeDemoStaff()
   await cleanupObsoleteRoles(rolesBySlug)
+  await grantMailboxFromLeads()
   await upsertAdmin(rolesBySlug, { required: true })
 
   console.log('RBAC seed complete.')

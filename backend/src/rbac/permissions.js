@@ -14,6 +14,7 @@ export const RBAC_MODULES = [
   { key: 'services', label: 'Services', group: 'Catalog' },
   { key: 'jobs', label: 'Open Roles', group: 'Catalog' },
   { key: 'legal', label: 'Legal content', group: 'Legal' },
+  { key: 'mailbox', label: 'Mailbox', group: 'Inbox' },
   { key: 'leads', label: 'Contact leads', group: 'Inbox' },
   { key: 'applications', label: 'Career applications', group: 'Inbox' },
   { key: 'media', label: 'Media library', group: 'Media' },
@@ -70,6 +71,7 @@ export const LEGACY_PERMISSION_MAP = {
   ],
   'catalog.jobs.manage': ['jobs.read', 'jobs.write', 'jobs.execute'],
   'legal.manage': ['legal.read', 'legal.write', 'legal.execute'],
+  'inbox.mailbox.manage': ['mailbox.read', 'mailbox.write', 'mailbox.execute'],
   'inbox.leads.view': ['leads.read', 'leads.write'],
   'inbox.applications.view': ['applications.read', 'applications.write'],
   'media.manage': ['media.read', 'media.write', 'media.execute'],
@@ -90,13 +92,17 @@ export const EDITOR_PERMISSIONS = RBAC_MODULES.filter(
 ).flatMap((mod) => moduleKeys(mod.key))
 
 export const VIEWER_PERMISSIONS = RBAC_MODULES.filter(
-  (mod) => !['users', 'roles', 'settings', 'leads', 'applications'].includes(mod.key),
+  (mod) =>
+    !['users', 'roles', 'settings', 'mailbox', 'leads', 'applications'].includes(
+      mod.key,
+    ),
 ).flatMap((mod) => moduleKeys(mod.key, ['read']))
 
 export const HR_PERMISSIONS = [
   ...moduleKeys('dashboard', ['read']),
   ...moduleKeys('careers'),
   ...moduleKeys('jobs'),
+  ...moduleKeys('mailbox'),
   ...moduleKeys('leads'),
   ...moduleKeys('applications'),
   ...moduleKeys('media', ['read', 'write']),
@@ -115,7 +121,8 @@ export const DUMMY_ROLE_SEEDS = [
   {
     name: 'HR Administrator',
     slug: 'hr-administrator',
-    description: 'Careers page, open roles, applications, leads, and media uploads',
+    description:
+      'Careers page, open roles, mailbox, applications, leads, and media uploads',
     permissions: HR_PERMISSIONS,
   },
   {
@@ -127,10 +134,11 @@ export const DUMMY_ROLE_SEEDS = [
   {
     name: 'Inbox Manager',
     slug: 'inbox-manager',
-    description: 'Leads + applications inbox and contact page edits',
+    description: 'Mailbox, leads, applications, and contact page edits',
     permissions: [
       ...moduleKeys('dashboard', ['read']),
       ...moduleKeys('contact', ['read', 'write']),
+      ...moduleKeys('mailbox'),
       ...moduleKeys('leads'),
       ...moduleKeys('applications'),
     ],
