@@ -154,19 +154,27 @@ export function getMailboxMeta() {
   const provider = detectProvider()
   const address = env.mailbox.address || env.smtp.user || ''
   const owner = env.mailbox.owner || 'HR'
-  const configured = Boolean(
-    env.mailbox.imap.host &&
-      env.mailbox.imap.user &&
-      env.mailbox.imap.pass,
-  )
+  const missing = []
+  if (!env.mailbox.imap.host) missing.push('IMAP_HOST')
+  if (!env.mailbox.imap.user) missing.push('IMAP_USER (or SMTP_USER)')
+  if (!env.mailbox.imap.pass) missing.push('IMAP_PASS (or SMTP_PASS)')
+  const configured = missing.length === 0
   return {
     configured,
     provider,
     address,
     owner,
     host: env.mailbox.imap.host || '',
+    missing,
     lastSyncedAt: null,
   }
+}
+
+function mailboxNotConfiguredMessage(meta = getMailboxMeta()) {
+  const missing = Array.isArray(meta.missing) && meta.missing.length
+    ? meta.missing.join(', ')
+    : 'IMAP_HOST, IMAP_USER, IMAP_PASS'
+  return `No mailbox connected. Set ${missing} on the API host (Railway), then redeploy or Sync.`
 }
 
 function createImapClient() {
@@ -502,8 +510,7 @@ export async function syncMailbox({ limit = 40, folders } = {}) {
     return {
       ok: false,
       connected: false,
-      message:
-        'No mailbox connected. Ask the platform administrator to connect Microsoft 365 or Gmail.',
+      message: mailboxNotConfiguredMessage(meta),
       meta,
       results: [],
     }
@@ -594,8 +601,7 @@ export async function getMailboxConnectionStatus({ liveProbe = false } = {}) {
     return {
       ok: false,
       connected: false,
-      message:
-        'No mailbox connected. Ask the platform administrator to connect Microsoft 365 or Gmail.',
+      message: mailboxNotConfiguredMessage(meta),
       meta,
     }
   }

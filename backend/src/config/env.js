@@ -26,6 +26,102 @@ function resolveMongoUri() {
 
 const smtpPort = Number(process.env.SMTP_PORT) || 587
 
+function looksLikeGmail(value = '') {
+  const text = String(value || '').toLowerCase()
+  return (
+    text.includes('gmail') ||
+    text.includes('google') ||
+    text.endsWith('@bladefintechnologies.com')
+  )
+}
+
+function looksLikeMicrosoft(value = '') {
+  const text = String(value || '').toLowerCase()
+  return (
+    text.includes('outlook') ||
+    text.includes('office365') ||
+    text.includes('microsoft') ||
+    text.includes('hotmail') ||
+    text.includes('live.com')
+  )
+}
+
+/**
+ * Resolve IMAP host even when only MAILBOX_PROVIDER / mailbox address / SMTP_USER
+ * are set (common on Railway when SMTP_HOST was omitted).
+ */
+function resolveImapHost() {
+  const explicit = String(process.env.IMAP_HOST || '').trim()
+  if (explicit) return explicit
+
+  const provider = String(process.env.MAILBOX_PROVIDER || '').trim().toLowerCase()
+  if (provider === 'gmail' || provider === 'google') return 'imap.gmail.com'
+  if (
+    provider === 'microsoft' ||
+    provider === 'outlook' ||
+    provider === 'office365' ||
+    provider === 'o365'
+  ) {
+    return 'outlook.office365.com'
+  }
+
+  const smtpHost = String(process.env.SMTP_HOST || '').trim().toLowerCase()
+  if (smtpHost.includes('gmail') || smtpHost.includes('google')) {
+    return 'imap.gmail.com'
+  }
+  if (
+    smtpHost.includes('outlook') ||
+    smtpHost.includes('office365') ||
+    smtpHost.includes('microsoft')
+  ) {
+    return 'outlook.office365.com'
+  }
+  if (smtpHost) {
+    return smtpHost.replace(/^smtp\./i, 'imap.')
+  }
+
+  const mailboxHints = [
+    process.env.MAILBOX_ADDRESS,
+    process.env.IMAP_USER,
+    process.env.SMTP_USER,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  if (looksLikeGmail(mailboxHints)) return 'imap.gmail.com'
+  if (looksLikeMicrosoft(mailboxHints)) return 'outlook.office365.com'
+
+  return ''
+}
+
+function resolveSmtpHost() {
+  const explicit = String(process.env.SMTP_HOST || '').trim()
+  if (explicit) return explicit
+
+  const provider = String(process.env.MAILBOX_PROVIDER || '').trim().toLowerCase()
+  if (provider === 'gmail' || provider === 'google') return 'smtp.gmail.com'
+  if (
+    provider === 'microsoft' ||
+    provider === 'outlook' ||
+    provider === 'office365' ||
+    provider === 'o365'
+  ) {
+    return 'smtp.office365.com'
+  }
+
+  const hints = [
+    process.env.MAILBOX_ADDRESS,
+    process.env.SMTP_USER,
+    process.env.IMAP_USER,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  if (looksLikeGmail(hints)) return 'smtp.gmail.com'
+  if (looksLikeMicrosoft(hints)) return 'smtp.office365.com'
+  return ''
+}
+
 const env = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -49,7 +145,7 @@ const env = {
   maxFileSizeMb: Number(process.env.MAX_FILE_SIZE_MB) || 10,
   cmsApiKey: process.env.CMS_API_KEY || 'bladefin-cms-dev-key',
   smtp: {
-    host: process.env.SMTP_HOST || '',
+    host: resolveSmtpHost(),
     port: smtpPort,
     // 465 = implicit SSL; 587 = STARTTLS (secure:false)
     secure:
@@ -70,16 +166,7 @@ const env = {
       'hr@bladefintechnologies.com',
     owner: process.env.MAILBOX_OWNER || 'HR',
     imap: {
-      host:
-        process.env.IMAP_HOST ||
-        (String(process.env.SMTP_HOST || '').includes('gmail')
-          ? 'imap.gmail.com'
-          : String(process.env.SMTP_HOST || '').includes('outlook') ||
-              String(process.env.SMTP_HOST || '').includes('office365')
-            ? 'outlook.office365.com'
-            : process.env.SMTP_HOST
-              ? String(process.env.SMTP_HOST).replace(/^smtp\./i, 'imap.')
-              : ''),
+      host: resolveImapHost(),
       port: Number(process.env.IMAP_PORT) || 993,
       secure:
         process.env.IMAP_SECURE != null

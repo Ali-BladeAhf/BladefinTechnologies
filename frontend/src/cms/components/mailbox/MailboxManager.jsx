@@ -494,9 +494,10 @@ export default function MailboxManager() {
       if (!mailboxStatus?.connected && !mailboxStatus?.ok) {
         toast.error(
           mailboxStatus?.message ||
-            'No mailbox connected. Ask the platform administrator to connect Microsoft 365 or Gmail.',
+            'No mailbox connected. Set IMAP/SMTP credentials on the API host, then Sync.',
           'Mailbox',
         )
+        return
       }
 
       if (mailboxBootSyncStarted) return
@@ -601,11 +602,14 @@ export default function MailboxManager() {
 
   const emptyCopy = useMemo(() => {
     if (!connected) {
-      return 'No mailbox connected. Ask the platform administrator to connect Microsoft 365 or Gmail.'
+      return (
+        status?.message ||
+        'No mailbox connected. Set IMAP/SMTP credentials on the API host, then Sync.'
+      )
     }
     if (search) return 'No messages match your search.'
     return `No messages in ${folder}.`
-  }, [connected, folder, search])
+  }, [connected, folder, search, status?.message])
 
   async function handleSync() {
     if (syncing) return

@@ -2,7 +2,8 @@
 builder = "NIXPACKS"
 
 [deploy]
-# ensureRbacSeed runs inside server.js on boot so demo roles/staff exist after redeploy
+# ensureRbacSeed runs inside server.js on boot (admin role + SMTP/CMS admin user).
+# Mailbox sync needs SMTP_* or IMAP_* env vars (Gmail app password).
 startCommand = "npm start"
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 10
