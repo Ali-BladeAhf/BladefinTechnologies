@@ -23,13 +23,20 @@ function getTransporter() {
         user: env.smtp.user,
         pass: env.smtp.pass,
       },
-      connectionTimeout: 20_000,
-      greetingTimeout: 20_000,
-      socketTimeout: 45_000,
+      // Railway → Gmail can be slow; fail soft instead of hanging the API forever.
+      connectionTimeout: 45_000,
+      greetingTimeout: 30_000,
+      socketTimeout: 60_000,
+      tls: { minVersion: 'TLSv1.2' },
     })
   }
 
   return transporter
+}
+
+/** Drop cached transporter after hard SMTP failures so the next send reconnects. */
+export function resetMailerTransport() {
+  transporter = null
 }
 
 export async function verifyMailer() {
@@ -54,20 +61,25 @@ export async function sendMail({
 }) {
   const fromAddress = env.smtp.from || env.smtp.user
   const fromName = env.smtp.fromName || 'Bladefin Technologies'
-  const info = await getTransporter().sendMail({
-    from: `"${fromName}" <${fromAddress}>`,
-    to,
-    cc: cc || undefined,
-    subject,
-    text,
-    html: html || undefined,
-    replyTo: replyTo || undefined,
-    attachments: attachments || undefined,
-    inReplyTo: inReplyTo || undefined,
-    references: references || undefined,
-    headers: headers || undefined,
-  })
-  return info
+  try {
+    const info = await getTransporter().sendMail({
+      from: `"${fromName}" <${fromAddress}>`,
+      to,
+      cc: cc || undefined,
+      subject,
+      text,
+      html: html || undefined,
+      replyTo: replyTo || undefined,
+      attachments: attachments || undefined,
+      inReplyTo: inReplyTo || undefined,
+      references: references || undefined,
+      headers: headers || undefined,
+    })
+    return info
+  } catch (err) {
+    resetMailerTransport()
+    throw err
+  }
 }
 
 export { isMailConfigured }

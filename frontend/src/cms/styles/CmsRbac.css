@@ -380,8 +380,14 @@
 .cms-rbac__modal-actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 0.55rem;
-  margin-top: 0.25rem;
+  margin-top: 0.45rem;
+}
+
+.cms-rbac__modal .cms-home__status {
+  margin: 0.15rem 0 0;
+  line-height: 1.45;
 }
 
 .cms-rbac__modal-actions button {

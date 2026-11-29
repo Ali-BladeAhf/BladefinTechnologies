@@ -90,9 +90,13 @@ cmsAxios.interceptors.response.use(
         }
       }
 
+      // Confirmed auth failure after refresh attempt — send user to login.
       clearCmsAuth()
       if (window.location.pathname.startsWith('/cms')) {
         window.dispatchEvent(new CustomEvent('cms:auth-expired'))
+        if (window.location.pathname !== '/cms') {
+          window.location.assign('/cms')
+        }
       }
     }
 

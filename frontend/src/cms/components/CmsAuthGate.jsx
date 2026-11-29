@@ -547,10 +547,13 @@ export default function CmsAuthGate({ children }) {
       setUser(null)
       setMode('login')
       setError('Session expired. Please sign in again.')
+      if (pathname && pathname !== '/cms' && pathname.startsWith('/cms')) {
+        router.replace('/cms')
+      }
     }
     window.addEventListener('cms:auth-expired', onExpired)
     return () => window.removeEventListener('cms:auth-expired', onExpired)
-  }, [])
+  }, [pathname, router])
 
   useEffect(() => {
     if (!ready || !authed) return

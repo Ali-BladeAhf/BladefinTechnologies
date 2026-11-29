@@ -107,32 +107,39 @@ export async function listUsers(req, res, next) {
   }
 }
 
-async function sendStaffInviteEmail(user) {
+function buildInviteMail(user, otp) {
+  const activateUrl = `${env.clientUrl.replace(/\/$/, '')}/cms/activate?email=${encodeURIComponent(user.email)}`
+  return {
+    to: user.email,
+    subject: 'Activate your Bladefin CMS account',
+    text: `You have been invited to the Bladefin CMS.\n\nYour verification code: ${otp}\nThis code expires in 30 minutes.\n\nOpen this link, enter the code, then set your sign-in password:\n${activateUrl}\n`,
+    html: `<div style="font-family:system-ui,sans-serif;max-width:32rem;margin:0 auto;color:#003a3e">
+      <h2 style="margin:0 0 0.75rem">Activate your CMS account</h2>
+      <p style="margin:0 0 1rem;line-height:1.5;color:#4a5c5e">Hi ${user.name}, you have been invited to the <strong>Bladefin CMS</strong>. Use the verification code below, then set your sign-in credentials.</p>
+      <p style="margin:0 0 0.35rem;font-size:0.85rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#6b7c7e">Verification code</p>
+      <p style="margin:0 0 1.25rem;font-size:1.85rem;font-weight:700;letter-spacing:0.28em">${otp}</p>
+      <p style="margin:0 0 1rem;line-height:1.5;color:#4a5c5e">This code expires in <strong>30 minutes</strong>. After it expires you can request a new code from the activation page.</p>
+      <p style="margin:0 0 1rem"><a href="${activateUrl}" style="color:#0a8a8f">Open activation page</a></p>
+    </div>`,
+    replyTo: env.smtp.from || env.smtp.user,
+  }
+}
+
+/**
+ * Persist invite OTP, then attempt SMTP. Staff create must succeed even if Gmail is slow.
+ */
+async function prepareAndSendStaffInvite(user) {
   const otp = user.createOtp('invite')
   await user.save()
-  const activateUrl = `${env.clientUrl.replace(/\/$/, '')}/cms/activate?email=${encodeURIComponent(user.email)}`
   try {
-    await sendMail({
-      to: user.email,
-      subject: 'Activate your Bladefin CMS account',
-      text: `You have been invited to the Bladefin CMS.\n\nYour verification code: ${otp}\nThis code expires in 30 minutes.\n\nOpen this link, enter the code, then set your sign-in password:\n${activateUrl}\n`,
-      html: `<div style="font-family:system-ui,sans-serif;max-width:32rem;margin:0 auto;color:#003a3e">
-        <h2 style="margin:0 0 0.75rem">Activate your CMS account</h2>
-        <p style="margin:0 0 1rem;line-height:1.5;color:#4a5c5e">Hi ${user.name}, you have been invited to the <strong>Bladefin CMS</strong>. Use the verification code below, then set your sign-in credentials.</p>
-        <p style="margin:0 0 0.35rem;font-size:0.85rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#6b7c7e">Verification code</p>
-        <p style="margin:0 0 1.25rem;font-size:1.85rem;font-weight:700;letter-spacing:0.28em">${otp}</p>
-        <p style="margin:0 0 1rem;line-height:1.5;color:#4a5c5e">This code expires in <strong>30 minutes</strong>. After it expires you can request a new code from the activation page.</p>
-        <p style="margin:0 0 1rem"><a href="${activateUrl}" style="color:#0a8a8f">Open activation page</a></p>
-      </div>`,
-      replyTo: env.smtp.from || env.smtp.user,
-    })
+    await sendMail(buildInviteMail(user, otp))
+    return { inviteSent: true, mailError: null }
   } catch (mailErr) {
-    throw Object.assign(
-      new Error(
-        `Staff was saved, but the invite email could not be sent (${mailErr.message || 'SMTP error'}). Use Resend from the activation page or try Add staff again.`,
-      ),
-      { status: 502 },
-    )
+    console.error('[staff-invite] SMTP failed:', mailErr.message || mailErr)
+    return {
+      inviteSent: false,
+      mailError: mailErr.message || 'Connection timeout',
+    }
   }
 }
 
@@ -216,10 +223,12 @@ export async function createUser(req, res, next) {
     }
 
     let inviteSent = false
+    let mailError = null
 
     if (sendInvite) {
-      await sendStaffInviteEmail(user)
-      inviteSent = true
+      const mailResult = await prepareAndSendStaffInvite(user)
+      inviteSent = mailResult.inviteSent
+      mailError = mailResult.mailError
     } else {
       const password = String(req.body.password || '')
       if (password.length < 8) {
@@ -237,15 +246,21 @@ export async function createUser(req, res, next) {
       .populate('roleId', 'name slug permissions isSystem')
       .lean()
 
+    let message = 'Staff member created.'
+    if (sendInvite && inviteSent) {
+      message = existing
+        ? 'Pending invite updated and a new activation email was sent.'
+        : 'Staff invite sent.'
+    } else if (sendInvite && !inviteSent) {
+      message = `Staff saved, but the invite email could not be sent (${mailError || 'SMTP timeout'}). Open /cms/activate?email=${encodeURIComponent(email)} or try Add staff again to resend.`
+    }
+
     res.status(existing ? 200 : 201).json({
       success: true,
       inviteSent,
       resent: Boolean(existing),
-      message: inviteSent
-        ? existing
-          ? 'Pending invite updated and a new activation email was sent.'
-          : 'Staff invite sent.'
-        : 'Staff member created.',
+      mailError: mailError || undefined,
+      message,
       data: mapStaffUser(populated),
     })
   } catch (err) {

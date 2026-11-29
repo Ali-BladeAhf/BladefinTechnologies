@@ -187,11 +187,25 @@ export default function UsersManager() {
       )
       setInviteOpen(false)
       setInvite(emptyInvite)
+      setError('')
       await load()
-      toast.success(
-        data?.message || 'The staff invite was sent successfully.',
-        'Invite sent',
-      )
+      if (data?.inviteSent) {
+        toast.success(
+          data?.message || 'The staff invite was sent successfully.',
+          'Invite sent',
+        )
+      } else if (data?.success) {
+        toast.info(
+          data?.message ||
+            'Staff was saved. Invite email is pending — try Add staff again to resend.',
+          'Staff saved',
+        )
+      } else {
+        toast.success(
+          data?.message || 'The staff invite was sent successfully.',
+          'Invite sent',
+        )
+      }
     } catch (err) {
       const msg =
         err.message || 'The staff invite could not be sent. Please try again.'
