@@ -3,6 +3,8 @@ const nextConfig = {
   reactStrictMode: true,
   // Required for lean production Docker images
   output: 'standalone',
+  // Hide the Next.js “N” dev indicator (bottom-left) during local development
+  devIndicators: false,
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'images.unsplash.com' },

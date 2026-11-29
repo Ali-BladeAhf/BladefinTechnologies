@@ -132,6 +132,13 @@
   z-index: 2;
 }
 
+/* Nudge brand up on desktop only */
+@media (min-width: 901px) {
+  .navbar__brand {
+    margin-top: -10px;
+  }
+}
+
 .navbar__logo {
   display: block;
   width: 2rem;
