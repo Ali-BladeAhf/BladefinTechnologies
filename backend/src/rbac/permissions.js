@@ -181,17 +181,11 @@ export const DUMMY_ROLE_SEEDS = [
   },
 ]
 
-/** Old slugs → current seeded slug (staff reassigned on ensure). */
-export const OBSOLETE_ROLE_REMAP = {
-  'account-executive': 'inbox-manager',
-  'analytics-engineer': 'viewer',
-  'billing-administrator': 'settings-manager',
-  'compliance-auditor': 'legal-editor',
-  'customer-success-manager': 'hr-administrator',
-  'content-editor': 'editor',
-  hr: 'hr-administrator',
-  media: 'media-specialist',
-}
+/**
+ * Old slugs → a still-seeded slug (staff reassigned on ensure).
+ * Only Administrator is seeded; leftover roles are deactivated/deleted instead.
+ */
+export const OBSOLETE_ROLE_REMAP = {}
 
 export function isValidPermission(key) {
   return PERMISSION_KEYS.includes(String(key || ''))
