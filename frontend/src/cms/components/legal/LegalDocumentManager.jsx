@@ -26,6 +26,7 @@ import SectionNavDropdown from './SectionNavDropdown'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import { CmsContentAreaLoader } from '../CmsLoader'
 import CmsConfirmDialog from '../CmsConfirmDialog'
+import CmsEmptyState from '../CmsEmptyState'
 import { scrollCmsToSelector } from '../../utils/cmsScroll'
 
 function emptySection() {
@@ -643,9 +644,11 @@ export default function LegalDocumentManager({ documentId }) {
       )}
 
       {!sections.length && (
-        <p className="cms-home__status">
-          No sections yet. Click Add section to create one.
-        </p>
+        <CmsEmptyState
+          icon="lucide:file-text"
+          title="No sections yet"
+          description="Add a section to build this legal document."
+        />
       )}
       </>
       ) : null}
@@ -661,12 +664,18 @@ export default function LegalDocumentManager({ documentId }) {
         }
         description={
           pendingDelete ? (
-            <>
-              Do you really want to{' '}
-              {pendingDelete.kind === 'section' ? 'delete' : 'remove'}{' '}
-              <strong>{pendingDelete.label}</strong>? Save the document to
-              update the live page.
-            </>
+            pendingDelete.kind === 'section' ? (
+              <>
+                This will permanently delete{' '}
+                <strong>{pendingDelete.label}</strong> from the document. Save
+                afterward to publish the change.
+              </>
+            ) : (
+              <>
+                This will remove <strong>{pendingDelete.label}</strong> from
+                the document. Save afterward to publish the change.
+              </>
+            )
           ) : null
         }
         confirmLabel={
