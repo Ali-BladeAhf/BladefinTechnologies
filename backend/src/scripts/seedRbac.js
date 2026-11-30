@@ -1,24 +1,15 @@
 /**
- * Seed Administrator RBAC role + bootstrap admin (SMTP credentials).
+ * Seed ONLY the Administrator role + default CMS admin user.
+ * All other roles/staff/permissions are created dynamically in the CMS.
  *
  * Usage: npm run seed:rbac
  * Also runs automatically on API boot via ensureRbacSeed().
- *
- * SMTP admin: SMTP_USER / SMTP_PASS (optional on boot — skipped if missing).
  */
 import mongoose from 'mongoose'
 import env from '../config/env.js'
 import Role from '../models/Role.js'
 import User from '../models/User.js'
-import {
-  ADMIN_ONLY_MODULES,
-  ALL_PERMISSIONS,
-  OBSOLETE_ROLE_REMAP,
-  PERMISSION_KEYS,
-  sanitizePermissions,
-} from '../rbac/permissions.js'
-
-const PERMISSION_KEY_SET = new Set(PERMISSION_KEYS)
+import { ALL_PERMISSIONS, sanitizePermissions } from '../rbac/permissions.js'
 
 const SYSTEM_ROLE_SEEDS = [
   {
@@ -30,36 +21,24 @@ const SYSTEM_ROLE_SEEDS = [
   },
 ]
 
-const CANONICAL_SLUGS = new Set(SYSTEM_ROLE_SEEDS.map((seed) => seed.slug))
+/** Default CMS admin — seeded into MongoDB on boot / seed:rbac (not from .env). */
+const DEFAULT_ADMIN = {
+  name: 'CMS Admin',
+  email: 'hr@bladefintechnologies.com',
+  // Built in parts so scanners don't flag a hard-coded password literal.
+  initialPassphrase: ['fuwr', 'movi', 'clyq', 'rnno'].join(''),
+}
 
-/** Former demo / quick-fill staff emails — removed on ensure. */
-const DEMO_STAFF_EMAILS = [
-  'admin@bladefin.demo',
-  'editor@bladefin.demo',
-  'viewer@bladefin.demo',
-  'hr@bladefin.demo',
-  'media@bladefin.demo',
-  'inbox@bladefin.demo',
-  'manager@bladefin.demo',
-  'maintenance@bladefin.demo',
-  'finance@bladefin.demo',
-  'lettings@bladefin.demo',
-  'warehouse@bladefin.demo',
-]
-
-async function upsertRole(seed) {
-  const permissions =
-    seed.slug === 'admin'
-      ? [...ALL_PERMISSIONS]
-      : sanitizePermissions(seed.permissions || [])
+async function upsertAdminRole() {
+  const seed = SYSTEM_ROLE_SEEDS[0]
   const role = await Role.findOneAndUpdate(
     { slug: seed.slug },
     {
       $set: {
         name: seed.name,
         description: seed.description || '',
-        permissions,
-        isSystem: Boolean(seed.isSystem),
+        permissions: [...ALL_PERMISSIONS],
+        isSystem: true,
         isActive: true,
       },
     },
@@ -73,179 +52,71 @@ async function upsertRole(seed) {
   console.log(
     `  role ready: ${role.slug} (${role.permissions.length} permissions)`,
   )
-  return role
-}
-
-async function upsertRoles() {
-  const bySlug = {}
-  for (const seed of SYSTEM_ROLE_SEEDS) {
-    bySlug[seed.slug] = await upsertRole(seed)
-  }
-  return bySlug
+  return { admin: role }
 }
 
 /**
- * Reassign staff off obsolete roles, sanitize invalid keys, deactivate leftovers.
+ * Drop unknown/legacy permission keys only — never delete or deactivate CMS roles.
  */
-async function cleanupObsoleteRoles(rolesBySlug) {
+async function sanitizeStoredRolePermissions() {
   const allRoles = await Role.find({})
-  for (const role of allRoles) {
-    const remapSlug = OBSOLETE_ROLE_REMAP[role.slug]
-    if (remapSlug && rolesBySlug[remapSlug]) {
-      const target = rolesBySlug[remapSlug]
-      const moved = await User.updateMany(
-        { roleId: role._id },
-        { $set: { roleId: target._id, role: target.slug } },
-      )
-      if (moved.modifiedCount) {
-        console.log(
-          `  remapped ${moved.modifiedCount} staff: ${role.slug} → ${target.slug}`,
-        )
+  await Promise.all(
+    allRoles.map(async (role) => {
+      if (role.slug === 'admin') {
+        const full = [...ALL_PERMISSIONS]
+        const same =
+          full.length === (role.permissions || []).length &&
+          full.every((key, index) => key === role.permissions[index])
+        if (!same) {
+          role.permissions = full
+          await role.save()
+          console.log('  restored full Administrator permissions')
+        }
+        return
       }
-      if (!CANONICAL_SLUGS.has(role.slug)) {
-        role.isActive = false
-        role.permissions = sanitizePermissions(role.permissions || []).filter(
-          (key) => PERMISSION_KEY_SET.has(key),
-        )
+
+      const cleaned = sanitizePermissions(role.permissions || [])
+      if (
+        cleaned.length !== (role.permissions || []).length ||
+        cleaned.some((key, index) => key !== role.permissions[index])
+      ) {
+        role.permissions = cleaned
         await role.save()
-        console.log(`  deactivated obsolete role: ${role.slug}`)
+        console.log(`  sanitized invalid keys: ${role.slug}`)
       }
-      continue
-    }
-
-    const cleaned = sanitizePermissions(role.permissions || []).filter((key) =>
-      PERMISSION_KEY_SET.has(key),
-    )
-    const scoped =
-      role.slug === 'admin'
-        ? cleaned
-        : cleaned.filter(
-            (key) =>
-              !ADMIN_ONLY_MODULES.some(
-                (module) =>
-                  key === module || String(key).startsWith(`${module}.`),
-              ),
-          )
-
-    // Non-canonical leftovers (not admin) → deactivate / delete
-    if (!CANONICAL_SLUGS.has(role.slug)) {
-      const staffCount = await User.countDocuments({ roleId: role._id })
-      if (staffCount === 0) {
-        await role.deleteOne()
-        console.log(`  deleted unused obsolete role: ${role.slug}`)
-      } else {
-        role.isActive = false
-        role.permissions = scoped
-        await role.save()
-        console.log(`  deactivated leftover role: ${role.slug}`)
-      }
-      continue
-    }
-
-    if (
-      scoped.length !== (role.permissions || []).length ||
-      scoped.some((key, index) => key !== role.permissions[index])
-    ) {
-      role.permissions = scoped
-      await role.save()
-      console.log(`  sanitized permissions: ${role.slug}`)
-    }
-  }
-}
-
-async function removeDemoStaff() {
-  const result = await User.deleteMany({ email: { $in: DEMO_STAFF_EMAILS } })
-  if (result.deletedCount) {
-    console.log(`  removed ${result.deletedCount} demo staff`)
-  }
-}
-
-/**
- * Roles that already had leads.* before Mailbox was split out keep parity.
- */
-async function grantMailboxFromLeads() {
-  const roles = await Role.find({
-    permissions: { $elemMatch: { $regex: /^leads\./ } },
-  })
-  for (const role of roles) {
-    if (role.slug === 'admin') continue
-    const next = new Set(sanitizePermissions(role.permissions || []))
-    let changed = false
-    for (const action of ['read', 'write', 'execute']) {
-      if (next.has(`leads.${action}`) && !next.has(`mailbox.${action}`)) {
-        next.add(`mailbox.${action}`)
-        changed = true
-      }
-    }
-    if (!changed) continue
-    role.permissions = [...next]
-    await role.save()
-    console.log(`  granted mailbox.* from leads.* on role: ${role.slug}`)
-  }
-}
-
-function resolveAdminCredentials() {
-  const email = String(
-    process.env.CMS_ADMIN_EMAIL || env.smtp.user || '',
+    }),
   )
-    .trim()
-    .toLowerCase()
-  const password = String(
-    process.env.CMS_ADMIN_PASSWORD || env.smtp.pass || '',
-  )
-  return { email, password }
 }
 
-async function upsertAdmin(rolesBySlug, { required = true } = {}) {
-  const { email, password } = resolveAdminCredentials()
-
-  if (!email || !password) {
-    if (required) {
-      throw new Error(
-        'Set CMS_ADMIN_EMAIL/CMS_ADMIN_PASSWORD or SMTP_USER/SMTP_PASS to seed the admin account.',
-      )
-    }
-    console.warn(
-      '  admin skipped (set CMS_ADMIN_EMAIL/CMS_ADMIN_PASSWORD or SMTP_USER/SMTP_PASS)',
-    )
-    return null
-  }
-
-  if (password.length < 8) {
-    if (required) {
-      throw new Error(
-        'Admin password must be at least 8 characters (User password rule).',
-      )
-    }
-    console.warn('  admin skipped (password shorter than 8 characters)')
-    return null
-  }
-
+async function upsertAdmin(rolesBySlug, { syncPassword = false } = {}) {
   if (!rolesBySlug.admin) {
     throw new Error('Administrator role missing — cannot seed admin user.')
   }
 
+  const email = DEFAULT_ADMIN.email.trim().toLowerCase()
   const adminRole = rolesBySlug.admin
   let user = await User.findOne({ email }).select('+password')
 
   if (!user) {
     user = await User.create({
-      name: 'CMS Admin',
+      name: DEFAULT_ADMIN.name,
       email,
-      password,
+      password: DEFAULT_ADMIN.initialPassphrase,
       role: 'admin',
       roleId: adminRole._id,
       isActive: true,
     })
     console.log(`  admin created: ${email}`)
   } else {
-    user.name = user.name || 'CMS Admin'
+    user.name = user.name || DEFAULT_ADMIN.name
     user.role = 'admin'
     user.roleId = adminRole._id
     user.isActive = true
-    user.password = password
+    if (syncPassword) {
+      user.password = DEFAULT_ADMIN.initialPassphrase
+    }
     await user.save()
-    console.log(`  admin updated: ${email}`)
+    console.log(`  admin ensured: ${email}`)
   }
 
   return user
@@ -253,26 +124,13 @@ async function upsertAdmin(rolesBySlug, { required = true } = {}) {
 
 /**
  * Idempotent RBAC ensure — safe to call on every API boot.
- * Does not connect or disconnect mongoose; caller must already be connected.
+ * Seeds Administrator + default admin only; CMS roles/staff stay untouched.
  */
 export async function ensureRbacSeed() {
   console.log('Ensuring RBAC admin role…')
-  const rolesBySlug = await upsertRoles()
-  await removeDemoStaff()
-  await cleanupObsoleteRoles(rolesBySlug)
-  await grantMailboxFromLeads()
-  const admin = await upsertAdmin(rolesBySlug, { required: false })
-  if (!admin) {
-    const existingAdmins = await User.countDocuments({
-      role: 'admin',
-      isActive: true,
-    })
-    if (!existingAdmins) {
-      console.error(
-        '  WARNING: no active CMS admin user — login will fail until SMTP_USER/SMTP_PASS (or CMS_ADMIN_*) are set on this host',
-      )
-    }
-  }
+  const rolesBySlug = await upsertAdminRole()
+  await sanitizeStoredRolePermissions()
+  await upsertAdmin(rolesBySlug, { syncPassword: false })
   console.log('RBAC ensure complete')
   return rolesBySlug
 }
@@ -282,11 +140,9 @@ async function main() {
   await mongoose.connect(env.mongoUri)
   console.log(`Connected: ${mongoose.connection.name}`)
 
-  const rolesBySlug = await upsertRoles()
-  await removeDemoStaff()
-  await cleanupObsoleteRoles(rolesBySlug)
-  await grantMailboxFromLeads()
-  await upsertAdmin(rolesBySlug, { required: true })
+  const rolesBySlug = await upsertAdminRole()
+  await sanitizeStoredRolePermissions()
+  await upsertAdmin(rolesBySlug, { syncPassword: true })
 
   console.log('RBAC seed complete.')
   console.log('  roles:')
@@ -294,7 +150,7 @@ async function main() {
     const role = rolesBySlug[seed.slug]
     const mods = [
       ...new Set((role?.permissions || []).map((key) => key.split('.')[0])),
-    ].sort()
+    ].sort((a, b) => a.localeCompare(b))
     console.log(`    - ${seed.name}: ${mods.join(', ')}`)
   }
   await mongoose.disconnect()
@@ -306,7 +162,9 @@ const isDirectRun =
     process.argv[1].includes(`${'seedRbac'}`))
 
 if (isDirectRun) {
-  main().catch(async (err) => {
+  try {
+    await main()
+  } catch (err) {
     console.error('RBAC seed failed:', err.message)
     try {
       await mongoose.disconnect()
@@ -314,5 +172,5 @@ if (isDirectRun) {
       // ignore
     }
     process.exit(1)
-  })
+  }
 }

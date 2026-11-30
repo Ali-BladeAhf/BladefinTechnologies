@@ -17,10 +17,10 @@ const userSchema = new mongoose.Schema(
     },
     /** Optional until invite activation / password reset completes. */
     password: { type: String, minlength: 8, select: false, default: null },
-    /** Denormalized role slug for JWT / quick checks */
+    /** Denormalized role slug for JWT / quick checks (set from Role.slug). */
     role: {
       type: String,
-      default: 'editor',
+      default: '',
       trim: true,
       lowercase: true,
     },

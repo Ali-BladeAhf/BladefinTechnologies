@@ -55,7 +55,7 @@ export function userHasModuleAccess(permissions, module) {
 
 export async function serializeAuthUser(user) {
   const permissions = await resolvePermissions(user)
-  let roleName = user.role || 'editor'
+  let roleName = user.role || 'staff'
   if (user.roleId) {
     const role = await Role.findById(user.roleId).lean()
     if (role) roleName = role.name

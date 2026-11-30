@@ -86,10 +86,10 @@ async function resolveRoleAssignment({ role, roleId }) {
     return { roleId: doc._id, role: doc.slug }
   }
 
-  const slug = String(role || 'editor').toLowerCase().trim() || 'editor'
-  const fallback = await Role.findOne({ slug, isActive: { $ne: false } })
-  if (fallback) return { roleId: fallback._id, role: fallback.slug }
-  return { roleId: null, role: slug }
+  throw Object.assign(
+    new Error('Choose a valid access role for this staff account.'),
+    { status: 400 },
+  )
 }
 
 function otpEmailHtml({ title, intro, otp, linkUrl, linkLabel, expiresMinutes = 30 }) {
