@@ -455,6 +455,7 @@ export default function AccessRolesManager() {
                 className="cms-home__ghost-btn"
                 onClick={() => setCreateOpen(false)}
               >
+                <AppIcon icon="lucide:x" size={14} />
                 Cancel
               </button>
               <button
@@ -503,6 +504,7 @@ export default function AccessRolesManager() {
                 className="cms-home__ghost-btn"
                 onClick={() => setEditRole(null)}
               >
+                <AppIcon icon="lucide:x" size={14} />
                 Cancel
               </button>
               <button

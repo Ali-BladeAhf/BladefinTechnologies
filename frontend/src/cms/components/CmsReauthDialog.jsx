@@ -106,8 +106,8 @@ export default function CmsReauthDialog({
             onClick={handleCancel}
             disabled={busy}
           >
+            <span>Cancel</span>
             <AppIcon icon="lucide:x" size={14} />
-            Cancel
           </button>
           <button
             type="submit"
@@ -115,7 +115,6 @@ export default function CmsReauthDialog({
             disabled={busy}
             aria-busy={busy}
           >
-            {!busy ? <AppIcon icon="lucide:shield-check" size={14} /> : null}
             {busy ? (
               <span className="cms-rbac__btn-spinner" aria-hidden="true">
                 <AppIcon
@@ -126,6 +125,7 @@ export default function CmsReauthDialog({
               </span>
             ) : null}
             <span>{busy ? 'Verifying…' : 'Confirm'}</span>
+            {!busy ? <AppIcon icon="lucide:shield-check" size={14} /> : null}
           </button>
         </div>
       </form>

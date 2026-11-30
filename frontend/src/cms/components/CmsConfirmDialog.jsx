@@ -46,8 +46,8 @@ export default function CmsConfirmDialog({
             onClick={onCancel}
             disabled={busy}
           >
+            <span>{cancelLabel}</span>
             <AppIcon icon="lucide:x" size={14} />
-            {cancelLabel}
           </button>
           <button
             type="button"
@@ -60,7 +60,6 @@ export default function CmsConfirmDialog({
             disabled={busy}
             aria-busy={busy}
           >
-            {!busy ? <AppIcon icon={confirmIcon} size={14} /> : null}
             {busy ? (
               <span className="cms-rbac__btn-spinner" aria-hidden="true">
                 <AppIcon
@@ -71,6 +70,7 @@ export default function CmsConfirmDialog({
               </span>
             ) : null}
             <span>{confirmLabel}</span>
+            {!busy ? <AppIcon icon={confirmIcon} size={14} /> : null}
           </button>
         </div>
       </div>
