@@ -5,7 +5,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 30
 
 /**
- * Optional Railway → Vercel webhook bridge (shared secret).
+ * Optional shared-secret webhook mailer.
  * Prefer /api/cms/send-staff-invite from the CMS UI (JWT auth).
  */
 function unauthorized() {

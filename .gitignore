@@ -20,9 +20,6 @@ Thumbs.db
 # Docker local env
 .env.docker
 
-# Railway local link / IaC local state
-.railway/
-
 # Dependencies
 node_modules/
 

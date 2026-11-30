@@ -14,8 +14,8 @@ function getApiBase() {
 
 /**
  * Authenticated staff-invite mailer.
- * Verifies the CMS JWT against Railway /auth/me, then sends Gmail SMTP from
- * this Next.js host (Vercel). Railway cannot open smtp.gmail.com.
+ * Verifies the CMS JWT against the API /auth/me, then sends Gmail SMTP from
+ * this Next.js host (Vercel).
  */
 export async function POST(request) {
   const auth = String(request.headers.get('authorization') || '').trim()

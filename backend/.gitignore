@@ -6,9 +6,6 @@ node_modules/
 .env.*
 !.env.example
 
-# Railway local link
-.railway/
-
 # Logs
 logs/
 *.log

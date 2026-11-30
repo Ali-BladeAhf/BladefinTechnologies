@@ -4,7 +4,7 @@ import env from '../config/env.js'
 
 let transporter = null
 let warming = null
-/** After Railway SMTP timeouts, skip further SMTP attempts (use HTTPS only). */
+/** After SMTP timeouts, skip further SMTP attempts (use HTTPS only). */
 let smtpUnavailable = false
 let smtpUnavailableReason = ''
 
@@ -20,18 +20,17 @@ function hasHttpsMailConfig() {
 }
 
 function isMailConfigured() {
-  // Railway blocks outbound SMTP (465/587) to Gmail — HTTPS providers still count.
   return hasSmtpConfig() || hasHttpsMailConfig()
 }
 
-/** Prefer IPv4 — Railway → Gmail over IPv6 often stalls for tens of seconds. */
+/** Prefer IPv4 — some hosts stall on IPv6 DNS to Gmail. */
 function lookupIpv4(hostname, _options, callback) {
   dns.lookup(hostname, { family: 4 }, callback)
 }
 
 /**
- * Railway often cannot open smtp.gmail.com:587 (STARTTLS) — connection timeouts.
- * Prefer implicit TLS on 465; allow env override. Also try Gmail service preset.
+ * Prefer implicit TLS on 465 for Gmail when STARTTLS on 587 is flaky.
+ * Allow env override; also try Gmail service preset.
  */
 function resolveSmtpEndpoint() {
   const host = String(env.smtp.host || '').trim() || 'smtp.gmail.com'
@@ -61,7 +60,7 @@ function buildTransportOptions() {
     maxMessages: 100,
     rateDelta: 1000,
     rateLimit: 8,
-    // Fail fast — Railway→Gmail dead sockets should not burn 24s per invite.
+    // Fail fast — dead sockets should not burn tens of seconds per invite.
     connectionTimeout: 8_000,
     greetingTimeout: 8_000,
     socketTimeout: 15_000,
@@ -70,8 +69,7 @@ function buildTransportOptions() {
   }
 
   if (isGmail) {
-    // Nodemailer's Gmail preset uses the correct host/ports and avoids STARTTLS
-    // quirks that hang on some Railway regions.
+    // Nodemailer's Gmail preset uses the correct host/ports and avoids STARTTLS quirks.
     return {
       ...base,
       service: 'gmail',
@@ -155,7 +153,7 @@ export function resetMailerTransport() {
 
 /**
  * Open + authenticate the pooled SMTP socket at boot so the first staff invite
- * does not pay a 5–20s cold-start penalty on Railway → Gmail.
+ * does not pay a cold-start TLS handshake penalty.
  */
 function markSmtpUnavailable(reason) {
   smtpUnavailable = true
@@ -171,7 +169,7 @@ export async function warmMailer() {
     const via = process.env.RESEND_API_KEY
       ? 'resend'
       : 'email_webhook'
-    console.log(`[mailer] HTTPS mail ready via=${via} (Railway SMTP to Gmail is blocked)`)
+    console.log(`[mailer] HTTPS mail ready via=${via}`)
     return { ok: true, via }
   }
   if (warming) return warming
@@ -187,7 +185,7 @@ export async function warmMailer() {
     } catch (err) {
       markSmtpUnavailable(err.message || err)
       console.error(
-        '[mailer] SMTP warmup failed (Railway blocks Gmail :465/:587). Staff OTPs will not send until RESEND_API_KEY or EMAIL_WEBHOOK_URL is set:',
+        '[mailer] SMTP warmup failed. Staff OTPs will not send until RESEND_API_KEY, EMAIL_WEBHOOK_URL, or working SMTP_* is set:',
         err.message || err,
       )
       return { ok: false, message: err.message || String(err) }
@@ -349,7 +347,7 @@ export async function sendMail({
     String(process.env.EMAIL_PREFER_HTTPS || 'true').toLowerCase() !== 'false'
 
   try {
-    // Railway blocks Gmail SMTP — prefer HTTPS providers when configured.
+    // Prefer HTTPS providers when configured.
     if (preferHttps && String(process.env.RESEND_API_KEY || '').trim()) {
       const info = await sendViaResend(payload)
       console.log(
@@ -367,11 +365,11 @@ export async function sendMail({
 
     if (!hasSmtpConfig()) {
       throw new Error(
-        'No mail provider configured. Set RESEND_API_KEY (recommended on Railway) or SMTP_*.',
+        'No mail provider configured. Set RESEND_API_KEY or SMTP_*.',
       )
     }
 
-    // Do not burn 16–24s per invite on a known-dead SMTP path (Railway→Gmail).
+    // Do not burn tens of seconds per invite on a known-dead SMTP path.
     if (smtpUnavailable) {
       throw new Error(
         `SMTP unavailable on this host (${smtpUnavailableReason || 'connection timeout'}). Set RESEND_API_KEY or EMAIL_WEBHOOK_URL so staff OTPs can send over HTTPS.`,

@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer'
 
 /**
  * Shared nodemailer send for Next.js route handlers (Vercel / local).
- * Railway blocks Gmail SMTP; the CMS frontend host sends staff OTPs instead.
+ * Staff invite OTPs are sent from the CMS frontend host.
  */
 export async function sendSmtpMail({
   to,

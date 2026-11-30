@@ -14,7 +14,6 @@
 # Dev / deploy tooling (not needed in npm package)
 nodemon.json
 .nvmrc
-railway.toml
 scripts/
 Dockerfile
 .dockerignore

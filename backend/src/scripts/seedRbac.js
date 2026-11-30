@@ -2,7 +2,7 @@
  * Seed Administrator RBAC role + bootstrap admin (SMTP credentials).
  *
  * Usage: npm run seed:rbac
- * Also runs automatically on API boot via ensureRbacSeed() (Railway-safe).
+ * Also runs automatically on API boot via ensureRbacSeed().
  *
  * SMTP admin: SMTP_USER / SMTP_PASS (optional on boot — skipped if missing).
  */
@@ -252,7 +252,7 @@ async function upsertAdmin(rolesBySlug, { required = true } = {}) {
 }
 
 /**
- * Idempotent RBAC ensure — safe to call on every API boot (Railway / local).
+ * Idempotent RBAC ensure — safe to call on every API boot.
  * Does not connect or disconnect mongoose; caller must already be connected.
  */
 export async function ensureRbacSeed() {

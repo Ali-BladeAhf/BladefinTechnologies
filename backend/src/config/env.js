@@ -48,7 +48,7 @@ function looksLikeMicrosoft(value = '') {
 
 /**
  * Resolve IMAP host even when only MAILBOX_PROVIDER / mailbox address / SMTP_USER
- * are set (common on Railway when SMTP_HOST was omitted).
+ * are set (e.g. when SMTP_HOST was omitted).
  */
 function resolveImapHost() {
   const explicit = String(process.env.IMAP_HOST || '').trim()

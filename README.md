@@ -5,7 +5,8 @@ Monorepo for the Bladefin public site + CMS:
 | App | Stack | Production |
 |---|---|---|
 | `frontend/` | Next.js 15 | [Vercel](https://bladefintechnologies.vercel.app) |
-| `backend/` | Express + MongoDB | [Railway](https://bladefin-api-production.up.railway.app) |
+| `backend/` | Express + MongoDB | Self-hosted / your API host |
+
 
 ---
 
@@ -69,42 +70,8 @@ A blank public page with only the navbar usually means the API DB has no page se
 
 ---
 
-## Railway (production API) — daily commands
-
-```bash
-cd backend
-
-# Status / logs
-railway status
-railway logs --service bladefin-api
-
-# Redeploy current folder
-railway up --detach --yes --service bladefin-api
-
-# Or full helper (sets env if needed)
-CLIENT_URL=https://bladefintechnologies.vercel.app ./scripts/deploy-railway.sh
-```
-
-### Smoke tests after deploy
-
-```bash
-curl -s https://bladefin-api-production.up.railway.app/api/health
-curl -s https://bladefin-api-production.up.railway.app/api/home | head -c 200
-curl -s -H "Origin: https://bladefintechnologies.vercel.app" \
-  -D - -o /dev/null \
-  https://bladefin-api-production.up.railway.app/api/health
-```
-
-Expected health body:
-
-```json
-{"success":true,"message":"Bladefin CMS API is running"}
-```
-
----
-
 ## Ignore rules
 
-- **Git:** `.env`, `.env.*`, `.env.docker`, `node_modules`, `.next`, uploads content, `.railway/` — never commit secrets.
+- **Git:** `.env`, `.env.*`, `.env.docker`, `node_modules`, `.next`, uploads content — never commit secrets.
 - **npm:** same secrets + build/dev tooling excluded via each package `.npmignore`.
 - Keep `.env.example` and `.env.docker.example` committed as templates only.

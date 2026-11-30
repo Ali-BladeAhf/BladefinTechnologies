@@ -127,8 +127,8 @@ function buildInviteMail(user, otp) {
 
 /**
  * Persist invite OTP and return the mail payload.
- * Railway cannot open Gmail SMTP — the CMS frontend (Vercel) sends the email
- * via /api/cms/send-staff-invite using the admin JWT.
+ * The CMS frontend (Vercel) sends the email via /api/cms/send-staff-invite
+ * using the admin JWT.
  */
 async function prepareAndQueueStaffInvite(user) {
   const otp = user.createOtp('invite')
@@ -136,8 +136,8 @@ async function prepareAndQueueStaffInvite(user) {
   const payload = buildInviteMail(user, otp)
   const activateUrl = `${env.clientUrl.replace(/\/$/, '')}/cms/activate?email=${encodeURIComponent(user.email)}`
 
-  // Do not send from Railway — Gmail SMTP is blocked there. The CMS UI sends
-  // inviteMail through Vercel /api/cms/send-staff-invite after create.
+  // Invite mail is delivered by the CMS UI through Vercel
+  // /api/cms/send-staff-invite after create.
 
   return {
     inviteQueued: true,

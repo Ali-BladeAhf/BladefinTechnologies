@@ -10,7 +10,7 @@ import {
 async function start() {
   try {
     await connectDB()
-    // Idempotent — keeps Administrator role + SMTP admin present after Railway redeploys.
+    // Idempotent — keeps Administrator role + SMTP admin present after API redeploys.
     try {
       await ensureRbacSeed()
     } catch (seedErr) {

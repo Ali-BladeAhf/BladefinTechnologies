@@ -174,7 +174,7 @@ function mailboxNotConfiguredMessage(meta = getMailboxMeta()) {
   const missing = Array.isArray(meta.missing) && meta.missing.length
     ? meta.missing.join(', ')
     : 'IMAP_HOST, IMAP_USER, IMAP_PASS'
-  return `No mailbox connected. Set ${missing} on the API host (Railway), then redeploy or Sync.`
+  return `No mailbox connected. Set ${missing} on the API host, then redeploy or Sync.`
 }
 
 function createImapClient() {
