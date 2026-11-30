@@ -178,25 +178,30 @@ export default function RolePermissionsManager({ roleId }) {
       {!contentLoading && role ? (
         <>
           {error ? <p className="cms-home__status is-error">{error}</p> : null}
-          {message ? <p className="cms-home__status">{message}</p> : null}
 
           <div className="cms-rbac__perm-modules">
             {modules.map((mod) => {
-              const allOn = moduleFullySelected(mod.key)
+              const modActions =
+                mod.key === 'dashboard'
+                  ? ACTIONS.filter((a) => a.key === 'read')
+                  : ACTIONS
+              const allOn = modActions.every((a) => has(mod.key, a.key))
               return (
                 <section key={mod.key} className="cms-rbac__perm-card">
                   <div className="cms-rbac__perm-card-head">
                     <h3 className="cms-rbac__perm-card-title">{mod.label}</h3>
-                    <button
-                      type="button"
-                      className="cms-rbac__perm-select-all"
-                      onClick={() => selectAll(mod.key)}
-                    >
-                      {allOn ? 'Clear all' : 'Select all'}
-                    </button>
+                    {modActions.length > 1 ? (
+                      <button
+                        type="button"
+                        className="cms-rbac__perm-select-all"
+                        onClick={() => selectAll(mod.key)}
+                      >
+                        {allOn ? 'Clear all' : 'Select all'}
+                      </button>
+                    ) : null}
                   </div>
                   <div className="cms-home__toggles cms-rbac__perm-toggles">
-                    {ACTIONS.map((action) => (
+                    {modActions.map((action) => (
                       <PermissionSwitch
                         key={action.key}
                         label={action.label}

@@ -4,7 +4,7 @@
  */
 
 export const RBAC_MODULES = [
-  { key: 'dashboard', label: 'Dashboard', group: 'Overview' },
+  { key: 'dashboard', label: 'Dashboard', group: 'Overview', actions: ['read'] },
   { key: 'home', label: 'Home page', group: 'Pages' },
   { key: 'about', label: 'About page', group: 'Pages' },
   { key: 'work', label: 'Work page', group: 'Pages' },
@@ -32,7 +32,10 @@ export const RBAC_ACTIONS = [
 function buildPermissions() {
   const list = []
   for (const mod of RBAC_MODULES) {
-    for (const action of RBAC_ACTIONS) {
+    const allowedActions = Array.isArray(mod.actions)
+      ? RBAC_ACTIONS.filter((a) => mod.actions.includes(a.key))
+      : RBAC_ACTIONS
+    for (const action of allowedActions) {
       list.push({
         key: `${mod.key}.${action.key}`,
         module: mod.key,
@@ -84,116 +87,13 @@ function moduleKeys(module, actions = ['read', 'write', 'execute']) {
   return actions.map((action) => `${module}.${action}`)
 }
 
-/** Admin-only modules — never granted to Editor/Viewer/demo staff seeds. */
-export const ADMIN_ONLY_MODULES = ['users', 'roles']
-
+/**
+ * Break-glass set for CMS API-key auth only (not a DB role).
+ * All real role permission sets are stored on Role documents in MongoDB.
+ */
 export const EDITOR_PERMISSIONS = RBAC_MODULES.filter(
   (mod) => !['users', 'roles', 'settings'].includes(mod.key),
 ).flatMap((mod) => moduleKeys(mod.key))
-
-export const VIEWER_PERMISSIONS = RBAC_MODULES.filter(
-  (mod) =>
-    !['users', 'roles', 'settings', 'mailbox', 'leads', 'applications'].includes(
-      mod.key,
-    ),
-).flatMap((mod) => moduleKeys(mod.key, ['read']))
-
-export const HR_PERMISSIONS = [
-  ...moduleKeys('dashboard', ['read']),
-  ...moduleKeys('careers'),
-  ...moduleKeys('jobs'),
-  ...moduleKeys('mailbox'),
-  ...moduleKeys('leads'),
-  ...moduleKeys('applications'),
-  ...moduleKeys('media', ['read', 'write']),
-]
-
-export const MEDIA_PERMISSIONS = [
-  ...moduleKeys('dashboard', ['read']),
-  ...moduleKeys('media'),
-]
-
-/**
- * Extra CMS roles — each set is intentionally different (no duplicates of Editor).
- * Seeded Administrator is the only role that includes users/roles by default.
- */
-export const DUMMY_ROLE_SEEDS = [
-  {
-    name: 'HR Administrator',
-    slug: 'hr-administrator',
-    description:
-      'Careers page, open roles, mailbox, applications, leads, and media uploads',
-    permissions: HR_PERMISSIONS,
-  },
-  {
-    name: 'Media Specialist',
-    slug: 'media-specialist',
-    description: 'Media library only (plus dashboard overview)',
-    permissions: MEDIA_PERMISSIONS,
-  },
-  {
-    name: 'Inbox Manager',
-    slug: 'inbox-manager',
-    description: 'Mailbox, leads, applications, and contact page edits',
-    permissions: [
-      ...moduleKeys('dashboard', ['read']),
-      ...moduleKeys('contact', ['read', 'write']),
-      ...moduleKeys('mailbox'),
-      ...moduleKeys('leads'),
-      ...moduleKeys('applications'),
-    ],
-  },
-  {
-    name: 'Pages Editor',
-    slug: 'pages-editor',
-    description: 'Website pages only (Home–Careers) with media uploads',
-    permissions: [
-      ...moduleKeys('dashboard', ['read']),
-      ...moduleKeys('home'),
-      ...moduleKeys('about'),
-      ...moduleKeys('work'),
-      ...moduleKeys('industries'),
-      ...moduleKeys('contact'),
-      ...moduleKeys('careers'),
-      ...moduleKeys('media', ['read', 'write']),
-    ],
-  },
-  {
-    name: 'Catalog Manager',
-    slug: 'catalog-manager',
-    description: 'Services catalog and open roles only',
-    permissions: [
-      ...moduleKeys('dashboard', ['read']),
-      ...moduleKeys('services'),
-      ...moduleKeys('jobs'),
-      ...moduleKeys('media', ['read']),
-    ],
-  },
-  {
-    name: 'Legal Editor',
-    slug: 'legal-editor',
-    description: 'FAQ, Privacy, Terms, and Cookies only',
-    permissions: [
-      ...moduleKeys('dashboard', ['read']),
-      ...moduleKeys('legal'),
-    ],
-  },
-  {
-    name: 'Settings Manager',
-    slug: 'settings-manager',
-    description: 'Site settings only',
-    permissions: [
-      ...moduleKeys('dashboard', ['read']),
-      ...moduleKeys('settings'),
-    ],
-  },
-]
-
-/**
- * Old slugs → a still-seeded slug (staff reassigned on ensure).
- * Only Administrator is seeded; leftover roles are deactivated/deleted instead.
- */
-export const OBSOLETE_ROLE_REMAP = {}
 
 export function isValidPermission(key) {
   return PERMISSION_KEYS.includes(String(key || ''))
