@@ -205,9 +205,9 @@ export default function SettingsManager() {
             </button>
           </div>
         </div>
-        {(message || error) && !contentLoading && hasData ? (
-          <p className={`cms-home__status${error ? ' is-error' : ''}`}>
-            {error || message}
+        {error && !contentLoading && hasData ? (
+          <p className="cms-home__status is-error">
+            {error}
           </p>
         ) : null}
       </div>

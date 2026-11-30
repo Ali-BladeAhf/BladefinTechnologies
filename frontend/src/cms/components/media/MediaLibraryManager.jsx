@@ -380,9 +380,9 @@ export default function MediaLibraryManager() {
             />
           </div>
         </div>
-        {(message || error) && !contentLoading ? (
-          <p className={`cms-home__status${error ? ' is-error' : ''}`}>
-            {error || message}
+        {error && !contentLoading ? (
+          <p className="cms-home__status is-error">
+            {error}
           </p>
         ) : null}
       </div>

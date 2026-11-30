@@ -572,12 +572,12 @@ export default function RolesManager() {
                   </p>
                 </div>
 
-                {(message || error) && formOpen ? (
+                {error && formOpen ? (
                   <p
-                    className={`cms-home__status${error ? ' is-error' : ''}`}
+                    className="cms-home__status is-error"
                     style={{ marginBottom: '0.75rem' }}
                   >
-                    {error || message}
+                    {error}
                   </p>
                 ) : null}
 
@@ -670,6 +670,7 @@ export default function RolesManager() {
                     className="cms-home__ghost-btn"
                     onClick={closeForm}
                   >
+                    <AppIcon icon="lucide:x" size={14} />
                     Cancel
                   </button>
                   <button
@@ -731,9 +732,9 @@ export default function RolesManager() {
             </button>
           </div>
         </div>
-        {(message || error) && !formOpen ? (
-          <p className={`cms-home__status${error ? ' is-error' : ''}`}>
-            {error || message}
+        {error && !formOpen ? (
+          <p className="cms-home__status is-error">
+            {error}
           </p>
         ) : null}
       </div>

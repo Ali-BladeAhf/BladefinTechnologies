@@ -1060,8 +1060,7 @@ export default function CmsAuthGate({ children }) {
             show={showConfirm}
             onToggleShow={() => setShowConfirm((v) => !v)}
           />
-          {error ? <p className="cms-home__status is-error">{error}</p> : null}
-          {info ? <p className="cms-home__status">{info}</p> : null}
+
           <button
             type="submit"
             className="cms-shell__btn cms-shell__btn--primary cms-auth__submit"
@@ -1122,8 +1121,7 @@ export default function CmsAuthGate({ children }) {
                 />
                 <span className="cms-home__label">Email</span>
               </label>
-              {error ? <p className="cms-home__status is-error">{error}</p> : null}
-              {info ? <p className="cms-home__status">{info}</p> : null}
+
               <button
                 type="submit"
                 className="cms-shell__btn cms-shell__btn--primary cms-auth__submit"
@@ -1169,8 +1167,7 @@ export default function CmsAuthGate({ children }) {
                   </button>
                 </p>
               )}
-              {error ? <p className="cms-home__status is-error">{error}</p> : null}
-              {info ? <p className="cms-home__status">{info}</p> : null}
+
               <button
                 type="submit"
                 className="cms-shell__btn cms-shell__btn--primary cms-auth__submit"
@@ -1206,8 +1203,7 @@ export default function CmsAuthGate({ children }) {
                 show={showConfirm}
                 onToggleShow={() => setShowConfirm((v) => !v)}
               />
-              {error ? <p className="cms-home__status is-error">{error}</p> : null}
-              {info ? <p className="cms-home__status">{info}</p> : null}
+
               <button
                 type="submit"
                 className="cms-shell__btn cms-shell__btn--primary cms-auth__submit"
@@ -1291,8 +1287,7 @@ export default function CmsAuthGate({ children }) {
                   </button>
                 </p>
               )}
-              {error ? <p className="cms-home__status is-error">{error}</p> : null}
-              {info ? <p className="cms-home__status">{info}</p> : null}
+
               <button
                 type="submit"
                 className="cms-shell__btn cms-shell__btn--primary cms-auth__submit"
@@ -1338,8 +1333,7 @@ export default function CmsAuthGate({ children }) {
                 show={showConfirm}
                 onToggleShow={() => setShowConfirm((v) => !v)}
               />
-              {error ? <p className="cms-home__status is-error">{error}</p> : null}
-              {info ? <p className="cms-home__status">{info}</p> : null}
+
               <button
                 type="submit"
                 className="cms-shell__btn cms-shell__btn--primary cms-auth__submit"
@@ -1406,8 +1400,7 @@ export default function CmsAuthGate({ children }) {
             show={showPassword}
             onToggleShow={() => setShowPassword((v) => !v)}
           />
-          {error ? <p className="cms-home__status is-error">{error}</p> : null}
-          {info ? <p className="cms-home__status">{info}</p> : null}
+
           <div className="cms-auth__actions">
             <button
               type="submit"
