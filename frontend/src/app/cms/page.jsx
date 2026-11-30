@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AppIcon from '../../components/AppIcon'
-import { getCmsUser } from '../../cms/lib/cmsAuth'
+import { cmsCanAccessModule, getCmsUser } from '../../cms/lib/cmsAuth'
 import cmsAxios from '../../store/api/cmsAxios'
 
 const REFRESH_MS = 60_000
@@ -47,11 +47,12 @@ function polarPoint(cx, cy, radius, angleDeg) {
 }
 
 function donutSegmentPath(cx, cy, outerRadius, innerRadius, startDeg, endDeg) {
+  const clampedEnd = endDeg - startDeg >= 360 ? startDeg + 359.99 : endDeg
   const outerStart = polarPoint(cx, cy, outerRadius, startDeg)
-  const outerEnd = polarPoint(cx, cy, outerRadius, endDeg)
+  const outerEnd = polarPoint(cx, cy, outerRadius, clampedEnd)
   const innerStart = polarPoint(cx, cy, innerRadius, startDeg)
-  const innerEnd = polarPoint(cx, cy, innerRadius, endDeg)
-  const largeArc = endDeg - startDeg > 180 ? 1 : 0
+  const innerEnd = polarPoint(cx, cy, innerRadius, clampedEnd)
+  const largeArc = clampedEnd - startDeg > 180 ? 1 : 0
   return [
     `M ${outerStart.x} ${outerStart.y}`,
     `A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${outerEnd.x} ${outerEnd.y}`,
@@ -96,18 +97,47 @@ export default function CmsDashboardPage() {
     return getCmsUser()
   }, [tick])
 
+  const canMailbox = cmsCanAccessModule('mailbox', user)
+  const canLeads = cmsCanAccessModule('leads', user)
+  const canUsers = cmsCanAccessModule('users', user)
+
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true)
     setError('')
     try {
-      const [mailRes, leadsRes, usersRes, statusRes] = await Promise.all([
-        cmsAxios.get('/mailbox/messages', {
-          params: { folder: 'inbox', page: 1, limit: 100 },
-        }),
-        cmsAxios.get('/leads'),
-        cmsAxios.get('/users'),
-        cmsAxios.get('/mailbox/status'),
-      ])
+      const [mailResult, leadsResult, usersResult, statusResult] =
+        await Promise.allSettled([
+          canMailbox
+            ? cmsAxios.get('/mailbox/messages', {
+                params: { folder: 'inbox', page: 1, limit: 100 },
+              })
+            : Promise.resolve(null),
+          canLeads ? cmsAxios.get('/leads') : Promise.resolve(null),
+          canUsers ? cmsAxios.get('/users') : Promise.resolve(null),
+          canMailbox
+            ? cmsAxios.get('/mailbox/status')
+            : Promise.resolve(null),
+        ])
+
+      const results = [mailResult, leadsResult, usersResult, statusResult]
+      const nonPermissionErrors = results.filter(
+        (r) =>
+          r.status === 'rejected' &&
+          r.reason?.response?.status !== 403 &&
+          r.reason?.status !== 403 &&
+          !/insufficient permissions/i.test(r.reason?.message || ''),
+      )
+      if (nonPermissionErrors.length === results.length) {
+        throw nonPermissionErrors[0].reason
+      }
+
+      const mailRes = mailResult.status === 'fulfilled' ? mailResult.value : null
+      const leadsRes =
+        leadsResult.status === 'fulfilled' ? leadsResult.value : null
+      const usersRes =
+        usersResult.status === 'fulfilled' ? usersResult.value : null
+      const statusRes =
+        statusResult.status === 'fulfilled' ? statusResult.value : null
 
       const inboxRows = mailRes?.data?.data || []
       const folderCounts = statusRes?.data?.data?.folderCounts || {}
@@ -300,6 +330,7 @@ export default function CmsDashboardPage() {
         {error ? <p className="cms-home__status is-error">{error}</p> : null}
 
         <div className="cms-dashboard__cards" aria-label="Live summary">
+          {canMailbox ? (
           <div className="cms-dashboard__card cms-dashboard__card--inbox">
             <span className="cms-dashboard__card-icon" aria-hidden="true">
               <AppIcon icon="lucide:mail" size={16} />
@@ -312,6 +343,9 @@ export default function CmsDashboardPage() {
               {loading ? 'Loading' : `${stats.inboxTotal} total in inbox`}
             </p>
           </div>
+          ) : null}
+          {canLeads ? (
+          <>
           <div className="cms-dashboard__card cms-dashboard__card--new">
             <span className="cms-dashboard__card-icon" aria-hidden="true">
               <AppIcon icon="lucide:user-plus" size={16} />
@@ -334,6 +368,9 @@ export default function CmsDashboardPage() {
             </p>
             <p className="cms-dashboard__meta">Follow-up progress</p>
           </div>
+          </>
+          ) : null}
+          {canUsers ? (
           <div className="cms-dashboard__card cms-dashboard__card--staff">
             <span className="cms-dashboard__card-icon" aria-hidden="true">
               <AppIcon icon="lucide:users" size={16} />
@@ -346,9 +383,11 @@ export default function CmsDashboardPage() {
               Role: {user?.roleName || user?.role || '—'}
             </p>
           </div>
+          ) : null}
         </div>
       </section>
 
+      {canMailbox || canLeads ? (
       <section
         className="cms-panel"
         style={{ marginTop: '1rem' }}
@@ -515,7 +554,9 @@ export default function CmsDashboardPage() {
           </svg>
         </div>
       </section>
+      ) : null}
 
+      {canLeads ? (
       <section
         className="cms-panel"
         style={{ marginTop: '1rem' }}
@@ -534,6 +575,14 @@ export default function CmsDashboardPage() {
             aria-label={`Lead pipeline donut chart with ${stats.leadsTotal} total leads`}
           >
             <svg viewBox="0 0 220 220" className="cms-dashboard__donut-svg" aria-hidden="true">
+              <circle
+                cx="110"
+                cy="110"
+                r="81.5"
+                fill="none"
+                stroke="rgba(15, 23, 42, 0.08)"
+                strokeWidth="47"
+              />
               {donutSegments.map((segment) => {
                 const hasValue = segment.value > 0
                 return (
@@ -621,7 +670,9 @@ export default function CmsDashboardPage() {
           </div>
         </div>
       </section>
+      ) : null}
 
+      {canMailbox ? (
       <section
         className="cms-panel"
         style={{ marginTop: '1rem' }}
@@ -670,6 +721,7 @@ export default function CmsDashboardPage() {
           })}
         </div>
       </section>
+      ) : null}
     </div>
   )
 }
