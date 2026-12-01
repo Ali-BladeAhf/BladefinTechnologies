@@ -340,7 +340,8 @@ html.cms-app body {
 }
 
 .cms-shell__header {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 30;
   display: flex;
   align-items: center;
@@ -844,16 +845,16 @@ html.cms-app body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.05rem;
-  height: 2.05rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
+  background: transparent;
   color: var(--color-brand);
 }
 
 .cms-dashboard__card-icon svg {
-  width: 1.05rem;
-  height: 1.05rem;
+  width: 1.65rem;
+  height: 1.65rem;
 }
 
 .cms-dashboard__card--inbox {
@@ -1365,8 +1366,13 @@ html.cms-app body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-muted);
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #ffffff;
   flex-shrink: 0;
+  transition: background-color 150ms ease, transform 150ms ease;
 }
 
 .cms-dashboard__donut-legend-item:hover,
@@ -1401,7 +1407,8 @@ html.cms-app body {
 
 .cms-dashboard__donut-legend-item:hover .cms-dashboard__donut-legend-nav,
 .cms-dashboard__donut-legend-item.is-active .cms-dashboard__donut-legend-nav {
-  color: var(--color-accent-mid);
+  background: var(--color-brand);
+  color: #ffffff;
 }
 
 .cms-dashboard__donut:hover {
@@ -1439,11 +1446,16 @@ html.cms-app body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.55rem;
-  height: 1.55rem;
+  width: 1.85rem;
+  height: 1.85rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
+  background: transparent;
   color: var(--color-brand);
+}
+
+.cms-dashboard__folder-icon svg {
+  width: 1.45rem;
+  height: 1.45rem;
 }
 
 .cms-dashboard__folder-card--inbox {
@@ -1533,7 +1545,8 @@ html.cms-app body {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--color-muted);
+  color: var(--color-accent-mid);
+  font-weight: 700;
 }
 
 .cms-dashboard__folder-value {

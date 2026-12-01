@@ -62,6 +62,7 @@ export default function LeadsManager() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [selected, setSelected] = useState(null)
+  const [recipientDetailsOpen, setRecipientDetailsOpen] = useState(false)
   const [pendingDelete, setPendingDelete] = useState(null)
   const [busy, setBusy] = useState(false)
   const [menuId, setMenuId] = useState(null)
@@ -425,7 +426,42 @@ export default function LeadsManager() {
                   </span>
                 ) : null}
               </div>
-              <div className="cms-mailbox__gmail-recipients">to me</div>
+              <button
+                type="button"
+                className="cms-mailbox__gmail-to-me"
+                aria-expanded={recipientDetailsOpen}
+                onClick={() => setRecipientDetailsOpen((open) => !open)}
+              >
+                <span>to me</span>
+                <AppIcon
+                  icon={
+                    recipientDetailsOpen
+                      ? 'lucide:chevron-up'
+                      : 'lucide:chevron-down'
+                  }
+                  size={14}
+                />
+              </button>
+              {recipientDetailsOpen ? (
+                <div className="cms-mailbox__gmail-details">
+                  <div>
+                    <span>from:</span>{' '}
+                    {selected.name || 'Unknown'}
+                    {selected.email ? ` <${selected.email}>` : ''}
+                  </div>
+                  <div>
+                    <span>to:</span> me
+                  </div>
+                  <div>
+                    <span>date:</span> {formatDate(selected.createdAt)}
+                  </div>
+                  {selected.service ? (
+                    <div>
+                      <span>service:</span> {selected.service}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
             <div className="cms-mailbox__gmail-sender-aside">
               <time className="cms-mailbox__gmail-date">

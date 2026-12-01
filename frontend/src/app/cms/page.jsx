@@ -335,7 +335,7 @@ export default function CmsDashboardPage() {
           {canMailbox ? (
           <div className="cms-dashboard__card cms-dashboard__card--inbox">
             <span className="cms-dashboard__card-icon" aria-hidden="true">
-              <AppIcon icon="lucide:mail" size={16} />
+              <AppIcon icon="lucide:mail" size={26} />
             </span>
             <p className="cms-dashboard__label">Inbox unread</p>
             <p className="cms-dashboard__value">
@@ -350,7 +350,7 @@ export default function CmsDashboardPage() {
           <>
           <div className="cms-dashboard__card cms-dashboard__card--new">
             <span className="cms-dashboard__card-icon" aria-hidden="true">
-              <AppIcon icon="lucide:user-plus" size={16} />
+              <AppIcon icon="lucide:user-plus" size={26} />
             </span>
             <p className="cms-dashboard__label">New leads</p>
             <p className="cms-dashboard__value">
@@ -362,7 +362,7 @@ export default function CmsDashboardPage() {
           </div>
           <div className="cms-dashboard__card cms-dashboard__card--contacted">
             <span className="cms-dashboard__card-icon" aria-hidden="true">
-              <AppIcon icon="lucide:phone-call" size={16} />
+              <AppIcon icon="lucide:phone-call" size={26} />
             </span>
             <p className="cms-dashboard__label">Contacted leads</p>
             <p className="cms-dashboard__value">
@@ -375,7 +375,7 @@ export default function CmsDashboardPage() {
           {canUsers ? (
           <div className="cms-dashboard__card cms-dashboard__card--staff">
             <span className="cms-dashboard__card-icon" aria-hidden="true">
-              <AppIcon icon="lucide:users" size={16} />
+              <AppIcon icon="lucide:users" size={26} />
             </span>
             <p className="cms-dashboard__label">Staff accounts</p>
             <p className="cms-dashboard__value">
