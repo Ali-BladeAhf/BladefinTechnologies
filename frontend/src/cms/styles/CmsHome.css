@@ -512,6 +512,47 @@
   cursor: not-allowed;
 }
 
+.cms-home__ghost-btn,
+.cms-home__danger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.cms-home__ghost-btn .cms-shell__btn-icon {
+  background: rgba(0, 58, 62, 0.08);
+  color: var(--color-brand, #003a3e);
+}
+
+.cms-home__danger-btn .cms-shell__btn-icon {
+  background: #ffffff;
+  color: #b42318;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cms-home__ghost-btn,
+  .cms-home__danger-btn {
+    transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  }
+
+  .cms-home__ghost-btn .cms-shell__btn-icon svg,
+  .cms-home__danger-btn .cms-shell__btn-icon svg {
+    transition: transform 0.35s ease;
+  }
+
+  .cms-home__ghost-btn:hover:not(:disabled),
+  .cms-home__danger-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(0, 58, 62, 0.14);
+  }
+
+  .cms-home__ghost-btn:hover:not(:disabled) .cms-shell__btn-icon svg,
+  .cms-home__danger-btn:hover:not(:disabled) .cms-shell__btn-icon svg {
+    transform: scale(1.12);
+  }
+}
+
 .cms-home__hint {
   margin: 0.65rem 0 0;
   font-size: var(--cms-font-cta, 0.8rem);

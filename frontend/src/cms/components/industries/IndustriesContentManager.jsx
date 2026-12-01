@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import AppIcon from '../../../components/AppIcon'
 import { useAppDispatch, useAppSelector } from '../../../store/hooks'
 import {
   clearCmsIndustriesError,
@@ -509,7 +510,10 @@ function ServeEditor({ section, onChange }) {
             className="cms-home__ghost-btn"
             onClick={addIndustry}
           >
-            Add card
+            <span>Add card</span>
+            <span className="cms-shell__btn-icon" aria-hidden="true">
+              <AppIcon icon="lucide:plus" size={13} />
+            </span>
           </button>
         </div>
       </div>

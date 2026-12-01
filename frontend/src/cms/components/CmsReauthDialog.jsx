@@ -107,7 +107,9 @@ export default function CmsReauthDialog({
             disabled={busy}
           >
             <span>Cancel</span>
-            <AppIcon icon="lucide:x" size={14} />
+            <span className="cms-shell__btn-icon" aria-hidden="true">
+              <AppIcon icon="lucide:x" size={13} />
+            </span>
           </button>
           <button
             type="submit"
@@ -125,7 +127,11 @@ export default function CmsReauthDialog({
               </span>
             ) : null}
             <span>{busy ? 'Verifying…' : 'Confirm'}</span>
-            {!busy ? <AppIcon icon="lucide:shield-check" size={14} /> : null}
+            {!busy ? (
+              <span className="cms-shell__btn-icon" aria-hidden="true">
+                <AppIcon icon="lucide:shield-check" size={13} />
+              </span>
+            ) : null}
           </button>
         </div>
       </form>

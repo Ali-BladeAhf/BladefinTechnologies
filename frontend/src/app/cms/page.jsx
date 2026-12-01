@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ResponsiveLine } from '@nivo/line'
+import { ResponsivePie } from '@nivo/pie'
 import AppIcon from '../../components/AppIcon'
 import { cmsCanAccessModule, getCmsUser } from '../../cms/lib/cmsAuth'
 import cmsAxios from '../../store/api/cmsAxios'
@@ -408,150 +410,127 @@ export default function CmsDashboardPage() {
               <AppIcon icon="lucide:users" size={14} /> Leads
             </span>
           </div>
-          <svg
-            className="cms-dashboard__linechart-svg"
-            viewBox={`0 0 ${activityChart.width} ${activityChart.height}`}
-            role="img"
-            aria-label="7 day live activity line chart for mailbox and leads"
-          >
-            {activityChart.ticks.map((tick) => (
-              <g key={tick.value}>
-                <line
-                  x1={activityChart.margin.left}
-                  x2={activityChart.width - activityChart.margin.right}
-                  y1={tick.y}
-                  y2={tick.y}
-                  className="cms-dashboard__grid-line"
-                />
-                <text
-                  x={activityChart.margin.left - 10}
-                  y={tick.y + 4}
-                  className="cms-dashboard__axis-label"
-                  textAnchor="end"
-                >
-                  {tick.value}
-                </text>
-              </g>
-            ))}
-
-            {trend.map((row, index) => (
-              <line
-                key={`${row.key}-v`}
-                x1={activityChart.x(index)}
-                x2={activityChart.x(index)}
-                y1={activityChart.margin.top}
-                y2={activityChart.height - activityChart.margin.bottom}
-                className="cms-dashboard__grid-line-vert"
-              />
-            ))}
-
-            <path d={activityChart.emailArea} className="cms-dashboard__area-email" />
-            <path
-              d={activityChart.emailLine}
-              className="cms-dashboard__line-email"
-              onClick={() => router.push('/cms/inbox?folder=inbox')}
-            >
-              <title>Open Inbox activity</title>
-            </path>
-            <path
-              d={activityChart.leadLine}
-              className="cms-dashboard__line-lead"
-              onClick={() => router.push('/cms/leads?status=new')}
-            >
-              <title>Open Leads activity</title>
-            </path>
-
-            {trend.map((row, index) => {
-              const prev = trend[index - 1] || { emails: 0, leads: 0 }
-              const xPos = activityChart.x(index)
-              const emailY = activityChart.y(row.emails)
-              const leadY = activityChart.y(row.leads)
-              const tipX = Math.max(
-                90,
-                Math.min(activityChart.width - 90, xPos),
-              )
-              const emailTipBelow = emailY < activityChart.margin.top + 34
-              const leadTipBelow = leadY < activityChart.margin.top + 34
-              const emailPct =
-                trendTotals.emails > 0
-                  ? Math.round((row.emails / trendTotals.emails) * 100)
-                  : 0
-              const leadPct =
-                trendTotals.leads > 0
-                  ? Math.round((row.leads / trendTotals.leads) * 100)
-                  : 0
-              return (
-                <g key={row.key}>
-                  <g className="cms-dashboard__point-group">
-                    <circle
-                      cx={xPos}
-                      cy={emailY}
-                      r="4.5"
-                      className="cms-dashboard__point-email"
-                      onClick={() => router.push('/cms/inbox?folder=inbox')}
-                    />
-                    <g
-                      className={`cms-dashboard__point-tip${
-                        emailTipBelow ? ' is-below' : ''
-                      }`}
-                      transform={`translate(${tipX}, ${
-                        emailTipBelow ? emailY + 14 : emailY - 14
-                      })`}
-                    >
-                      <rect x="-86" y="-56" width="172" height="48" rx="8" />
-                      <text x="0" y="-37" textAnchor="middle" className="is-title">
-                        {`${row.label} • Mailbox`}
-                      </text>
-                      <text x="0" y="-20" textAnchor="middle" className="is-meta">
-                        {`${row.emails} · ${emailPct}% · ${formatDelta(
-                          row.emails,
-                          prev.emails,
-                        )}`}
-                      </text>
-                    </g>
-                  </g>
-                  <g className="cms-dashboard__point-group">
-                    <circle
-                      cx={xPos}
-                      cy={leadY}
-                      r="4.5"
-                      className="cms-dashboard__point-lead"
-                      onClick={() =>
-                        router.push(`/cms/leads?status=new&day=${row.key}`)
-                      }
-                    />
-                    <g
-                      className={`cms-dashboard__point-tip${
-                        leadTipBelow ? ' is-below' : ''
-                      }`}
-                      transform={`translate(${tipX}, ${
-                        leadTipBelow ? leadY + 14 : leadY - 14
-                      })`}
-                    >
-                      <rect x="-82" y="-56" width="164" height="48" rx="8" />
-                      <text x="0" y="-37" textAnchor="middle" className="is-title">
-                        {`${row.label} • Leads`}
-                      </text>
-                      <text x="0" y="-20" textAnchor="middle" className="is-meta">
-                        {`${row.leads} · ${leadPct}% · ${formatDelta(
-                          row.leads,
-                          prev.leads,
-                        )}`}
-                      </text>
-                    </g>
-                  </g>
-                  <text
-                    x={activityChart.x(index)}
-                    y={activityChart.height - 12}
-                    className="cms-dashboard__x-label"
-                    textAnchor="middle"
+          <div className="cms-dashboard__nivo-line" style={{ width: '100%', height: 290 }}>
+            <ResponsiveLine
+              data={[
+                ...(canMailbox
+                  ? [
+                      {
+                        id: 'Mailbox',
+                        color: '#3b82f6',
+                        data: trend.map((d) => ({ x: d.label, y: d.emails })),
+                      },
+                    ]
+                  : []),
+                ...(canLeads
+                  ? [
+                      {
+                        id: 'Leads',
+                        color: '#ff6d4a',
+                        data: trend.map((d) => ({ x: d.label, y: d.leads })),
+                      },
+                    ]
+                  : []),
+              ]}
+              colors={(d) => d.color}
+              margin={{ top: 20, right: 24, bottom: 36, left: 40 }}
+              xScale={{ type: 'point' }}
+              yScale={{ type: 'linear', min: 0, max: 'auto', stacked: false }}
+              curve="monotoneX"
+              axisTop={null}
+              axisRight={null}
+              axisBottom={{
+                tickSize: 0,
+                tickPadding: 12,
+              }}
+              axisLeft={{
+                tickSize: 0,
+                tickPadding: 10,
+                tickValues: 5,
+              }}
+              enableGridX={true}
+              enableGridY={true}
+              lineWidth={3}
+              pointSize={8}
+              pointColor={{ from: 'series.color' }}
+              pointBorderWidth={2}
+              pointBorderColor="#ffffff"
+              useMesh={true}
+              tooltip={({ point }) => {
+                const isMailbox = point.seriesId === 'Mailbox'
+                const idx = trend.findIndex((d) => d.label === point.data.x)
+                const prev = idx > 0 ? trend[idx - 1] : { emails: 0, leads: 0 }
+                const val = Number(point.data.y || 0)
+                const total = isMailbox ? trendTotals.emails : trendTotals.leads
+                const pct = total > 0 ? Math.round((val / total) * 100) : 0
+                const delta = formatDelta(
+                  val,
+                  isMailbox ? prev.emails : prev.leads,
+                )
+                return (
+                  <div
+                    style={{
+                      background: '#ffffff',
+                      border: '1px solid rgba(0, 58, 62, 0.14)',
+                      borderRadius: '0.6rem',
+                      padding: '0.5rem 0.7rem',
+                      boxShadow: '0 10px 24px rgba(15, 23, 42, 0.12)',
+                      minWidth: '150px',
+                    }}
                   >
-                    {row.label}
-                  </text>
-                </g>
-              )
-            })}
-          </svg>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.4rem',
+                        fontWeight: 700,
+                        fontSize: '0.8rem',
+                        color: '#0f172a',
+                        marginBottom: '0.15rem',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: '50%',
+                          background: point.seriesColor,
+                          display: 'inline-block',
+                        }}
+                      />
+                      <span>{`${point.data.xFormatted} • ${point.seriesId}`}</span>
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: '#475569' }}>
+                      {`${val} · ${pct}% · ${delta}`}
+                    </div>
+                  </div>
+                )
+              }}
+              theme={{
+                axis: {
+                  ticks: {
+                    text: {
+                      fill: '#64748b',
+                      fontSize: 12,
+                    },
+                  },
+                },
+                grid: {
+                  line: {
+                    stroke: 'rgba(15, 23, 42, 0.08)',
+                    strokeDasharray: '3 3',
+                  },
+                },
+                tooltip: {
+                  container: {
+                    borderRadius: '0.65rem',
+                    boxShadow: '0 10px 24px rgba(15, 23, 42, 0.1)',
+                    fontSize: '0.85rem',
+                  },
+                },
+              }}
+            />
+          </div>
         </div>
       </section>
       ) : null}
@@ -574,45 +553,100 @@ export default function CmsDashboardPage() {
             role="img"
             aria-label={`Lead pipeline donut chart with ${stats.leadsTotal} total leads`}
           >
-            <svg viewBox="0 0 220 220" className="cms-dashboard__donut-svg" aria-hidden="true">
-              <circle
-                cx="110"
-                cy="110"
-                r="81.5"
-                fill="none"
-                stroke="rgba(15, 23, 42, 0.08)"
-                strokeWidth="47"
+            <div style={{ width: '100%', height: '100%' }}>
+              <ResponsivePie
+                data={
+                  stats.leadsTotal > 0
+                    ? donutSegments
+                        .filter((s) => s.value > 0)
+                        .map((s) => ({
+                          id: s.label,
+                          label: s.label,
+                          value: s.value,
+                          pct: s.pct,
+                          tone: s.tone,
+                          color:
+                            s.tone === 'is-new'
+                              ? '#f59e0b'
+                              : s.tone === 'is-reviewed'
+                                ? '#ff6d4a'
+                                : s.tone === 'is-contacted'
+                                  ? '#3b82f6'
+                                  : '#4d7c0f',
+                        }))
+                    : [
+                        {
+                          id: 'No leads',
+                          label: 'No leads',
+                          value: 1,
+                          pct: 0,
+                          tone: '',
+                          color: 'rgba(15, 23, 42, 0.08)',
+                        },
+                      ]
+                }
+                colors={(d) => d.data.color}
+                margin={{ top: 8, right: 8, bottom: 8, left: 8 }}
+                innerRadius={0.58}
+                padAngle={stats.leadsTotal > 0 ? 2 : 0}
+                cornerRadius={stats.leadsTotal > 0 ? 4 : 0}
+                activeOuterRadiusOffset={stats.leadsTotal > 0 ? 6 : 0}
+                enableArcLinkLabels={false}
+                enableArcLabels={false}
+                isInteractive={stats.leadsTotal > 0}
+                onMouseEnter={(datum) => {
+                  if (datum?.data?.tone) setLeadHoverTone(datum.data.tone)
+                }}
+                onMouseLeave={() => setLeadHoverTone('')}
+                onClick={(datum) => {
+                  if (stats.leadsTotal > 0) {
+                    router.push(
+                      `/cms/leads?status=${encodeURIComponent(
+                        String(datum.id).toLowerCase(),
+                      )}`,
+                    )
+                  }
+                }}
+                tooltip={({ datum }) => (
+                  <div
+                    style={{
+                      background: '#ffffff',
+                      border: '1px solid rgba(0, 58, 62, 0.14)',
+                      borderRadius: '0.6rem',
+                      padding: '0.5rem 0.7rem',
+                      boxShadow: '0 10px 24px rgba(15, 23, 42, 0.12)',
+                      minWidth: '130px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.4rem',
+                        fontWeight: 700,
+                        fontSize: '0.8rem',
+                        color: '#0f172a',
+                        marginBottom: '0.15rem',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: '50%',
+                          background: datum.color,
+                          display: 'inline-block',
+                        }}
+                      />
+                      <span>{datum.label}</span>
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: '#475569' }}>
+                      {`${datum.value} leads · ${datum.data.pct}%`}
+                    </div>
+                  </div>
+                )}
               />
-              {donutSegments.map((segment) => {
-                const hasValue = segment.value > 0
-                return (
-                  <path
-                    key={segment.label}
-                    d={
-                      hasValue
-                        ? donutSegmentPath(110, 110, 105, 58, segment.start, segment.end)
-                        : ''
-                    }
-                    className={`cms-dashboard__donut-segment ${segment.tone}${
-                      leadHoverTone === segment.tone ? ' is-active' : ''
-                    }`}
-                    onMouseEnter={() => {
-                      setLeadHoverTone(segment.tone)
-                    }}
-                    onMouseLeave={() => {
-                      setLeadHoverTone('')
-                    }}
-                    onClick={() =>
-                      router.push(
-                        `/cms/leads?status=${encodeURIComponent(
-                          segment.label.toLowerCase(),
-                        )}`,
-                      )
-                    }
-                  />
-                )
-              })}
-            </svg>
+            </div>
             <div className="cms-dashboard__donut-center">
               <span>Total Leads</span>
               <strong>{stats.leadsTotal}</strong>

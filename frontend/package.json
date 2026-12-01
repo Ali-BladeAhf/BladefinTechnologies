@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@iconify/react": "^6.0.4",
+    "@nivo/line": "^0.99.0",
+    "@nivo/pie": "^0.99.0",
     "@reduxjs/toolkit": "^2.15.0",
     "@tsparticles/react": "^4.5.4",
     "@tsparticles/slim": "^4.5.4",

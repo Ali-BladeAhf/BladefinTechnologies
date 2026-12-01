@@ -47,7 +47,9 @@ export default function CmsConfirmDialog({
             disabled={busy}
           >
             <span>{cancelLabel}</span>
-            <AppIcon icon="lucide:x" size={14} />
+            <span className="cms-shell__btn-icon" aria-hidden="true">
+              <AppIcon icon="lucide:x" size={13} />
+            </span>
           </button>
           <button
             type="button"
@@ -70,7 +72,11 @@ export default function CmsConfirmDialog({
               </span>
             ) : null}
             <span>{confirmLabel}</span>
-            {!busy ? <AppIcon icon={confirmIcon} size={14} /> : null}
+            {!busy ? (
+              <span className="cms-shell__btn-icon" aria-hidden="true">
+                <AppIcon icon={confirmIcon} size={13} />
+              </span>
+            ) : null}
           </button>
         </div>
       </div>

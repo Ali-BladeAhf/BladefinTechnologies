@@ -1014,6 +1014,7 @@ html.cms-app body {
   stroke-width: 3.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+  stroke-dasharray: 8 6;
   cursor: pointer;
   transition: stroke-width 0.16s ease, filter 0.16s ease;
 }
@@ -1024,6 +1025,12 @@ html.cms-app body {
 
 .cms-dashboard__line-lead {
   stroke: #ff6d4a;
+  stroke-dasharray: 6 6;
+}
+
+.cms-dashboard__nivo-line svg path[fill="none"] {
+  stroke-dasharray: 7 5;
+  stroke-linecap: round;
 }
 
 .cms-dashboard__line-email:hover,
