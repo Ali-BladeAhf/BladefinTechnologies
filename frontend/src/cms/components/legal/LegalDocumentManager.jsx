@@ -258,16 +258,17 @@ export default function LegalDocumentManager({ documentId }) {
   }
 
   function moveSection(index, delta) {
+    if (!draft) return
+    const next = index + delta
+    if (next < 0 || next >= draft.data.sections.length) return
     setDraft((prev) => {
       if (!prev) return prev
-      const next = index + delta
-      if (next < 0 || next >= prev.data.sections.length) return prev
       const sections = [...prev.data.sections]
       const [item] = sections.splice(index, 1)
       sections.splice(next, 0, item)
       return { ...prev, data: { ...prev.data, sections } }
     })
-    setActiveIndex((prev) => prev + delta)
+    setActiveIndex(next)
   }
 
   async function handleSave() {

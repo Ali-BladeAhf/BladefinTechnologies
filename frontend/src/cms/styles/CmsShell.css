@@ -293,26 +293,15 @@ html.cms-app body {
 
 .cms-shell__link-icon {
   flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.85rem;
-  height: 1.85rem;
-  margin-inline: -0.2rem;
-  border-radius: 999px;
   opacity: 0.9;
   color: var(--color-accent-mid);
-  background: transparent;
-  transition:
-    color 0.35s ease,
-    background 0.2s ease;
+  transition: color 0.35s ease;
 }
 
 .cms-shell__link:hover .cms-shell__link-icon,
 .cms-shell__link:focus-visible .cms-shell__link-icon,
 .cms-shell__link.is-active .cms-shell__link-icon {
   color: var(--color-accent);
-  background: rgba(0, 58, 62, 0.08);
 }
 
 @media (prefers-reduced-motion: reduce) {

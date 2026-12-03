@@ -409,11 +409,7 @@
   font-size: 0.85rem;
 }
 
-.cms-home__ghost-btn:not(.is-cancel) .cms-shell__btn-icon {
-  background: rgba(0, 58, 62, 0.08);
-  color: var(--color-brand, #003a3e);
-}
-
+.cms-home__ghost-btn .cms-shell__btn-icon,
 .cms-home__ghost-btn.is-cancel .cms-shell__btn-icon,
 .cms-rbac__modal-actions > .cms-home__ghost-btn .cms-shell__btn-icon {
   background: #ffffff;
