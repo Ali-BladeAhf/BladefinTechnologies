@@ -12,6 +12,7 @@ import {
   selectCmsWorkSaveStatus,
   selectCmsWorkStatus,
 } from '../../../store/slices/cms/cmsWorkSlice'
+import AppIcon from '../../../components/AppIcon'
 import { useToast } from '../../../components/toast/ToastProvider'
 import { apiErrorMessage, apiSuccessMessage } from '../../../lib/apiMessage'
 import { WORK_CMS_SECTIONS } from '../../config/workSections'
@@ -20,6 +21,7 @@ import CmsConfirmDialog from '../CmsConfirmDialog'
 import CmsImageField from '../CmsImageField'
 import { CmsContentAreaLoader } from '../CmsLoader'
 import CmsEmptyState from '../CmsEmptyState'
+import CmsPagination from '../CmsPagination'
 import { scrollCmsToSelector } from '../../utils/cmsScroll'
 import '../../styles/CmsHome.css'
 
@@ -166,7 +168,7 @@ export default function WorkContentManager() {
           <div>
             <h2 className="cms-panel__title">Work page content</h2>
             <p className="cms-home__intro">
-              Edit text and images for each Work page section. Structure is fixed—
+              Edit text and images for each Work page section. Structure is fixed, so
               you can update existing content, then save your changes.
             </p>
           </div>
@@ -560,6 +562,15 @@ function newEngagementId() {
 function EngagementsEditor({ section, onChange }) {
   const items = section.items || []
   const [pendingDelete, setPendingDelete] = useState(null)
+  const [page, setPage] = useState(1)
+  const [limit, setLimit] = useState(2)
+
+  const total = items.length
+  const totalPages = Math.max(1, Math.ceil(total / limit))
+  const safePage = Math.min(Math.max(1, page), totalPages)
+  const startIndex = (safePage - 1) * limit
+  const endIndex = Math.min(startIndex + limit, total)
+  const pagedItems = items.slice(startIndex, endIndex)
 
   function updateItem(index, patch) {
     const next = items.map((item, i) => (i === index ? { ...item, ...patch } : item))
@@ -642,10 +653,15 @@ function EngagementsEditor({ section, onChange }) {
             onClick={addEngagement}
           >
             Add engagement
+            <span className="cms-shell__btn-icon" aria-hidden="true">
+              <AppIcon icon="lucide:plus" size={14} />
+            </span>
           </button>
         </div>
       </div>
-      {items.map((item, index) => (
+      {pagedItems.map((item, localIndex) => {
+        const index = startIndex + localIndex
+        return (
         <div
           key={item.id || index}
           className="cms-home__repeatable"
@@ -674,6 +690,9 @@ function EngagementsEditor({ section, onChange }) {
               }
             >
               Delete
+              <span className="cms-shell__btn-icon" aria-hidden="true">
+                <AppIcon icon="lucide:trash-2" size={14} />
+              </span>
             </button>
           </div>
           <div className="cms-home__grid">
@@ -735,7 +754,25 @@ function EngagementsEditor({ section, onChange }) {
             </div>
           ))}
         </div>
-      ))}
+        )
+      })}
+
+      <CmsPagination
+        page={safePage}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        rangeStart={total === 0 ? 0 : startIndex + 1}
+        rangeEnd={endIndex}
+        pageSizeOptions={[2, 5, 10, 20]}
+        itemLabel="engagements"
+        onPageChange={(nextPage) => setPage(nextPage)}
+        onLimitChange={(nextLimit) => {
+          setLimit(nextLimit)
+          setPage(1)
+        }}
+        scrollOnChange={false}
+      />
 
       {items.length === 0 ? (
         <CmsEmptyState
@@ -773,6 +810,15 @@ function newTestimonialId() {
 function TestimonialsEditor({ section, onChange }) {
   const items = section.items || []
   const [pendingDelete, setPendingDelete] = useState(null)
+  const [page, setPage] = useState(1)
+  const [limit, setLimit] = useState(2)
+
+  const total = items.length
+  const totalPages = Math.max(1, Math.ceil(total / limit))
+  const safePage = Math.min(Math.max(1, page), totalPages)
+  const startIndex = (safePage - 1) * limit
+  const endIndex = Math.min(startIndex + limit, total)
+  const pagedItems = items.slice(startIndex, endIndex)
 
   function updateItem(index, patch) {
     const next = items.map((item, i) => (i === index ? { ...item, ...patch } : item))
@@ -834,10 +880,15 @@ function TestimonialsEditor({ section, onChange }) {
             onClick={addTestimonial}
           >
             Add testimonial
+            <span className="cms-shell__btn-icon" aria-hidden="true">
+              <AppIcon icon="lucide:plus" size={14} />
+            </span>
           </button>
         </div>
       </div>
-      {items.map((item, index) => (
+      {pagedItems.map((item, localIndex) => {
+        const index = startIndex + localIndex
+        return (
         <div
           key={item.id || index}
           className="cms-home__repeatable"
@@ -864,6 +915,9 @@ function TestimonialsEditor({ section, onChange }) {
               }
             >
               Delete
+              <span className="cms-shell__btn-icon" aria-hidden="true">
+                <AppIcon icon="lucide:trash-2" size={14} />
+              </span>
             </button>
           </div>
           <div className="cms-home__grid">
@@ -887,7 +941,25 @@ function TestimonialsEditor({ section, onChange }) {
             </Field>
           </div>
         </div>
-      ))}
+        )
+      })}
+
+      <CmsPagination
+        page={safePage}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        rangeStart={total === 0 ? 0 : startIndex + 1}
+        rangeEnd={endIndex}
+        pageSizeOptions={[2, 5, 10, 20]}
+        itemLabel="testimonials"
+        onPageChange={(nextPage) => setPage(nextPage)}
+        onLimitChange={(nextLimit) => {
+          setLimit(nextLimit)
+          setPage(1)
+        }}
+        scrollOnChange={false}
+      />
 
       {items.length === 0 ? (
         <CmsEmptyState
