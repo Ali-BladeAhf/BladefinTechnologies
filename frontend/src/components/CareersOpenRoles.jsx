@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import AppIcon from './AppIcon'
 import CareersApplyModal from './CareersApplyModal'
 import CareersRoleCard from './CareersRoleCard'
 import { useAppSelector } from '../store/hooks'
@@ -142,32 +143,44 @@ export default function CareersOpenRoles() {
           </p>
         </aside>
 
-        <ul className="careers-roles__grid" aria-label="Career tracks">
-          {careerTracks.map((track, index) => (
-            <CareersRoleCard
-              key={track._id || track.slug || track.id || index}
-              track={track}
-              index={index}
-              action={
-                <button
-                  type="button"
-                  className="careers-roles__btn"
-                  onClick={() => openApply(track)}
-                >
-                  <span>Apply Now</span>
-                  <span className="careers-roles__btn-icon" aria-hidden="true">
-                    <span className="careers-roles__btn-arrow">→</span>
-                  </span>
-                </button>
-              }
-            />
-          ))}
-        </ul>
+        {careerTracks.length ? (
+          <ul className="careers-roles__grid" aria-label="Career tracks">
+            {careerTracks.map((track, index) => (
+              <CareersRoleCard
+                key={track._id || track.slug || track.id || index}
+                track={track}
+                index={index}
+                action={
+                  <button
+                    type="button"
+                    className="careers-roles__btn"
+                    onClick={() => openApply(track)}
+                  >
+                    <span>Apply Now</span>
+                    <span className="careers-roles__btn-icon" aria-hidden="true">
+                      <span className="careers-roles__btn-arrow">→</span>
+                    </span>
+                  </button>
+                }
+              />
+            ))}
+          </ul>
+        ) : null}
 
         {jobsStatus === 'succeeded' && !careerTracks.length ? (
-          <p className="careers-roles__text" style={{ marginTop: '1.5rem' }}>
-            No open roles right now. Check back soon.
-          </p>
+          <div
+            className="careers-roles__empty"
+            role="status"
+            aria-live="polite"
+          >
+            <span className="careers-roles__empty-icon" aria-hidden="true">
+              <AppIcon icon="lucide:briefcase" size={22} />
+            </span>
+            <p className="careers-roles__empty-title">
+              No open roles right now.
+            </p>
+            <p className="careers-roles__empty-text">Check back soon.</p>
+          </div>
         ) : null}
       </div>
 
