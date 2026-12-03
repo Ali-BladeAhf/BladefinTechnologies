@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import Link from 'next/link'
 import AppIcon from '../../../components/AppIcon'
 import DialogCloseButton from '../../../components/DialogCloseButton'
 import CareersRoleCard from '../../../components/CareersRoleCard'
@@ -478,7 +477,7 @@ export default function RolesManager() {
     ) {
       const text = editingId
         ? 'The job was updated successfully.'
-        : 'The job was added to Open Roles. Use “Show on website” to publish it.'
+        : 'The job was added to Open Roles. Use Show to publish it.'
       setMessage(text)
       toast.success(text, editingId ? 'Job updated' : 'Job created')
       setFormOpen(false)
@@ -667,11 +666,13 @@ export default function RolesManager() {
                 <div className="cms-job-modal__actions">
                   <button
                     type="button"
-                    className="cms-home__ghost-btn"
+                    className="cms-home__ghost-btn is-cancel"
                     onClick={closeForm}
                   >
-                    <AppIcon icon="lucide:x" size={14} />
-                    Cancel
+                    <span>Cancel</span>
+                    <span className="cms-shell__btn-icon" aria-hidden="true">
+                      <AppIcon icon="lucide:x" size={13} />
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -708,18 +709,10 @@ export default function RolesManager() {
             <h2 className="cms-panel__title">Open Roles</h2>
             <p className="cms-home__intro">
               Preview uses the same Careers cards (3 per row on large screens).
-              Create a job, pick a clip style, then Show on website when ready.
+              Create a job, pick a clip style, then use Show when ready to publish.
             </p>
           </div>
           <div className="cms-home__actions">
-            <Link
-              href="/careers"
-              className="cms-home__ghost-btn"
-              target="_blank"
-              rel="noreferrer"
-            >
-              View Careers page
-            </Link>
             <button
               type="button"
               className="cms-shell__btn cms-shell__btn--primary"
@@ -818,29 +811,45 @@ export default function RolesManager() {
                     <div className="cms-roles-preview__actions">
                       <button
                         type="button"
-                        className="cms-home__ghost-btn"
+                        className="cms-shell__btn cms-shell__btn--primary"
                         onClick={() => startEdit(job)}
                       >
-                        Edit
+                        <span>Edit</span>
+                        <span className="cms-shell__btn-icon" aria-hidden="true">
+                          <AppIcon icon="lucide:pencil" size={13} />
+                        </span>
                       </button>
                       <button
                         type="button"
                         className={`cms-home__ghost-btn${
-                          job.isOpen !== false ? ' is-active-publish' : ''
+                          job.isOpen === false
+                            ? ' is-visibility-show'
+                            : ' is-visibility-hide'
                         }`}
                         onClick={() => handleTogglePublic(job)}
                         disabled={saveStatus === 'loading'}
                       >
-                        {job.isOpen === false
-                          ? 'Show on website'
-                          : 'Hide from website'}
+                        <span>{job.isOpen === false ? 'Show' : 'Hide'}</span>
+                        <span className="cms-shell__btn-icon" aria-hidden="true">
+                          <AppIcon
+                            icon={
+                              job.isOpen === false
+                                ? 'lucide:eye'
+                                : 'lucide:eye-off'
+                            }
+                            size={13}
+                          />
+                        </span>
                       </button>
                       <button
                         type="button"
                         className="cms-home__danger-btn"
                         onClick={() => setPendingDeleteId(job._id)}
                       >
-                        Delete
+                        <span>Delete</span>
+                        <span className="cms-shell__btn-icon" aria-hidden="true">
+                          <AppIcon icon="lucide:trash-2" size={13} />
+                        </span>
                       </button>
                     </div>
                   </div>

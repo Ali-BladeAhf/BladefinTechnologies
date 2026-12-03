@@ -238,6 +238,19 @@
   margin-bottom: 0.25rem;
 }
 
+.cms-home__tabpanel-head > .cms-home__tabpanel-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cms-home__tabpanel-head > .cms-home__actions,
+.cms-home__tabpanel-head > .cms-shell__btn,
+.cms-home__tabpanel-head > .cms-home__ghost-btn,
+.cms-home__tabpanel-head > .cms-home__danger-btn {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
 .cms-home__tabpanel-title {
   margin: 0;
   font-size: var(--cms-font-panel, 0.95rem);
@@ -467,8 +480,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.75rem;
   margin-bottom: 0.65rem;
+}
+
+.cms-home__card-head > .cms-home__card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cms-home__card-head > .cms-home__actions,
+.cms-home__card-head > .cms-shell__btn,
+.cms-home__card-head > .cms-home__ghost-btn,
+.cms-home__card-head > .cms-home__danger-btn {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .cms-home__card-title {
@@ -493,6 +519,42 @@
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 58, 62, 0.2);
   transition: filter 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+/* Dialog Cancel — soft chip, distinct from primary / danger */
+.cms-home__ghost-btn.is-cancel,
+.cms-rbac__modal-actions > .cms-home__ghost-btn,
+.cms-job-modal__actions > .cms-home__ghost-btn {
+  border-color: rgba(0, 58, 62, 0.14);
+  background: #eef2f2;
+  color: var(--color-brand, #003a3e);
+  box-shadow: none;
+}
+
+.cms-home__ghost-btn.is-cancel .cms-shell__btn-icon,
+.cms-rbac__modal-actions > .cms-home__ghost-btn .cms-shell__btn-icon,
+.cms-job-modal__actions > .cms-home__ghost-btn .cms-shell__btn-icon {
+  background: #ffffff;
+  color: var(--color-brand, #003a3e);
+}
+
+.cms-home__ghost-btn.is-cancel .cms-shell__btn-icon .iconify,
+.cms-home__ghost-btn.is-cancel .cms-shell__btn-icon svg,
+.cms-rbac__modal-actions > .cms-home__ghost-btn .cms-shell__btn-icon .iconify,
+.cms-rbac__modal-actions > .cms-home__ghost-btn .cms-shell__btn-icon svg,
+.cms-job-modal__actions > .cms-home__ghost-btn .cms-shell__btn-icon .iconify,
+.cms-job-modal__actions > .cms-home__ghost-btn .cms-shell__btn-icon svg {
+  color: var(--color-brand, #003a3e) !important;
+  stroke: currentColor !important;
+}
+
+.cms-home__ghost-btn.is-cancel:hover:not(:disabled),
+.cms-rbac__modal-actions > .cms-home__ghost-btn:hover:not(:disabled),
+.cms-job-modal__actions > .cms-home__ghost-btn:hover:not(:disabled) {
+  filter: none;
+  background: #e2e8e8;
+  border-color: rgba(0, 58, 62, 0.22);
+  box-shadow: 0 2px 8px rgba(0, 58, 62, 0.1);
 }
 
 .cms-home__danger-btn {
@@ -526,36 +588,98 @@
   gap: 0.45rem;
 }
 
-.cms-home__ghost-btn .cms-shell__btn-icon {
+/* Self-contained chip — do not rely on CmsShell for size/background. */
+.cms-home__ghost-btn .cms-shell__btn-icon,
+.cms-home__danger-btn .cms-shell__btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  border-radius: 50%;
   background: #ffffff;
+  line-height: 1;
+}
+
+.cms-home__ghost-btn .cms-shell__btn-icon {
   color: var(--color-brand, #003a3e);
 }
 
 .cms-home__danger-btn .cms-shell__btn-icon {
-  background: #ffffff;
   color: #b42318;
+}
+
+/* Iconify SVGs must not inherit the button’s white text color. */
+.cms-home__ghost-btn .cms-shell__btn-icon .iconify,
+.cms-home__ghost-btn .cms-shell__btn-icon svg {
+  display: block;
+  width: 0.82rem;
+  height: 0.82rem;
+  color: var(--color-brand, #003a3e) !important;
+  stroke: currentColor !important;
+}
+
+.cms-home__danger-btn .cms-shell__btn-icon .iconify,
+.cms-home__danger-btn .cms-shell__btn-icon svg {
+  display: block;
+  width: 0.82rem;
+  height: 0.82rem;
+  color: #b42318 !important;
+  stroke: currentColor !important;
+}
+
+.cms-home__ghost-btn .cms-shell__btn-arrow,
+.cms-home__danger-btn .cms-shell__btn-arrow {
+  display: inline-block;
+  transform: rotate(-45deg);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .cms-home__ghost-btn,
   .cms-home__danger-btn {
-    transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease,
+      background 0.25s ease;
   }
 
+  .cms-home__ghost-btn .cms-shell__btn-arrow,
+  .cms-home__danger-btn .cms-shell__btn-arrow,
+  .cms-home__ghost-btn .cms-shell__btn-icon .iconify,
   .cms-home__ghost-btn .cms-shell__btn-icon svg,
+  .cms-home__danger-btn .cms-shell__btn-icon .iconify,
   .cms-home__danger-btn .cms-shell__btn-icon svg {
     transition: transform 0.35s ease;
   }
 
-  .cms-home__ghost-btn:hover:not(:disabled),
+  .cms-home__ghost-btn:hover:not(:disabled):not(.is-cancel),
   .cms-home__danger-btn:hover:not(:disabled) {
+    filter: brightness(1.08);
     transform: translateY(-1px);
-    box-shadow: 0 8px 20px rgba(0, 58, 62, 0.14);
+    box-shadow: 0 10px 26px rgba(0, 58, 62, 0.28);
   }
 
+  .cms-home__ghost-btn.is-cancel:hover:not(:disabled),
+  .cms-rbac__modal-actions > .cms-home__ghost-btn:hover:not(:disabled),
+  .cms-job-modal__actions > .cms-home__ghost-btn:hover:not(:disabled) {
+    filter: none;
+    transform: none;
+    background: #e2e8e8;
+    border-color: rgba(0, 58, 62, 0.22);
+    box-shadow: 0 2px 8px rgba(0, 58, 62, 0.1);
+  }
+
+  .cms-home__ghost-btn:hover:not(:disabled) .cms-shell__btn-arrow,
+  .cms-home__danger-btn:hover:not(:disabled) .cms-shell__btn-arrow {
+    transform: rotate(0deg);
+  }
+
+  .cms-home__ghost-btn:hover:not(:disabled) .cms-shell__btn-icon .iconify,
   .cms-home__ghost-btn:hover:not(:disabled) .cms-shell__btn-icon svg,
+  .cms-home__danger-btn:hover:not(:disabled) .cms-shell__btn-icon .iconify,
   .cms-home__danger-btn:hover:not(:disabled) .cms-shell__btn-icon svg {
-    transform: scale(1.12);
+    transform: scale(1.12) translateX(1px);
   }
 }
 
@@ -1279,8 +1403,9 @@
   top: 0.85rem;
   right: 0.85rem;
   z-index: 5;
-  background: transparent;
   border: none;
+  border-radius: 999px;
+  background: transparent;
 }
 
 .dialog-close-btn.cms-job-modal__close:hover,
@@ -1316,10 +1441,78 @@
   color: var(--color-muted, #6b7c7e);
 }
 
-.cms-home__ghost-btn.is-active-publish {
-  border-color: rgba(10, 138, 143, 0.35);
-  color: var(--color-accent, #0a8a8f);
-  background: rgba(10, 138, 143, 0.08);
+/* Legal / FAQ reorder — distinct colors for Move up vs Move down */
+.cms-home__ghost-btn.is-move-up {
+  border-color: transparent;
+  background: linear-gradient(135deg, #2f6fed 0%, #1f54c9 55%, #173f9a 100%);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(31, 84, 201, 0.28);
+}
+
+.cms-home__ghost-btn.is-move-up .cms-shell__btn-icon {
+  background: #ffffff;
+  color: #1f54c9;
+}
+
+.cms-home__ghost-btn.is-move-up .cms-shell__btn-icon .iconify,
+.cms-home__ghost-btn.is-move-up .cms-shell__btn-icon svg {
+  color: #1f54c9 !important;
+  stroke: currentColor !important;
+}
+
+.cms-home__ghost-btn.is-move-down {
+  border-color: transparent;
+  background: linear-gradient(135deg, #6b5ce7 0%, #5346c7 55%, #3f34a3 100%);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(83, 70, 199, 0.28);
+}
+
+.cms-home__ghost-btn.is-move-down .cms-shell__btn-icon {
+  background: #ffffff;
+  color: #5346c7;
+}
+
+.cms-home__ghost-btn.is-move-down .cms-shell__btn-icon .iconify,
+.cms-home__ghost-btn.is-move-down .cms-shell__btn-icon svg {
+  color: #5346c7 !important;
+  stroke: currentColor !important;
+}
+
+/* Open Roles visibility toggle — distinct colors for Hide vs Show */
+.cms-home__ghost-btn.is-visibility-hide {
+  border-color: transparent;
+  background: linear-gradient(135deg, #c9851a 0%, #a86a0f 55%, #8a560c 100%);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(168, 106, 15, 0.28);
+}
+
+.cms-home__ghost-btn.is-visibility-hide .cms-shell__btn-icon {
+  background: #ffffff;
+  color: #a86a0f;
+}
+
+.cms-home__ghost-btn.is-visibility-hide .cms-shell__btn-icon .iconify,
+.cms-home__ghost-btn.is-visibility-hide .cms-shell__btn-icon svg {
+  color: #a86a0f !important;
+  stroke: currentColor !important;
+}
+
+.cms-home__ghost-btn.is-visibility-show {
+  border-color: transparent;
+  background: linear-gradient(135deg, #1f8f6d 0%, #147a5a 55%, #0f5f46 100%);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(20, 122, 90, 0.28);
+}
+
+.cms-home__ghost-btn.is-visibility-show .cms-shell__btn-icon {
+  background: #ffffff;
+  color: #147a5a;
+}
+
+.cms-home__ghost-btn.is-visibility-show .cms-shell__btn-icon .iconify,
+.cms-home__ghost-btn.is-visibility-show .cms-shell__btn-icon svg {
+  color: #147a5a !important;
+  stroke: currentColor !important;
 }
 
 /* Open Roles page — white surface like other CMS content pages */
@@ -1479,8 +1672,15 @@
 .cms-roles-preview__actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-start;
-  gap: 0.45rem;
+  gap: 0.5rem;
+}
+
+.cms-roles-preview__actions > .cms-shell__btn,
+.cms-roles-preview__actions > .cms-home__ghost-btn,
+.cms-roles-preview__actions > .cms-home__danger-btn {
+  flex: 0 0 auto;
 }
 
 .cms-roles-preview__card-list {

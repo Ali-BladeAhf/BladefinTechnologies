@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import AppIcon from '../../../components/AppIcon'
 import { useAppDispatch, useAppSelector } from '../../../store/hooks'
 import {
   clearCmsLegalError,
@@ -343,11 +344,14 @@ export default function LegalDocumentManager({ documentId }) {
           <div className="cms-home__actions">
             <button
               type="button"
-              className="cms-home__ghost-btn"
+              className="cms-shell__btn cms-shell__btn--primary"
               onClick={addSection}
               disabled={!draft || contentLoading}
             >
-              Add section
+              <span>Add section</span>
+              <span className="cms-shell__btn-icon" aria-hidden="true">
+                <AppIcon icon="lucide:plus" size={13} />
+              </span>
             </button>
             <button
               type="button"
@@ -468,19 +472,25 @@ export default function LegalDocumentManager({ documentId }) {
             <div className="cms-home__actions">
               <button
                 type="button"
-                className="cms-home__ghost-btn"
+                className="cms-home__ghost-btn is-move-up"
                 onClick={() => moveSection(activeIndex, -1)}
                 disabled={activeIndex === 0}
               >
-                Move up
+                <span>Move up</span>
+                <span className="cms-shell__btn-icon" aria-hidden="true">
+                  <AppIcon icon="lucide:arrow-up" size={13} />
+                </span>
               </button>
               <button
                 type="button"
-                className="cms-home__ghost-btn"
+                className="cms-home__ghost-btn is-move-down"
                 onClick={() => moveSection(activeIndex, 1)}
                 disabled={activeIndex >= sections.length - 1}
               >
-                Move down
+                <span>Move down</span>
+                <span className="cms-shell__btn-icon" aria-hidden="true">
+                  <AppIcon icon="lucide:arrow-down" size={13} />
+                </span>
               </button>
               <button
                 type="button"
@@ -495,7 +505,10 @@ export default function LegalDocumentManager({ documentId }) {
                 }
                 disabled={sections.length <= 1}
               >
-                Remove
+                <span>Delete</span>
+                <span className="cms-shell__btn-icon" aria-hidden="true">
+                  <AppIcon icon="lucide:trash-2" size={13} />
+                </span>
               </button>
             </div>
           </div>
@@ -531,17 +544,23 @@ export default function LegalDocumentManager({ documentId }) {
             <div className="cms-home__actions">
               <button
                 type="button"
-                className="cms-home__ghost-btn"
+                className="cms-shell__btn cms-shell__btn--primary"
                 onClick={() => addBlock(activeIndex, 'paragraph')}
               >
-                Add paragraph
+                <span>Add paragraph</span>
+                <span className="cms-shell__btn-icon" aria-hidden="true">
+                  <AppIcon icon="lucide:pilcrow" size={13} />
+                </span>
               </button>
               <button
                 type="button"
-                className="cms-home__ghost-btn"
+                className="cms-shell__btn cms-shell__btn--primary"
                 onClick={() => addBlock(activeIndex, 'list')}
               >
-                Add list
+                <span>Add list</span>
+                <span className="cms-shell__btn-icon" aria-hidden="true">
+                  <AppIcon icon="lucide:list" size={13} />
+                </span>
               </button>
             </div>
           </div>
@@ -569,7 +588,10 @@ export default function LegalDocumentManager({ documentId }) {
                       })
                     }
                   >
-                    Remove block
+                    <span>Delete block</span>
+                    <span className="cms-shell__btn-icon" aria-hidden="true">
+                      <AppIcon icon="lucide:trash-2" size={13} />
+                    </span>
                   </button>
                 </div>
 
@@ -578,23 +600,13 @@ export default function LegalDocumentManager({ documentId }) {
                     {(block.items || []).map((item, itemIndex) => (
                       <div
                         key={itemIndex}
-                        className="cms-home__grid"
-                        style={{ marginTop: itemIndex ? '0.5rem' : 0 }}
+                        className="cms-home__list-item"
+                        style={{ marginTop: itemIndex ? '0.75rem' : 0 }}
                       >
-                        <Field label={`Item ${itemIndex + 1}`} full>
-                          <TextArea
-                            value={item}
-                            onChange={(v) =>
-                              updateListItem(
-                                activeIndex,
-                                blockIndex,
-                                itemIndex,
-                                v
-                              )
-                            }
-                          />
-                        </Field>
-                        <div className="cms-home__actions">
+                        <div className="cms-home__card-head">
+                          <h4 className="cms-home__card-title">
+                            Item {itemIndex + 1}
+                          </h4>
                           <button
                             type="button"
                             className="cms-home__danger-btn"
@@ -610,18 +622,39 @@ export default function LegalDocumentManager({ documentId }) {
                               })
                             }
                           >
-                            Remove item
+                            <span>Delete item</span>
+                            <span className="cms-shell__btn-icon" aria-hidden="true">
+                              <AppIcon icon="lucide:trash-2" size={13} />
+                            </span>
                           </button>
+                        </div>
+                        <div className="cms-home__grid">
+                          <Field label="Item text" full>
+                            <TextArea
+                              value={item}
+                              onChange={(v) =>
+                                updateListItem(
+                                  activeIndex,
+                                  blockIndex,
+                                  itemIndex,
+                                  v
+                                )
+                              }
+                            />
+                          </Field>
                         </div>
                       </div>
                     ))}
                     <div className="cms-home__actions" style={{ marginTop: '0.5rem' }}>
                       <button
                         type="button"
-                        className="cms-home__ghost-btn"
+                        className="cms-shell__btn cms-shell__btn--primary"
                         onClick={() => addListItem(activeIndex, blockIndex)}
                       >
-                        Add list item
+                        <span>Add list item</span>
+                        <span className="cms-shell__btn-icon" aria-hidden="true">
+                          <AppIcon icon="lucide:plus" size={13} />
+                        </span>
                       </button>
                     </div>
                   </>
@@ -657,9 +690,9 @@ export default function LegalDocumentManager({ documentId }) {
         open={Boolean(pendingDelete)}
         title={
           pendingDelete?.kind === 'block'
-            ? 'Remove block'
+            ? 'Delete block'
             : pendingDelete?.kind === 'item'
-              ? 'Remove item'
+              ? 'Delete item'
               : 'Delete section'
         }
         description={
@@ -672,15 +705,13 @@ export default function LegalDocumentManager({ documentId }) {
               </>
             ) : (
               <>
-                This will remove <strong>{pendingDelete.label}</strong> from
+                This will delete <strong>{pendingDelete.label}</strong> from
                 the document. Save afterward to publish the change.
               </>
             )
           ) : null
         }
-        confirmLabel={
-          pendingDelete?.kind === 'section' ? 'Delete' : 'Remove'
-        }
+        confirmLabel="Delete"
         onCancel={() => setPendingDelete(null)}
         onConfirm={confirmPendingDelete}
       />

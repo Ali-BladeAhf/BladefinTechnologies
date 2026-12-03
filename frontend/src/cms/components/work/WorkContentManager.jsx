@@ -21,7 +21,7 @@ import CmsConfirmDialog from '../CmsConfirmDialog'
 import CmsImageField from '../CmsImageField'
 import { CmsContentAreaLoader } from '../CmsLoader'
 import CmsEmptyState from '../CmsEmptyState'
-import CmsPagination from '../CmsPagination'
+import CmsPagination, { CMS_PAGE_SIZE_OPTIONS } from '../CmsPagination'
 import { scrollCmsToSelector } from '../../utils/cmsScroll'
 import '../../styles/CmsHome.css'
 
@@ -563,7 +563,7 @@ function EngagementsEditor({ section, onChange }) {
   const items = section.items || []
   const [pendingDelete, setPendingDelete] = useState(null)
   const [page, setPage] = useState(1)
-  const [limit, setLimit] = useState(2)
+  const [limit, setLimit] = useState(10)
 
   const total = items.length
   const totalPages = Math.max(1, Math.ceil(total / limit))
@@ -649,12 +649,12 @@ function EngagementsEditor({ section, onChange }) {
           </span>
           <button
             type="button"
-            className="cms-home__ghost-btn"
+            className="cms-shell__btn cms-shell__btn--primary"
             onClick={addEngagement}
           >
-            Add engagement
+            <span>Add engagement</span>
             <span className="cms-shell__btn-icon" aria-hidden="true">
-              <AppIcon icon="lucide:plus" size={14} />
+              <AppIcon icon="lucide:plus" size={13} />
             </span>
           </button>
         </div>
@@ -689,9 +689,9 @@ function EngagementsEditor({ section, onChange }) {
                 })
               }
             >
-              Delete
+              <span>Delete</span>
               <span className="cms-shell__btn-icon" aria-hidden="true">
-                <AppIcon icon="lucide:trash-2" size={14} />
+                <AppIcon icon="lucide:trash-2" size={13} />
               </span>
             </button>
           </div>
@@ -764,7 +764,7 @@ function EngagementsEditor({ section, onChange }) {
         limit={limit}
         rangeStart={total === 0 ? 0 : startIndex + 1}
         rangeEnd={endIndex}
-        pageSizeOptions={[2, 5, 10, 20]}
+        pageSizeOptions={CMS_PAGE_SIZE_OPTIONS}
         itemLabel="engagements"
         onPageChange={(nextPage) => setPage(nextPage)}
         onLimitChange={(nextLimit) => {
@@ -811,7 +811,7 @@ function TestimonialsEditor({ section, onChange }) {
   const items = section.items || []
   const [pendingDelete, setPendingDelete] = useState(null)
   const [page, setPage] = useState(1)
-  const [limit, setLimit] = useState(2)
+  const [limit, setLimit] = useState(10)
 
   const total = items.length
   const totalPages = Math.max(1, Math.ceil(total / limit))
@@ -876,12 +876,12 @@ function TestimonialsEditor({ section, onChange }) {
           </span>
           <button
             type="button"
-            className="cms-home__ghost-btn"
+            className="cms-shell__btn cms-shell__btn--primary"
             onClick={addTestimonial}
           >
-            Add testimonial
+            <span>Add testimonial</span>
             <span className="cms-shell__btn-icon" aria-hidden="true">
-              <AppIcon icon="lucide:plus" size={14} />
+              <AppIcon icon="lucide:plus" size={13} />
             </span>
           </button>
         </div>
@@ -914,9 +914,9 @@ function TestimonialsEditor({ section, onChange }) {
                 })
               }
             >
-              Delete
+              <span>Delete</span>
               <span className="cms-shell__btn-icon" aria-hidden="true">
-                <AppIcon icon="lucide:trash-2" size={14} />
+                <AppIcon icon="lucide:trash-2" size={13} />
               </span>
             </button>
           </div>
@@ -951,7 +951,7 @@ function TestimonialsEditor({ section, onChange }) {
         limit={limit}
         rangeStart={total === 0 ? 0 : startIndex + 1}
         rangeEnd={endIndex}
-        pageSizeOptions={[2, 5, 10, 20]}
+        pageSizeOptions={CMS_PAGE_SIZE_OPTIONS}
         itemLabel="testimonials"
         onPageChange={(nextPage) => setPage(nextPage)}
         onLimitChange={(nextLimit) => {

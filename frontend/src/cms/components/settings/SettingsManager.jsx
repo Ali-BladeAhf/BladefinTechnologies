@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import AppIcon from '../../../components/AppIcon'
 import CmsImageField from '../CmsImageField'
 import FormSelect from '../FormSelect'
 import { useAppDispatch, useAppSelector } from '../../../store/hooks'
@@ -302,10 +303,13 @@ export default function SettingsManager() {
                 <div className="cms-home__actions">
                   <button
                     type="button"
-                    className="cms-home__ghost-btn"
+                    className="cms-shell__btn cms-shell__btn--primary"
                     onClick={() => addListItem(field.key)}
                   >
-                    Add {field.itemLabel.toLowerCase()}
+                    <span>Add {field.itemLabel.toLowerCase()}</span>
+                    <span className="cms-shell__btn-icon" aria-hidden="true">
+                      <AppIcon icon="lucide:plus" size={13} />
+                    </span>
                   </button>
                 </div>
               </div>
@@ -346,7 +350,10 @@ export default function SettingsManager() {
                       }
                       disabled={values.length <= 1}
                     >
-                      Remove
+                      <span>Delete</span>
+                      <span className="cms-shell__btn-icon" aria-hidden="true">
+                        <AppIcon icon="lucide:trash-2" size={13} />
+                      </span>
                     </button>
                   </div>
                 ))}
@@ -368,10 +375,13 @@ export default function SettingsManager() {
               <div className="cms-home__actions">
                 <button
                   type="button"
-                  className="cms-home__ghost-btn"
+                  className="cms-shell__btn cms-shell__btn--primary"
                   onClick={addSocialItem}
                 >
-                  Add social
+                  <span>Add social</span>
+                  <span className="cms-shell__btn-icon" aria-hidden="true">
+                    <AppIcon icon="lucide:plus" size={13} />
+                  </span>
                 </button>
               </div>
             </div>
@@ -421,7 +431,10 @@ export default function SettingsManager() {
                     }
                     disabled={socialLinks.length <= 1}
                   >
-                    Remove
+                    <span>Delete</span>
+                    <span className="cms-shell__btn-icon" aria-hidden="true">
+                      <AppIcon icon="lucide:trash-2" size={13} />
+                    </span>
                   </button>
                 </div>
               ))}
@@ -433,16 +446,16 @@ export default function SettingsManager() {
 
       <CmsConfirmDialog
         open={Boolean(pendingRemove)}
-        title="Remove item"
+        title="Delete item"
         description={
           pendingRemove ? (
             <>
-              This will remove <strong>{pendingRemove.label}</strong> from
+              This will delete <strong>{pendingRemove.label}</strong> from
               settings. Save afterward to apply the change.
             </>
           ) : null
         }
-        confirmLabel="Remove"
+        confirmLabel="Delete"
         onCancel={() => setPendingRemove(null)}
         onConfirm={confirmPendingRemove}
       />

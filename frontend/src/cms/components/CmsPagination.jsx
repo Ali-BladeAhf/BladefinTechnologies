@@ -15,6 +15,9 @@ function buildPageList(page, totalPages) {
     .sort((a, b) => a - b)
 }
 
+/** Standard CMS per-page sizes — keep the same across the dashboard. */
+export const CMS_PAGE_SIZE_OPTIONS = [10, 20, 50, 100]
+
 /**
  * Shared table-style pagination used across CMS lists.
  */
@@ -25,7 +28,7 @@ export default function CmsPagination({
   limit = 10,
   rangeStart = 0,
   rangeEnd = 0,
-  pageSizeOptions = [10, 20, 50, 100],
+  pageSizeOptions = CMS_PAGE_SIZE_OPTIONS,
   itemLabel = 'items',
   disabled = false,
   onPageChange,

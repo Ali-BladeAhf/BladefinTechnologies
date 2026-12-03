@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import AppIcon from '../../../components/AppIcon'
 import { useAppDispatch, useAppSelector } from '../../../store/hooks'
 import {
   clearCmsServicesError,
@@ -347,11 +348,14 @@ export default function ServicesContentManager() {
             {draft?.slug ? (
               <Link
                 href={`/services/${draft.slug}`}
-                className="cms-home__ghost-btn"
+                className="cms-shell__btn cms-shell__btn--primary"
                 target="_blank"
                 rel="noreferrer"
               >
-                View page
+                <span>View page</span>
+                <span className="cms-shell__btn-icon" aria-hidden="true">
+                  <AppIcon icon="lucide:external-link" size={13} />
+                </span>
               </Link>
             ) : null}
             <button

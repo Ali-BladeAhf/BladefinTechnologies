@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import AppIcon from '../../../components/AppIcon'
 import { useAppDispatch, useAppSelector } from '../../../store/hooks'
 import {
   clearCmsLegalError,
@@ -230,11 +231,14 @@ export default function FaqContentManager() {
           <div className="cms-home__actions">
             <button
               type="button"
-              className="cms-home__ghost-btn"
+              className="cms-shell__btn cms-shell__btn--primary"
               onClick={addSection}
               disabled={!draft || contentLoading}
             >
-              Add question
+              <span>Add question</span>
+              <span className="cms-shell__btn-icon" aria-hidden="true">
+                <AppIcon icon="lucide:plus" size={13} />
+              </span>
             </button>
             <button
               type="button"
@@ -337,19 +341,25 @@ export default function FaqContentManager() {
                 <div className="cms-home__actions">
                   <button
                     type="button"
-                    className="cms-home__ghost-btn"
+                    className="cms-home__ghost-btn is-move-up"
                     onClick={() => moveSection(activeIndex, -1)}
                     disabled={activeIndex === 0}
                   >
-                    Move up
+                    <span>Move up</span>
+                    <span className="cms-shell__btn-icon" aria-hidden="true">
+                      <AppIcon icon="lucide:arrow-up" size={13} />
+                    </span>
                   </button>
                   <button
                     type="button"
-                    className="cms-home__ghost-btn"
+                    className="cms-home__ghost-btn is-move-down"
                     onClick={() => moveSection(activeIndex, 1)}
                     disabled={activeIndex >= sections.length - 1}
                   >
-                    Move down
+                    <span>Move down</span>
+                    <span className="cms-shell__btn-icon" aria-hidden="true">
+                      <AppIcon icon="lucide:arrow-down" size={13} />
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -362,7 +372,10 @@ export default function FaqContentManager() {
                     }
                     disabled={sections.length <= 1}
                   >
-                    Remove
+                    <span>Delete</span>
+                    <span className="cms-shell__btn-icon" aria-hidden="true">
+                      <AppIcon icon="lucide:trash-2" size={13} />
+                    </span>
                   </button>
                 </div>
               </div>

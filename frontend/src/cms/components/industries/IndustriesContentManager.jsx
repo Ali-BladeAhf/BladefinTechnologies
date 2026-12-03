@@ -507,7 +507,7 @@ function ServeEditor({ section, onChange }) {
           </span>
           <button
             type="button"
-            className="cms-home__ghost-btn"
+            className="cms-shell__btn cms-shell__btn--primary"
             onClick={addIndustry}
           >
             <span>Add card</span>
@@ -542,7 +542,10 @@ function ServeEditor({ section, onChange }) {
                   })
                 }
               >
-                Delete
+                <span>Delete</span>
+                <span className="cms-shell__btn-icon" aria-hidden="true">
+                  <AppIcon icon="lucide:trash-2" size={13} />
+                </span>
               </button>
             </div>
             <div className="cms-home__grid">
