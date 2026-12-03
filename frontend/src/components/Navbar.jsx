@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLenis } from 'lenis/react'
 import AppIcon from './AppIcon'
+import StairsIcon from './StairsIcon'
 import logoFallback from '../assets/bladefin-logo.png'
 import { assetSrc } from '../lib/asset'
 import { resolveMediaUrl } from '../lib/mediaUrl'
@@ -18,24 +19,6 @@ import '../styles/Navbar.css'
 
 /** Mega-menu hover only — sticky/loader run on all breakpoints. */
 const MEGA_DESKTOP_MIN = 901
-
-function StairsIcon({ size = 18 }) {
-  return (
-    <svg
-      className="navbar__stairs-icon"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <rect x="8" y="5" width="12" height="2.4" rx="1.2" fill="currentColor" />
-      <rect x="6" y="10.8" width="12" height="2.4" rx="1.2" fill="currentColor" />
-      <rect x="4" y="16.6" width="12" height="2.4" rx="1.2" fill="currentColor" />
-    </svg>
-  )
-}
 
 const links = [
   { label: 'Home', to: '/' },

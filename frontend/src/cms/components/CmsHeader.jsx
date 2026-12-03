@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import AppIcon from '../../components/AppIcon'
+import StairsIcon from '../../components/StairsIcon'
 import { getBreadcrumbs } from '../config/nav'
 import { clearCmsAuth, getCmsToken, getCmsUser } from '../lib/cmsAuth'
 import CmsConfirmDialog from './CmsConfirmDialog'
@@ -124,7 +125,7 @@ export default function CmsHeader({ onMenuClick }) {
           aria-label="Open navigation"
           onClick={onMenuClick}
         >
-          <AppIcon icon="lucide:menu" size={18} />
+          <StairsIcon size={16} />
         </button>
 
         <nav className="cms-shell__breadcrumbs" aria-label="Breadcrumb">

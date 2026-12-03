@@ -507,14 +507,16 @@
 .cms-home__ghost-btn,
 .cms-home__danger-btn {
   appearance: none;
-  border: 1px solid transparent;
+  box-sizing: border-box;
+  border: 0;
   background: var(--gradient-cta, linear-gradient(135deg, #0a5a5f 0%, #003a3e 55%, #00282b 100%));
   color: #fff;
   border-radius: 999px;
-  padding: 0.32rem 0.38rem 0.32rem 0.95rem;
+  padding: 0.3rem 0.35rem 0.3rem 0.9rem;
   font: inherit;
   font-size: var(--cms-font-cta, 0.8rem);
   font-weight: 700;
+  line-height: 1;
   text-transform: capitalize;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 58, 62, 0.2);
@@ -525,7 +527,7 @@
 .cms-home__ghost-btn.is-cancel,
 .cms-rbac__modal-actions > .cms-home__ghost-btn,
 .cms-job-modal__actions > .cms-home__ghost-btn {
-  border-color: rgba(0, 58, 62, 0.14);
+  border: 1px solid rgba(0, 58, 62, 0.14);
   background: #eef2f2;
   color: var(--color-brand, #003a3e);
   box-shadow: none;
@@ -558,7 +560,7 @@
 }
 
 .cms-home__danger-btn {
-  border-color: #b42318;
+  border: 0;
   background: #b42318;
   color: #fff;
   box-shadow: 0 2px 8px rgba(180, 35, 24, 0.2);
@@ -571,7 +573,6 @@
 
 .cms-home__danger-btn:hover:not(:disabled) {
   background: #9a1e14;
-  border-color: #9a1e14;
   color: #fff;
 }
 
@@ -588,12 +589,21 @@
   gap: 0.45rem;
 }
 
+.cms-home__ghost-btn > span,
+.cms-home__danger-btn > span,
+.cms-shell__btn > span {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
 /* Self-contained chip — do not rely on CmsShell for size/background. */
 .cms-home__ghost-btn .cms-shell__btn-icon,
 .cms-home__danger-btn .cms-shell__btn-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  align-self: center;
   flex-shrink: 0;
   width: 1.5rem;
   height: 1.5rem;
@@ -601,7 +611,8 @@
   min-height: 1.5rem;
   border-radius: 50%;
   background: #ffffff;
-  line-height: 1;
+  line-height: 0;
+  overflow: hidden;
 }
 
 .cms-home__ghost-btn .cms-shell__btn-icon {
@@ -1443,7 +1454,7 @@
 
 /* Legal / FAQ reorder — distinct colors for Move up vs Move down */
 .cms-home__ghost-btn.is-move-up {
-  border-color: transparent;
+  border: 0;
   background: linear-gradient(135deg, #2f6fed 0%, #1f54c9 55%, #173f9a 100%);
   color: #fff;
   box-shadow: 0 2px 8px rgba(31, 84, 201, 0.28);
@@ -1461,7 +1472,7 @@
 }
 
 .cms-home__ghost-btn.is-move-down {
-  border-color: transparent;
+  border: 0;
   background: linear-gradient(135deg, #6b5ce7 0%, #5346c7 55%, #3f34a3 100%);
   color: #fff;
   box-shadow: 0 2px 8px rgba(83, 70, 199, 0.28);
@@ -1480,7 +1491,7 @@
 
 /* Open Roles visibility toggle — distinct colors for Hide vs Show */
 .cms-home__ghost-btn.is-visibility-hide {
-  border-color: transparent;
+  border: 0;
   background: linear-gradient(135deg, #c9851a 0%, #a86a0f 55%, #8a560c 100%);
   color: #fff;
   box-shadow: 0 2px 8px rgba(168, 106, 15, 0.28);
@@ -1498,7 +1509,7 @@
 }
 
 .cms-home__ghost-btn.is-visibility-show {
-  border-color: transparent;
+  border: 0;
   background: linear-gradient(135deg, #1f8f6d 0%, #147a5a 55%, #0f5f46 100%);
   color: #fff;
   box-shadow: 0 2px 8px rgba(20, 122, 90, 0.28);
