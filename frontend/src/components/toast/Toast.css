@@ -35,8 +35,9 @@
 }
 
 .bf-toast--success {
-  background: #0a8a8f;
-  border-color: #08787c;
+  /* Exact shadcn success green: hsl(142 76% 36%) */
+  background: #16a34a;
+  border-color: #15803d;
 }
 
 .bf-toast--error {
@@ -45,8 +46,9 @@
 }
 
 .bf-toast--info {
-  background: #003a3e;
-  border-color: #00292c;
+  /* shadcn-style info blue: hsl(214 100% 50%) */
+  background: #007fff;
+  border-color: #0066cc;
 }
 
 .bf-toast__mark {
@@ -95,16 +97,17 @@
   background: transparent;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: 0.4rem;
+  border-radius: 999px;
   cursor: pointer;
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.92);
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .bf-toast__close:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.18);
   color: #ffffff;
 }
 
