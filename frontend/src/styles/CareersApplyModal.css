@@ -108,8 +108,9 @@ html.lenis.lenis-stopped.is-careers-apply-open {
   top: 0.85rem;
   right: 0.85rem;
   z-index: 5;
-  background: transparent;
   border: none;
+  border-radius: 999px;
+  background: transparent;
 }
 
 .dialog-close-btn.careers-apply__close:hover,

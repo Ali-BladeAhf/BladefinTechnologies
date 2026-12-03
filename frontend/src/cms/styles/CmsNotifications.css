@@ -185,11 +185,12 @@
   color: #c0392b;
 }
 
-/* Uses shared DialogCloseButton — grey chip only on hover */
+/* Uses shared DialogCloseButton — circular chip only on hover */
 .cms-notif-drawer__close {
   flex-shrink: 0;
-  background: transparent;
   border: none;
+  border-radius: 999px;
+  background: transparent;
 }
 
 .cms-notif-drawer__close:hover,

@@ -1,4 +1,4 @@
-/* Shared close control — soft grey chip only on hover (matches public navbar) */
+/* Shared close control — circular chip background only on hover */
 
 .dialog-close-btn {
   appearance: none;
@@ -13,7 +13,7 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 0.4rem;
+  border-radius: 999px;
   background: transparent;
   color: var(--color-brand, #003a3e);
   cursor: pointer;
