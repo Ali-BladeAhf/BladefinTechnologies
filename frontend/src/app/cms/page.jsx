@@ -111,8 +111,8 @@ export default function CmsDashboardPage() {
         await Promise.allSettled([
           canMailbox
             ? cmsAxios.get('/mailbox/messages', {
-                params: { folder: 'inbox', page: 1, limit: 100 },
-              })
+              params: { folder: 'inbox', page: 1, limit: 100 },
+            })
             : Promise.resolve(null),
           canLeads ? cmsAxios.get('/leads') : Promise.resolve(null),
           canUsers ? cmsAxios.get('/users') : Promise.resolve(null),
@@ -213,7 +213,7 @@ export default function CmsDashboardPage() {
     } catch (err) {
       setError(
         err?.message ||
-          'Dashboard data could not be loaded right now. Please try again.',
+        'Dashboard data could not be loaded right now. Please try again.',
       )
     } finally {
       if (!silent) setLoading(false)
@@ -288,9 +288,8 @@ export default function CmsDashboardPage() {
 
     const emailLine = linePath('emails')
     const leadLine = linePath('leads')
-    const emailArea = `${emailLine} L ${x(trend.length - 1)} ${
-      margin.top + innerH
-    } L ${x(0)} ${margin.top + innerH} Z`
+    const emailArea = `${emailLine} L ${x(trend.length - 1)} ${margin.top + innerH
+      } L ${x(0)} ${margin.top + innerH} Z`
     const ticks = Array.from({ length: steps + 1 }).map((_, idx) => {
       const value = yStep * idx
       return {
@@ -333,231 +332,231 @@ export default function CmsDashboardPage() {
 
         <div className="cms-dashboard__cards" aria-label="Live summary">
           {canMailbox ? (
-          <div className="cms-dashboard__card cms-dashboard__card--inbox">
-            <span className="cms-dashboard__card-icon" aria-hidden="true">
-              <AppIcon icon="lucide:mail" size={26} />
-            </span>
-            <p className="cms-dashboard__label">Inbox unread</p>
-            <p className="cms-dashboard__value">
-              {loading ? '...' : stats.inboxUnread}
-            </p>
-            <p className="cms-dashboard__meta">
-              {loading ? 'Loading' : `${stats.inboxTotal} total in inbox`}
-            </p>
-          </div>
+            <div className="cms-dashboard__card cms-dashboard__card--inbox">
+              <span className="cms-dashboard__card-icon" aria-hidden="true">
+                <AppIcon icon="lucide:mail" size={26} />
+              </span>
+              <p className="cms-dashboard__label">Inbox unread</p>
+              <p className="cms-dashboard__value">
+                {loading ? '...' : stats.inboxUnread}
+              </p>
+              <p className="cms-dashboard__meta">
+                {loading ? 'Loading' : `${stats.inboxTotal} total in inbox`}
+              </p>
+            </div>
           ) : null}
           {canLeads ? (
-          <>
-          <div className="cms-dashboard__card cms-dashboard__card--new">
-            <span className="cms-dashboard__card-icon" aria-hidden="true">
-              <AppIcon icon="lucide:user-plus" size={26} />
-            </span>
-            <p className="cms-dashboard__label">New leads</p>
-            <p className="cms-dashboard__value">
-              {loading ? '...' : stats.leadsNew}
-            </p>
-            <p className="cms-dashboard__meta">
-              {loading ? 'Loading' : `${stats.leadsTotal} total leads`}
-            </p>
-          </div>
-          <div className="cms-dashboard__card cms-dashboard__card--contacted">
-            <span className="cms-dashboard__card-icon" aria-hidden="true">
-              <AppIcon icon="lucide:phone-call" size={26} />
-            </span>
-            <p className="cms-dashboard__label">Contacted leads</p>
-            <p className="cms-dashboard__value">
-              {loading ? '...' : stats.leadsContacted}
-            </p>
-            <p className="cms-dashboard__meta">Follow-up progress</p>
-          </div>
-          </>
+            <>
+              <div className="cms-dashboard__card cms-dashboard__card--new">
+                <span className="cms-dashboard__card-icon" aria-hidden="true">
+                  <AppIcon icon="lucide:user-plus" size={26} />
+                </span>
+                <p className="cms-dashboard__label">New leads</p>
+                <p className="cms-dashboard__value">
+                  {loading ? '...' : stats.leadsNew}
+                </p>
+                <p className="cms-dashboard__meta">
+                  {loading ? 'Loading' : `${stats.leadsTotal} total leads`}
+                </p>
+              </div>
+              <div className="cms-dashboard__card cms-dashboard__card--contacted">
+                <span className="cms-dashboard__card-icon" aria-hidden="true">
+                  <AppIcon icon="lucide:phone-call" size={26} />
+                </span>
+                <p className="cms-dashboard__label">Contacted leads</p>
+                <p className="cms-dashboard__value">
+                  {loading ? '...' : stats.leadsContacted}
+                </p>
+                <p className="cms-dashboard__meta">Follow-up progress</p>
+              </div>
+            </>
           ) : null}
           {canUsers ? (
-          <div className="cms-dashboard__card cms-dashboard__card--staff">
-            <span className="cms-dashboard__card-icon" aria-hidden="true">
-              <AppIcon icon="lucide:users" size={26} />
-            </span>
-            <p className="cms-dashboard__label">Staff accounts</p>
-            <p className="cms-dashboard__value">
-              {loading ? '...' : stats.staffCount}
-            </p>
-            <p className="cms-dashboard__meta">
-              Role: {user?.roleName || user?.role || '—'}
-            </p>
-          </div>
+            <div className="cms-dashboard__card cms-dashboard__card--staff">
+              <span className="cms-dashboard__card-icon" aria-hidden="true">
+                <AppIcon icon="lucide:user-cog" size={26} />
+              </span>
+              <p className="cms-dashboard__label">Staff accounts</p>
+              <p className="cms-dashboard__value">
+                {loading ? '...' : stats.staffCount}
+              </p>
+              <p className="cms-dashboard__meta">
+                Role: {user?.roleName || user?.role || '—'}
+              </p>
+            </div>
           ) : null}
         </div>
       </section>
 
       {canMailbox || canLeads ? (
-      <section
-        className="cms-panel"
-        style={{ marginTop: '1rem' }}
-        aria-labelledby="cms-trend-heading"
-      >
-        <h2 id="cms-trend-heading" className="cms-panel__title">
-          Live activity (last 7 days)
-        </h2>
-        <p className="cms-panel__text" style={{ marginBottom: '0.85rem' }}>
-          Auto-refreshes every minute from mailbox and leads APIs.
-        </p>
-        <div className="cms-dashboard__linechart">
-          <div className="cms-dashboard__linechart-legend">
-            <span>
-              <AppIcon icon="lucide:mail" size={14} /> Mailbox
-            </span>
-            <span>
-              <AppIcon icon="lucide:users" size={14} /> Leads
-            </span>
-          </div>
-          <div className="cms-dashboard__nivo-line" style={{ width: '100%', height: 290 }}>
-            <ResponsiveLine
-              data={[
-                ...(canMailbox
-                  ? [
+        <section
+          className="cms-panel"
+          style={{ marginTop: '1rem' }}
+          aria-labelledby="cms-trend-heading"
+        >
+          <h2 id="cms-trend-heading" className="cms-panel__title">
+            Live activity (last 7 days)
+          </h2>
+          <p className="cms-panel__text" style={{ marginBottom: '0.85rem' }}>
+            Auto-refreshes every minute from mailbox and leads APIs.
+          </p>
+          <div className="cms-dashboard__linechart">
+            <div className="cms-dashboard__linechart-legend">
+              <span>
+                <AppIcon icon="lucide:mail" size={14} /> Mailbox
+              </span>
+              <span>
+                <AppIcon icon="lucide:users" size={14} /> Leads
+              </span>
+            </div>
+            <div className="cms-dashboard__nivo-line" style={{ width: '100%', height: 290 }}>
+              <ResponsiveLine
+                data={[
+                  ...(canMailbox
+                    ? [
                       {
                         id: 'Mailbox',
                         color: '#3b82f6',
                         data: trend.map((d) => ({ x: d.label, y: d.emails })),
                       },
                     ]
-                  : []),
-                ...(canLeads
-                  ? [
+                    : []),
+                  ...(canLeads
+                    ? [
                       {
                         id: 'Leads',
                         color: '#ff6d4a',
                         data: trend.map((d) => ({ x: d.label, y: d.leads })),
                       },
                     ]
-                  : []),
-              ]}
-              colors={(d) => d.color}
-              margin={{ top: 20, right: 24, bottom: 36, left: 40 }}
-              xScale={{ type: 'point' }}
-              yScale={{ type: 'linear', min: 0, max: 'auto', stacked: false }}
-              curve="monotoneX"
-              axisTop={null}
-              axisRight={null}
-              axisBottom={{
-                tickSize: 0,
-                tickPadding: 12,
-              }}
-              axisLeft={{
-                tickSize: 0,
-                tickPadding: 10,
-                tickValues: 5,
-              }}
-              enableGridX={true}
-              enableGridY={true}
-              lineWidth={3}
-              pointSize={8}
-              pointColor={{ from: 'series.color' }}
-              pointBorderWidth={2}
-              pointBorderColor="#ffffff"
-              useMesh={true}
-              tooltip={({ point }) => {
-                const isMailbox = point.seriesId === 'Mailbox'
-                const idx = trend.findIndex((d) => d.label === point.data.x)
-                const prev = idx > 0 ? trend[idx - 1] : { emails: 0, leads: 0 }
-                const val = Number(point.data.y || 0)
-                const total = isMailbox ? trendTotals.emails : trendTotals.leads
-                const pct = total > 0 ? Math.round((val / total) * 100) : 0
-                const delta = formatDelta(
-                  val,
-                  isMailbox ? prev.emails : prev.leads,
-                )
-                return (
-                  <div
-                    style={{
-                      background: '#ffffff',
-                      border: '1px solid rgba(0, 58, 62, 0.14)',
-                      borderRadius: '0.6rem',
-                      padding: '0.5rem 0.7rem',
-                      boxShadow: '0 10px 24px rgba(15, 23, 42, 0.12)',
-                      minWidth: '150px',
-                    }}
-                  >
+                    : []),
+                ]}
+                colors={(d) => d.color}
+                margin={{ top: 20, right: 24, bottom: 36, left: 40 }}
+                xScale={{ type: 'point' }}
+                yScale={{ type: 'linear', min: 0, max: 'auto', stacked: false }}
+                curve="monotoneX"
+                axisTop={null}
+                axisRight={null}
+                axisBottom={{
+                  tickSize: 0,
+                  tickPadding: 12,
+                }}
+                axisLeft={{
+                  tickSize: 0,
+                  tickPadding: 10,
+                  tickValues: 5,
+                }}
+                enableGridX={true}
+                enableGridY={true}
+                lineWidth={3}
+                pointSize={8}
+                pointColor={{ from: 'series.color' }}
+                pointBorderWidth={2}
+                pointBorderColor="#ffffff"
+                useMesh={true}
+                tooltip={({ point }) => {
+                  const isMailbox = point.seriesId === 'Mailbox'
+                  const idx = trend.findIndex((d) => d.label === point.data.x)
+                  const prev = idx > 0 ? trend[idx - 1] : { emails: 0, leads: 0 }
+                  const val = Number(point.data.y || 0)
+                  const total = isMailbox ? trendTotals.emails : trendTotals.leads
+                  const pct = total > 0 ? Math.round((val / total) * 100) : 0
+                  const delta = formatDelta(
+                    val,
+                    isMailbox ? prev.emails : prev.leads,
+                  )
+                  return (
                     <div
                       style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.4rem',
-                        fontWeight: 700,
-                        fontSize: '0.8rem',
-                        color: '#0f172a',
-                        marginBottom: '0.15rem',
+                        background: '#ffffff',
+                        border: '1px solid rgba(0, 58, 62, 0.14)',
+                        borderRadius: '0.6rem',
+                        padding: '0.5rem 0.7rem',
+                        boxShadow: '0 10px 24px rgba(15, 23, 42, 0.12)',
+                        minWidth: '150px',
                       }}
                     >
-                      <span
+                      <div
                         style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          background: point.seriesColor,
-                          display: 'inline-block',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          fontWeight: 700,
+                          fontSize: '0.8rem',
+                          color: '#0f172a',
+                          marginBottom: '0.15rem',
                         }}
-                      />
-                      <span>{`${point.data.xFormatted} • ${point.seriesId}`}</span>
+                      >
+                        <span
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            background: point.seriesColor,
+                            display: 'inline-block',
+                          }}
+                        />
+                        <span>{`${point.data.xFormatted} • ${point.seriesId}`}</span>
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: '#475569' }}>
+                        {`${val} · ${pct}% · ${delta}`}
+                      </div>
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: '#475569' }}>
-                      {`${val} · ${pct}% · ${delta}`}
-                    </div>
-                  </div>
-                )
-              }}
-              theme={{
-                axis: {
-                  ticks: {
-                    text: {
-                      fill: '#64748b',
-                      fontSize: 12,
+                  )
+                }}
+                theme={{
+                  axis: {
+                    ticks: {
+                      text: {
+                        fill: '#64748b',
+                        fontSize: 12,
+                      },
                     },
                   },
-                },
-                grid: {
-                  line: {
-                    stroke: 'rgba(15, 23, 42, 0.08)',
-                    strokeDasharray: '3 3',
+                  grid: {
+                    line: {
+                      stroke: 'rgba(15, 23, 42, 0.08)',
+                      strokeDasharray: '3 3',
+                    },
                   },
-                },
-                tooltip: {
-                  container: {
-                    borderRadius: '0.65rem',
-                    boxShadow: '0 10px 24px rgba(15, 23, 42, 0.1)',
-                    fontSize: '0.85rem',
+                  tooltip: {
+                    container: {
+                      borderRadius: '0.65rem',
+                      boxShadow: '0 10px 24px rgba(15, 23, 42, 0.1)',
+                      fontSize: '0.85rem',
+                    },
                   },
-                },
-              }}
-            />
+                }}
+              />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
       ) : null}
 
       {canLeads ? (
-      <section
-        className="cms-panel"
-        style={{ marginTop: '1rem' }}
-        aria-labelledby="cms-lead-pipeline-heading"
-      >
-        <h2 id="cms-lead-pipeline-heading" className="cms-panel__title">
-          Lead pipeline
-        </h2>
-        <p className="cms-panel__text" style={{ marginBottom: '0.85rem' }}>
-          Track where leads are sitting right now across statuses.
-        </p>
-        <div className="cms-dashboard__pipeline">
-          <div
-            className="cms-dashboard__donut"
-            role="img"
-            aria-label={`Lead pipeline donut chart with ${stats.leadsTotal} total leads`}
-          >
-            <div style={{ width: '100%', height: '100%' }}>
-              <ResponsivePie
-                data={
-                  stats.leadsTotal > 0
-                    ? donutSegments
+        <section
+          className="cms-panel"
+          style={{ marginTop: '1rem' }}
+          aria-labelledby="cms-lead-pipeline-heading"
+        >
+          <h2 id="cms-lead-pipeline-heading" className="cms-panel__title">
+            Lead pipeline
+          </h2>
+          <p className="cms-panel__text" style={{ marginBottom: '0.85rem' }}>
+            Track where leads are sitting right now across statuses.
+          </p>
+          <div className="cms-dashboard__pipeline">
+            <div
+              className="cms-dashboard__donut"
+              role="img"
+              aria-label={`Lead pipeline donut chart with ${stats.leadsTotal} total leads`}
+            >
+              <div style={{ width: '100%', height: '100%' }}>
+                <ResponsivePie
+                  data={
+                    stats.leadsTotal > 0
+                      ? donutSegments
                         .filter((s) => s.value > 0)
                         .map((s) => ({
                           id: s.label,
@@ -574,7 +573,7 @@ export default function CmsDashboardPage() {
                                   ? '#3b82f6'
                                   : '#4d7c0f',
                         }))
-                    : [
+                      : [
                         {
                           id: 'No leads',
                           label: 'No leads',
@@ -584,177 +583,176 @@ export default function CmsDashboardPage() {
                           color: 'rgba(15, 23, 42, 0.08)',
                         },
                       ]
-                }
-                colors={(d) => d.data.color}
-                margin={{ top: 8, right: 8, bottom: 8, left: 8 }}
-                innerRadius={0.58}
-                padAngle={stats.leadsTotal > 0 ? 2 : 0}
-                cornerRadius={stats.leadsTotal > 0 ? 4 : 0}
-                activeOuterRadiusOffset={stats.leadsTotal > 0 ? 6 : 0}
-                enableArcLinkLabels={false}
-                enableArcLabels={false}
-                isInteractive={stats.leadsTotal > 0}
-                onMouseEnter={(datum) => {
-                  if (datum?.data?.tone) setLeadHoverTone(datum.data.tone)
-                }}
-                onMouseLeave={() => setLeadHoverTone('')}
-                onClick={(datum) => {
-                  if (stats.leadsTotal > 0) {
-                    router.push(
-                      `/cms/leads?status=${encodeURIComponent(
-                        String(datum.id).toLowerCase(),
-                      )}`,
-                    )
                   }
-                }}
-                tooltip={({ datum }) => (
-                  <div
-                    style={{
-                      background: '#ffffff',
-                      border: '1px solid rgba(0, 58, 62, 0.14)',
-                      borderRadius: '0.6rem',
-                      padding: '0.5rem 0.7rem',
-                      boxShadow: '0 10px 24px rgba(15, 23, 42, 0.12)',
-                      minWidth: '130px',
-                    }}
-                  >
+                  colors={(d) => d.data.color}
+                  margin={{ top: 8, right: 8, bottom: 8, left: 8 }}
+                  innerRadius={0.58}
+                  padAngle={stats.leadsTotal > 0 ? 2 : 0}
+                  cornerRadius={stats.leadsTotal > 0 ? 4 : 0}
+                  activeOuterRadiusOffset={stats.leadsTotal > 0 ? 6 : 0}
+                  enableArcLinkLabels={false}
+                  enableArcLabels={false}
+                  isInteractive={stats.leadsTotal > 0}
+                  onMouseEnter={(datum) => {
+                    if (datum?.data?.tone) setLeadHoverTone(datum.data.tone)
+                  }}
+                  onMouseLeave={() => setLeadHoverTone('')}
+                  onClick={(datum) => {
+                    if (stats.leadsTotal > 0) {
+                      router.push(
+                        `/cms/leads?status=${encodeURIComponent(
+                          String(datum.id).toLowerCase(),
+                        )}`,
+                      )
+                    }
+                  }}
+                  tooltip={({ datum }) => (
                     <div
                       style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.4rem',
-                        fontWeight: 700,
-                        fontSize: '0.8rem',
-                        color: '#0f172a',
-                        marginBottom: '0.15rem',
+                        background: '#ffffff',
+                        border: '1px solid rgba(0, 58, 62, 0.14)',
+                        borderRadius: '0.6rem',
+                        padding: '0.5rem 0.7rem',
+                        boxShadow: '0 10px 24px rgba(15, 23, 42, 0.12)',
+                        minWidth: '130px',
                       }}
                     >
-                      <span
+                      <div
                         style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          background: datum.color,
-                          display: 'inline-block',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          fontWeight: 700,
+                          fontSize: '0.8rem',
+                          color: '#0f172a',
+                          marginBottom: '0.15rem',
                         }}
-                      />
-                      <span>{datum.label}</span>
+                      >
+                        <span
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            background: datum.color,
+                            display: 'inline-block',
+                          }}
+                        />
+                        <span>{datum.label}</span>
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: '#475569' }}>
+                        {`${datum.value} leads · ${datum.data.pct}%`}
+                      </div>
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: '#475569' }}>
-                      {`${datum.value} leads · ${datum.data.pct}%`}
-                    </div>
-                  </div>
-                )}
-              />
+                  )}
+                />
+              </div>
+              <div className="cms-dashboard__donut-center">
+                <span>Total Leads</span>
+                <strong>{stats.leadsTotal}</strong>
+              </div>
             </div>
-            <div className="cms-dashboard__donut-center">
-              <span>Total Leads</span>
-              <strong>{stats.leadsTotal}</strong>
+            <div className="cms-dashboard__donut-legend">
+              {donutSegments.map((row, index) => {
+                return (
+                  <button
+                    key={row.label}
+                    type="button"
+                    className={`cms-dashboard__donut-legend-item ${row.tone}${leadHoverTone === row.tone ? ' is-active' : ''
+                      }`}
+                    onClick={() =>
+                      router.push(
+                        `/cms/leads?status=${encodeURIComponent(
+                          row.label.toLowerCase(),
+                        )}`,
+                      )
+                    }
+                    onMouseEnter={() => {
+                      setLeadHoverTone(row.tone)
+                    }}
+                    onMouseLeave={() => {
+                      setLeadHoverTone('')
+                    }}
+                    style={{
+                      '--bar-delay': `${40 + index * 60}ms`,
+                    }}
+                    aria-label={`${row.label}: ${row.value} leads`}
+                  >
+                    <span className="cms-dashboard__donut-legend-line">
+                      <span className={`cms-dashboard__donut-dot ${row.tone}`} />
+                      <span className="cms-dashboard__donut-legend-label">
+                        {row.label}
+                      </span>
+                      <span className="cms-dashboard__donut-legend-value">
+                        {row.pct}%
+                      </span>
+                    </span>
+                    <span className="cms-dashboard__donut-legend-nav" aria-hidden="true">
+                      <AppIcon icon="lucide:arrow-up-right" size={14} />
+                    </span>
+                    <span className="cms-dashboard__tip">
+                      <strong>
+                        {row.label}: {row.value}
+                      </strong>
+                      <span>{row.pct}% of all leads</span>
+                      <em>Open Leads ({row.label})</em>
+                    </span>
+                  </button>
+                )
+              })}
             </div>
           </div>
-          <div className="cms-dashboard__donut-legend">
-            {donutSegments.map((row, index) => {
+        </section>
+      ) : null}
+
+      {canMailbox ? (
+        <section
+          className="cms-panel"
+          style={{ marginTop: '1rem' }}
+          aria-labelledby="cms-mailbox-distribution-heading"
+        >
+          <h2 id="cms-mailbox-distribution-heading" className="cms-panel__title">
+            Mailbox distribution
+          </h2>
+          <p className="cms-panel__text" style={{ marginBottom: '0.85rem' }}>
+            Message counts by folder, updated from live mailbox status.
+          </p>
+          <div className="cms-dashboard__folder-grid">
+            {mailboxSeries.map((row) => {
+              const folderKey = String(row.label || '').toLowerCase()
+              const pct =
+                mailboxTotal > 0
+                  ? Math.round((row.value / mailboxTotal) * 100)
+                  : 0
               return (
                 <button
                   key={row.label}
                   type="button"
-                  className={`cms-dashboard__donut-legend-item ${row.tone}${
-                    leadHoverTone === row.tone ? ' is-active' : ''
-                  }`}
+                  className={`cms-dashboard__folder-card cms-dashboard__folder-card--${folderKey}`}
                   onClick={() =>
                     router.push(
-                      `/cms/leads?status=${encodeURIComponent(
-                        row.label.toLowerCase(),
+                      `/cms/inbox?folder=${encodeURIComponent(
+                        folderKey,
                       )}`,
                     )
                   }
-                  onMouseEnter={() => {
-                    setLeadHoverTone(row.tone)
-                  }}
-                  onMouseLeave={() => {
-                    setLeadHoverTone('')
-                  }}
-                  style={{
-                    '--bar-delay': `${40 + index * 60}ms`,
-                  }}
-                  aria-label={`${row.label}: ${row.value} leads`}
+                  style={{ '--bar-delay': `${20 + Math.max(0, pct)}ms` }}
                 >
-                  <span className="cms-dashboard__donut-legend-line">
-                    <span className={`cms-dashboard__donut-dot ${row.tone}`} />
-                    <span className="cms-dashboard__donut-legend-label">
-                      {row.label}
-                    </span>
-                    <span className="cms-dashboard__donut-legend-value">
-                      {row.pct}%
-                    </span>
+                  <span className="cms-dashboard__folder-icon" aria-hidden="true">
+                    <AppIcon
+                      icon={MAILBOX_FOLDER_ICONS[folderKey] || 'lucide:mail'}
+                      size={15}
+                    />
                   </span>
-                  <span className="cms-dashboard__donut-legend-nav" aria-hidden="true">
-                    <AppIcon icon="lucide:arrow-up-right" size={14} />
-                  </span>
-                  <span className="cms-dashboard__tip">
-                    <strong>
-                      {row.label}: {row.value}
-                    </strong>
-                    <span>{row.pct}% of all leads</span>
-                    <em>Open Leads ({row.label})</em>
-                  </span>
+                  <p className="cms-dashboard__folder-label">{row.label}</p>
+                  <p className="cms-dashboard__folder-value">
+                    {row.value}
+                  </p>
+                  <p className="cms-dashboard__folder-meta">{pct}% of mailbox</p>
                 </button>
               )
             })}
           </div>
-        </div>
-      </section>
-      ) : null}
-
-      {canMailbox ? (
-      <section
-        className="cms-panel"
-        style={{ marginTop: '1rem' }}
-        aria-labelledby="cms-mailbox-distribution-heading"
-      >
-        <h2 id="cms-mailbox-distribution-heading" className="cms-panel__title">
-          Mailbox distribution
-        </h2>
-        <p className="cms-panel__text" style={{ marginBottom: '0.85rem' }}>
-          Message counts by folder, updated from live mailbox status.
-        </p>
-        <div className="cms-dashboard__folder-grid">
-          {mailboxSeries.map((row) => {
-            const folderKey = String(row.label || '').toLowerCase()
-            const pct =
-              mailboxTotal > 0
-                ? Math.round((row.value / mailboxTotal) * 100)
-                : 0
-            return (
-              <button
-                key={row.label}
-                type="button"
-                className={`cms-dashboard__folder-card cms-dashboard__folder-card--${folderKey}`}
-                onClick={() =>
-                  router.push(
-                    `/cms/inbox?folder=${encodeURIComponent(
-                      folderKey,
-                    )}`,
-                  )
-                }
-                style={{ '--bar-delay': `${20 + Math.max(0, pct)}ms` }}
-              >
-                <span className="cms-dashboard__folder-icon" aria-hidden="true">
-                  <AppIcon
-                    icon={MAILBOX_FOLDER_ICONS[folderKey] || 'lucide:mail'}
-                    size={15}
-                  />
-                </span>
-                <p className="cms-dashboard__folder-label">{row.label}</p>
-                <p className="cms-dashboard__folder-value">
-                  {row.value}
-                </p>
-                <p className="cms-dashboard__folder-meta">{pct}% of mailbox</p>
-              </button>
-            )
-          })}
-        </div>
-      </section>
+        </section>
       ) : null}
     </div>
   )
