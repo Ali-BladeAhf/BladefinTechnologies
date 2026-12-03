@@ -765,10 +765,15 @@ html.cms-app body {
 }
 
 .cms-panel__title {
+  display: inline-block;
   margin: 0 0 0.35rem;
-  font-size: var(--cms-font-panel);
+  font-size: clamp(1.25rem, 1.8vw, 1.45rem);
   font-weight: 700;
-  color: var(--color-brand);
+  text-transform: capitalize;
+  background: var(--gradient-title);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .cms-panel__text {
