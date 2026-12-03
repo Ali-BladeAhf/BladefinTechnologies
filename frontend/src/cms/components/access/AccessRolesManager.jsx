@@ -452,11 +452,13 @@ export default function AccessRolesManager() {
             <div className="cms-rbac__modal-actions">
               <button
                 type="button"
-                className="cms-home__ghost-btn"
+                className="cms-home__ghost-btn is-cancel"
                 onClick={() => setCreateOpen(false)}
               >
-                <AppIcon icon="lucide:x" size={14} />
-                Cancel
+                <span>Cancel</span>
+                <span className="cms-shell__btn-icon" aria-hidden="true">
+                  <AppIcon icon="lucide:x" size={13} />
+                </span>
               </button>
               <button
                 type="submit"
@@ -501,11 +503,13 @@ export default function AccessRolesManager() {
             <div className="cms-rbac__modal-actions">
               <button
                 type="button"
-                className="cms-home__ghost-btn"
+                className="cms-home__ghost-btn is-cancel"
                 onClick={() => setEditRole(null)}
               >
-                <AppIcon icon="lucide:x" size={14} />
-                Cancel
+                <span>Cancel</span>
+                <span className="cms-shell__btn-icon" aria-hidden="true">
+                  <AppIcon icon="lucide:x" size={13} />
+                </span>
               </button>
               <button
                 type="submit"

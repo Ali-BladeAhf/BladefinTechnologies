@@ -293,15 +293,26 @@ html.cms-app body {
 
 .cms-shell__link-icon {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  margin-inline: -0.2rem;
+  border-radius: 999px;
   opacity: 0.9;
   color: var(--color-accent-mid);
-  transition: color 0.35s ease;
+  background: transparent;
+  transition:
+    color 0.35s ease,
+    background 0.2s ease;
 }
 
 .cms-shell__link:hover .cms-shell__link-icon,
 .cms-shell__link:focus-visible .cms-shell__link-icon,
 .cms-shell__link.is-active .cms-shell__link-icon {
   color: var(--color-accent);
+  background: rgba(0, 58, 62, 0.08);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -372,15 +383,17 @@ html.cms-app body {
   height: 2.35rem;
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(0, 58, 62, 0.12);
-  border-radius: 0.5rem;
-  background: var(--color-surface);
+  border: none;
+  border-radius: 999px;
+  background: transparent;
   color: var(--color-brand);
   cursor: pointer;
+  transition: background 0.2s ease;
 }
 
-.cms-shell__menu-btn:hover {
-  background: var(--color-accent-soft);
+.cms-shell__menu-btn:hover,
+.cms-shell__menu-btn:focus-visible {
+  background: rgba(0, 58, 62, 0.08);
 }
 
 .cms-shell__breadcrumbs {
@@ -546,11 +559,20 @@ html.cms-app body {
   flex-shrink: 0;
   width: 1.5rem;
   height: 1.5rem;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
   border-radius: 50%;
   background: var(--color-surface, #ffffff);
-  color: var(--color-brand);
+  color: var(--color-brand, #003a3e);
   font-size: 0.8rem;
   line-height: 1;
+}
+
+.cms-shell__btn-icon .iconify,
+.cms-shell__btn-icon svg {
+  display: block;
+  color: var(--color-brand, #003a3e) !important;
+  stroke: currentColor !important;
 }
 
 .cms-shell__btn-arrow {
@@ -568,18 +590,26 @@ html.cms-app body {
     transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   }
 
-  .cms-shell__btn-arrow {
+  .cms-shell__btn-arrow,
+  .cms-shell__btn-icon .iconify,
+  .cms-shell__btn-icon svg {
     transition: transform 0.35s ease;
   }
 
-  .cms-shell__btn--primary:hover:not(:disabled) {
+  /* Same hover lift + icon motion for every CMS shell button (View site, Save, Add, …). */
+  .cms-shell__btn:hover:not(:disabled) {
     filter: brightness(1.08);
     transform: translateY(-1px);
     box-shadow: 0 10px 26px rgba(0, 58, 62, 0.28);
   }
 
-  .cms-shell__btn--primary:hover:not(:disabled) .cms-shell__btn-arrow {
+  .cms-shell__btn:hover:not(:disabled) .cms-shell__btn-arrow {
     transform: rotate(0deg);
+  }
+
+  .cms-shell__btn:hover:not(:disabled) .cms-shell__btn-icon .iconify,
+  .cms-shell__btn:hover:not(:disabled) .cms-shell__btn-icon svg {
+    transform: scale(1.12) translateX(1px);
   }
 }
 
@@ -616,8 +646,8 @@ html.cms-app body {
   width: 1.85rem;
   height: 1.85rem;
   border-radius: 999px;
-  background: rgba(0, 58, 62, 0.08);
-  color: var(--color-brand);
+  background: linear-gradient(135deg, #0a8a8f, #003a3e);
+  color: #fff;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.02em;

@@ -7,7 +7,7 @@
 .cms-rbac__header {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 0.85rem;
 }
@@ -17,12 +17,13 @@
   flex-wrap: wrap;
   gap: 0.65rem;
   align-items: center;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
-.cms-rbac__header-actions .cms-home__ghost-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
+.cms-rbac__header-actions .cms-home__ghost-btn,
+.cms-rbac__header-actions .cms-shell__btn {
+  flex-shrink: 0;
 }
 
 .cms-rbac__title {
@@ -184,6 +185,7 @@
   place-items: center;
   font-size: 0.72rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
   color: #fff;
   background: linear-gradient(135deg, #0a8a8f, #003a3e);
   flex-shrink: 0;
@@ -234,16 +236,17 @@
   background: transparent;
   width: 2rem;
   height: 2rem;
-  border-radius: 0.55rem;
+  border-radius: 999px;
   display: inline-grid;
   place-items: center;
   cursor: pointer;
   color: var(--color-muted, #6b7c7e);
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .cms-rbac__menu-btn:hover,
 .cms-rbac__menu-btn[aria-expanded='true'] {
-  background: rgba(10, 138, 143, 0.1);
+  background: rgba(0, 58, 62, 0.08);
   color: var(--color-brand, #003a3e);
 }
 
@@ -340,7 +343,7 @@
   line-height: 1.4;
 }
 
-/* Match DialogCloseButton / public navbar — grey chip only on hover */
+/* Match DialogCloseButton — circular chip background only on hover */
 .cms-rbac__modal-close {
   appearance: none;
   -webkit-appearance: none;
@@ -353,7 +356,7 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 0.4rem;
+  border-radius: 999px;
   background: transparent;
   color: var(--color-brand, #003a3e);
   cursor: pointer;
@@ -385,9 +388,10 @@
 .cms-rbac__modal-actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   flex-wrap: wrap;
   gap: 0.55rem;
-  margin-top: 0.45rem;
+  margin-top: 0.75rem;
 }
 
 .cms-rbac__modal .cms-home__status {
@@ -405,8 +409,14 @@
   font-size: 0.85rem;
 }
 
-.cms-home__ghost-btn .cms-shell__btn-icon {
+.cms-home__ghost-btn:not(.is-cancel) .cms-shell__btn-icon {
   background: rgba(0, 58, 62, 0.08);
+  color: var(--color-brand, #003a3e);
+}
+
+.cms-home__ghost-btn.is-cancel .cms-shell__btn-icon,
+.cms-rbac__modal-actions > .cms-home__ghost-btn .cms-shell__btn-icon {
+  background: #ffffff;
   color: var(--color-brand, #003a3e);
 }
 
@@ -415,23 +425,35 @@
   color: #b91c1c;
 }
 
+.cms-rbac__modal-actions button .cms-shell__btn-arrow {
+  display: inline-block;
+  transform: rotate(-45deg);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .cms-rbac__modal-actions button {
-    transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+    transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   }
 
+  .cms-rbac__modal-actions button .cms-shell__btn-arrow,
+  .cms-rbac__modal-actions button .cms-shell__btn-icon .iconify,
   .cms-rbac__modal-actions button .cms-shell__btn-icon svg {
     transition: transform 0.35s ease;
   }
 
   .cms-rbac__modal-actions button:hover:not(:disabled) {
-    filter: brightness(1.06);
+    filter: brightness(1.08);
     transform: translateY(-1px);
-    box-shadow: 0 10px 26px rgba(0, 58, 62, 0.2);
+    box-shadow: 0 10px 26px rgba(0, 58, 62, 0.28);
   }
 
+  .cms-rbac__modal-actions button:hover:not(:disabled) .cms-shell__btn-arrow {
+    transform: rotate(0deg);
+  }
+
+  .cms-rbac__modal-actions button:hover:not(:disabled) .cms-shell__btn-icon .iconify,
   .cms-rbac__modal-actions button:hover:not(:disabled) .cms-shell__btn-icon svg {
-    transform: scale(1.12);
+    transform: scale(1.12) translateX(1px);
   }
 }
 
@@ -520,6 +542,12 @@
   gap: 0.75rem;
 }
 
+.cms-rbac__perm-top > .cms-shell__btn,
+.cms-rbac__perm-top > .cms-home__ghost-btn {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
 .cms-rbac__perm-modules {
   display: flex;
   flex-direction: column;
@@ -561,21 +589,45 @@
   color: var(--color-brand, #003a3e);
 }
 
-.cms-rbac__perm-select-all {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: var(--color-accent, #0a8a8f);
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 0;
-  flex-shrink: 0;
+.cms-rbac__perm-card-head > .cms-home__ghost-btn {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
-.cms-rbac__perm-select-all:hover {
-  text-decoration: underline;
+.cms-home__ghost-btn.is-perm-select {
+  border-color: transparent;
+  background: linear-gradient(135deg, #1f8f6d 0%, #147a5a 55%, #0f5f46 100%);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(20, 122, 90, 0.28);
+}
+
+.cms-home__ghost-btn.is-perm-select .cms-shell__btn-icon {
+  background: #ffffff;
+  color: #147a5a;
+}
+
+.cms-home__ghost-btn.is-perm-select .cms-shell__btn-icon .iconify,
+.cms-home__ghost-btn.is-perm-select .cms-shell__btn-icon svg {
+  color: #147a5a !important;
+  stroke: currentColor !important;
+}
+
+.cms-home__ghost-btn.is-perm-clear {
+  border-color: transparent;
+  background: linear-gradient(135deg, #c9851a 0%, #a86a0f 55%, #8a560c 100%);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(168, 106, 15, 0.28);
+}
+
+.cms-home__ghost-btn.is-perm-clear .cms-shell__btn-icon {
+  background: #ffffff;
+  color: #a86a0f;
+}
+
+.cms-home__ghost-btn.is-perm-clear .cms-shell__btn-icon .iconify,
+.cms-home__ghost-btn.is-perm-clear .cms-shell__btn-icon svg {
+  color: #a86a0f !important;
+  stroke: currentColor !important;
 }
 
 .cms-rbac__readonly {

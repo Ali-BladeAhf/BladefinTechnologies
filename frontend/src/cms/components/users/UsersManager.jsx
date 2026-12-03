@@ -559,7 +559,7 @@ export default function UsersManager() {
                               }}
                             >
                               <AppIcon icon="lucide:trash-2" size={15} />
-                              Remove
+                              Delete
                             </button>
                           </div>
                         ) : null}
@@ -660,14 +660,16 @@ export default function UsersManager() {
             <div className="cms-rbac__modal-actions">
               <button
                 type="button"
-                className="cms-home__ghost-btn"
+                className="cms-home__ghost-btn is-cancel"
                 onClick={() => {
                   setError('')
                   setInviteOpen(false)
                 }}
               >
-                <AppIcon icon="lucide:x" size={14} />
-                Cancel
+                <span>Cancel</span>
+                <span className="cms-shell__btn-icon" aria-hidden="true">
+                  <AppIcon icon="lucide:x" size={13} />
+                </span>
               </button>
               <button
                 type="submit"
@@ -766,11 +768,13 @@ export default function UsersManager() {
             <div className="cms-rbac__modal-actions">
               <button
                 type="button"
-                className="cms-home__ghost-btn"
+                className="cms-home__ghost-btn is-cancel"
                 onClick={() => setEditUser(null)}
               >
-                <AppIcon icon="lucide:x" size={14} />
-                Cancel
+                <span>Cancel</span>
+                <span className="cms-shell__btn-icon" aria-hidden="true">
+                  <AppIcon icon="lucide:x" size={13} />
+                </span>
               </button>
               <button
                 type="submit"
@@ -789,7 +793,7 @@ export default function UsersManager() {
 
       <CmsConfirmDialog
         open={Boolean(removeUser)}
-        title="Remove staff member"
+        title="Delete staff member"
         description={
           removeUser ? (
             <>
@@ -799,7 +803,7 @@ export default function UsersManager() {
             </>
           ) : null
         }
-        confirmLabel="Remove"
+        confirmLabel="Delete"
         busy={busy}
         onCancel={() => setRemoveUser(null)}
         onConfirm={handleRemove}

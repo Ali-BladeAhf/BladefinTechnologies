@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import AppIcon from '../../../components/AppIcon'
 import cmsAxios from '../../../store/api/cmsAxios'
 import { useToast } from '../../../components/toast/ToastProvider'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
@@ -160,10 +161,13 @@ export default function RolePermissionsManager({ roleId }) {
         </div>
         <button
           type="button"
-          className="cms-home__ghost-btn"
+          className="cms-shell__btn cms-shell__btn--primary"
           onClick={() => router.push('/cms/access-roles')}
         >
-          Back to roles
+          <span>Back to roles</span>
+          <span className="cms-shell__btn-icon" aria-hidden="true">
+            <AppIcon icon="lucide:arrow-left" size={13} />
+          </span>
         </button>
       </div>
 
@@ -193,10 +197,18 @@ export default function RolePermissionsManager({ roleId }) {
                     {modActions.length > 1 ? (
                       <button
                         type="button"
-                        className="cms-rbac__perm-select-all"
+                        className={`cms-home__ghost-btn${
+                          allOn ? ' is-perm-clear' : ' is-perm-select'
+                        }`}
                         onClick={() => selectAll(mod.key)}
                       >
-                        {allOn ? 'Clear all' : 'Select all'}
+                        <span>{allOn ? 'Clear all' : 'Select all'}</span>
+                        <span className="cms-shell__btn-icon" aria-hidden="true">
+                          <AppIcon
+                            icon={allOn ? 'lucide:eraser' : 'lucide:check-check'}
+                            size={13}
+                          />
+                        </span>
                       </button>
                     ) : null}
                   </div>
