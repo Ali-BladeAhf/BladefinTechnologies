@@ -42,7 +42,7 @@ export default function CmsConfirmDialog({
         <div className="cms-rbac__modal-actions">
           <button
             type="button"
-            className="cms-home__ghost-btn cms-rbac__action-btn"
+            className="cms-home__ghost-btn is-cancel cms-rbac__action-btn"
             onClick={onCancel}
             disabled={busy}
           >
