@@ -176,7 +176,7 @@ export default function IndustriesContentManager() {
             <h2 className="cms-panel__title">Industries page content</h2>
             <p className="cms-home__intro">
               Edit text and images for each Industries page section. Structure is
-              fixed— you can update existing content, then save your changes.
+              fixed, so you can update existing content, then save your changes.
             </p>
           </div>
           <div className="cms-home__actions">

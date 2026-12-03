@@ -228,7 +228,7 @@ export default function UsersManager() {
         const delivered = await deliverStaffInviteMail(data.inviteMail)
         if (delivered.ok) {
           toast.success(
-            'Staff created. Activation OTP email was sent — they open the link, enter the code, then set a password.',
+            'Staff created. Activation OTP email was sent. They can open the link, enter the code, then set a password.',
             data?.resent ? 'Invite resent' : 'Invite sent',
           )
         } else if (data?.inviteOtp) {

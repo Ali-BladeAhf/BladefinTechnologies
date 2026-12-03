@@ -1226,7 +1226,7 @@ export default function CmsAuthGate({ children }) {
           badge="CMS"
           introTitle="Activate account"
           introText="Enter the OTP from your invite email, then set the credentials you’ll use to sign in."
-          caption="Staff invites expire after 30 minutes — you can resend a new code anytime."
+          caption="Staff invites expire after 30 minutes. You can resend a new code anytime."
           formTitle={
             activateStep === 0 ? 'Activate account' : 'Set sign-in credentials'
           }

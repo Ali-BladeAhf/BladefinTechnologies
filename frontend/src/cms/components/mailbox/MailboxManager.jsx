@@ -128,7 +128,7 @@ const MANUAL_SYNC_LIMIT = 40
 function syncErrorMessage(err) {
   const raw = String(err?.message || '').toLowerCase()
   if (raw.includes('timeout') || raw.includes('exceeded')) {
-    return 'Mailbox sync took too long. Existing messages are still available — try Sync again in a moment.'
+    return 'Mailbox sync took too long. Existing messages are still available. Try Sync again in a moment.'
   }
   return (
     err?.message ||

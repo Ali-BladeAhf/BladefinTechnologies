@@ -181,7 +181,7 @@ export default function SettingsManager() {
           <div>
             <h2 className="cms-panel__title">Settings</h2>
             <p className="cms-home__intro">
-              Global defaults for the CMS and public site — logo, favicon,
+              Global defaults for the CMS and public site: logo, favicon,
               contact details, and social icons. Upload or paste a media URL,
               then save.
             </p>

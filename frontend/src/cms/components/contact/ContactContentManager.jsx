@@ -170,7 +170,7 @@ export default function ContactContentManager() {
             <h2 className="cms-panel__title">Contact page content</h2>
             <p className="cms-home__intro">
               Edit text and images for each Contact page section. Structure is
-              fixed— you can update existing content, then save your changes.
+              fixed, so you can update existing content, then save your changes.
             </p>
           </div>
           <div className="cms-home__actions">

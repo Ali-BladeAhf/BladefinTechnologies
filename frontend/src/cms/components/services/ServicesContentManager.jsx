@@ -566,7 +566,7 @@ export default function ServicesContentManager() {
                 <h3 className="cms-home__tabpanel-title">Overview</h3>
                 <span className="cms-home__section-meta">
                   Practice focus copy and the two stacked images on the public
-                  page — blank lines separate paragraphs
+                  page (blank lines separate paragraphs)
                 </span>
               </div>
               <div className="cms-home__grid">
@@ -617,7 +617,7 @@ export default function ServicesContentManager() {
               <div className="cms-home__tabpanel-head">
                 <h3 className="cms-home__tabpanel-title">Delivery</h3>
                 <span className="cms-home__section-meta">
-                  Delivery copy and the two stacked images on the public page —
+                  Delivery copy and the two stacked images on the public page.
                   blank lines separate paragraphs
                 </span>
               </div>

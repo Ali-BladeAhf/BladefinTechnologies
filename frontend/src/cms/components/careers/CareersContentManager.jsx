@@ -171,7 +171,7 @@ export default function CareersContentManager() {
             <h2 className="cms-panel__title">Careers page content</h2>
             <p className="cms-home__intro">
               Edit text and images for each Careers page section. Structure is
-              fixed— you can update existing content, then save your changes. Job
+              fixed, so you can update existing content, then save your changes. Job
               cards are managed under{' '}
               <Link href="/cms/roles">Open Roles</Link>.
             </p>

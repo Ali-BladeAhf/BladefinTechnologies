@@ -162,7 +162,7 @@ export default function HomeContentManager() {
           <div>
             <h2 className="cms-panel__title">Home page content</h2>
             <p className="cms-home__intro">
-              Edit text and images for each homepage section. Structure is fixed—
+              Edit text and images for each homepage section. Structure is fixed, so
               you can update existing content, then save your changes.
             </p>
           </div>
