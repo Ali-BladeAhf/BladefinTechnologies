@@ -17,13 +17,6 @@
   background: #fff;
 }
 
-.cms-leads-detail__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-shrink: 0;
-}
-
 .cms-leads-detail__tool {
   appearance: none;
   display: inline-flex;

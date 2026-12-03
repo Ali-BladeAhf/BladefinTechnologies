@@ -448,9 +448,11 @@
 }
 
 .cms-media__row-actions {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
 }
 
 /* Pagination */
@@ -570,8 +572,9 @@
   top: 0.85rem;
   right: 0.85rem;
   z-index: 6;
-  background: transparent;
   border: none;
+  border-radius: 999px;
+  background: transparent;
 }
 
 .dialog-close-btn.cms-media__modal-close:hover,
@@ -689,8 +692,10 @@
 .cms-media__detail-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: 0.15rem;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
 }
 
 @media (max-width: 780px) {

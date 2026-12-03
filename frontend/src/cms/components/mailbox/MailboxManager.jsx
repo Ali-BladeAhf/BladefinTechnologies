@@ -1505,7 +1505,7 @@ export default function MailboxManager() {
           {hasUrlFilter ? (
             <button
               type="button"
-              className="cms-home__ghost-btn"
+              className="cms-shell__btn cms-shell__btn--primary"
               onClick={() => {
                 setSelected(null)
                 setMenuId(null)
@@ -1517,18 +1517,22 @@ export default function MailboxManager() {
                 router.replace('/cms/inbox', { scroll: false })
               }}
             >
-              <AppIcon icon="lucide:filter-x" size={15} />
-              Back to all data
+              <span>Back to all data</span>
+              <span className="cms-shell__btn-icon" aria-hidden="true">
+                <AppIcon icon="lucide:filter-x" size={13} />
+              </span>
             </button>
           ) : null}
           <button
             type="button"
-            className="cms-home__ghost-btn"
+            className="cms-shell__btn cms-shell__btn--primary"
             onClick={handleSync}
             disabled={syncing}
           >
-            <AppIcon icon="lucide:refresh-cw" size={15} />
-            {syncing ? 'Syncing…' : 'Sync'}
+            <span>{syncing ? 'Syncing…' : 'Sync'}</span>
+            <span className="cms-shell__btn-icon" aria-hidden="true">
+              <AppIcon icon="lucide:refresh-cw" size={13} />
+            </span>
           </button>
           <button
             type="button"
@@ -1540,7 +1544,7 @@ export default function MailboxManager() {
           >
             <span>Compose</span>
             <span className="cms-shell__btn-icon" aria-hidden="true">
-              <span className="cms-shell__btn-arrow">→</span>
+              <AppIcon icon="lucide:pen-line" size={13} />
             </span>
           </button>
         </div>
@@ -1659,7 +1663,12 @@ export default function MailboxManager() {
                     <td>{row.mailbox || '—'}</td>
                     <td>{row.mailboxOwner || 'HR'}</td>
                     <td>
-                      <span className="cms-mailbox__badge">
+                      <span
+                        className={`cms-mailbox__badge cms-mailbox__badge--${
+                          String(row.provider || 'gmail').toLowerCase()
+                        }`}
+                      >
+                        <span className="cms-mailbox__badge-dot" aria-hidden="true" />
                         {providerLabel(row.provider)}
                       </span>
                     </td>

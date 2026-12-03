@@ -377,14 +377,15 @@ export default function LeadsManager() {
           <div className="cms-mailbox__gmail-toolbar cms-leads-detail__toolbar" role="toolbar">
             <button
               type="button"
-              className="cms-home__ghost-btn cms-leads-detail__back"
+              className="cms-mailbox__gmail-tool"
+              aria-label="Back to leads"
+              title="Back to leads"
               onClick={() => {
                 closeLeadReply()
                 setSelected(null)
               }}
             >
-              <AppIcon icon="lucide:arrow-left" size={15} />
-              Back to leads
+              <AppIcon icon="lucide:arrow-left" size={18} />
             </button>
             <span className="cms-mailbox__gmail-tool-spacer" />
             <div className="cms-leads-detail__status">
@@ -650,7 +651,7 @@ export default function LeadsManager() {
           {hasUrlFilter ? (
             <button
               type="button"
-              className="cms-home__ghost-btn"
+              className="cms-shell__btn cms-shell__btn--primary"
               onClick={() => {
                 setStatusFilter('all')
                 setDayFilter('')
@@ -658,21 +659,25 @@ export default function LeadsManager() {
                 router.replace('/cms/leads', { scroll: false })
               }}
             >
-              <AppIcon icon="lucide:filter-x" size={15} />
-              Back to all data
+              <span>Back to all data</span>
+              <span className="cms-shell__btn-icon" aria-hidden="true">
+                <AppIcon icon="lucide:filter-x" size={13} />
+              </span>
             </button>
           ) : null}
           <button
             type="button"
-            className="cms-home__ghost-btn"
+            className="cms-shell__btn cms-shell__btn--primary"
             onClick={() => {
               setMenuId(null)
               load({ silent: false })
             }}
             disabled={loading}
           >
-            <AppIcon icon="lucide:refresh-cw" size={15} />
-            {loading ? 'Refreshing…' : 'Refresh'}
+            <span>{loading ? 'Refreshing…' : 'Refresh'}</span>
+            <span className="cms-shell__btn-icon" aria-hidden="true">
+              <AppIcon icon="lucide:refresh-cw" size={13} />
+            </span>
           </button>
         </div>
       </div>

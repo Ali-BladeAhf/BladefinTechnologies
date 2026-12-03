@@ -522,18 +522,24 @@ export default function MediaLibraryManager() {
               {hasActiveFilters ? (
                 <button
                   type="button"
-                  className="cms-home__ghost-btn"
+                  className="cms-shell__btn cms-shell__btn--primary"
                   onClick={clearFilters}
                 >
-                  Clear filters
+                  <span>Clear filters</span>
+                  <span className="cms-shell__btn-icon" aria-hidden="true">
+                    <AppIcon icon="lucide:filter-x" size={13} />
+                  </span>
                 </button>
               ) : (
                 <button
                   type="button"
-                  className="cms-home__ghost-btn"
+                  className="cms-shell__btn cms-shell__btn--primary"
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  Choose files
+                  <span>Choose files</span>
+                  <span className="cms-shell__btn-icon" aria-hidden="true">
+                    <AppIcon icon="lucide:upload" size={13} />
+                  </span>
                 </button>
               )}
             </div>
@@ -642,13 +648,16 @@ export default function MediaLibraryManager() {
                         <div className="cms-media__row-actions">
                           <button
                             type="button"
-                            className="cms-home__ghost-btn"
+                            className="cms-shell__btn cms-shell__btn--primary"
                             onClick={(e) => {
                               e.stopPropagation()
                               copyUrl(item.url)
                             }}
                           >
-                            Copy URL
+                            <span>Copy URL</span>
+                            <span className="cms-shell__btn-icon" aria-hidden="true">
+                              <AppIcon icon="lucide:copy" size={13} />
+                            </span>
                           </button>
                           {!item.referenced ? (
                             <button
@@ -659,7 +668,10 @@ export default function MediaLibraryManager() {
                                 requestDelete(item)
                               }}
                             >
-                              Delete
+                              <span>Delete</span>
+                              <span className="cms-shell__btn-icon" aria-hidden="true">
+                                <AppIcon icon="lucide:trash-2" size={13} />
+                              </span>
                             </button>
                           ) : null}
                         </div>
@@ -854,10 +866,13 @@ export default function MediaLibraryManager() {
                 <div className="cms-media__detail-actions">
                   <button
                     type="button"
-                    className="cms-home__ghost-btn"
+                    className="cms-shell__btn cms-shell__btn--primary"
                     onClick={() => copyUrl(selected.url)}
                   >
-                    Copy URL
+                    <span>Copy URL</span>
+                    <span className="cms-shell__btn-icon" aria-hidden="true">
+                      <AppIcon icon="lucide:copy" size={13} />
+                    </span>
                   </button>
                   {!selected.referenced ? (
                     <>
@@ -877,7 +892,10 @@ export default function MediaLibraryManager() {
                         className="cms-home__danger-btn"
                         onClick={() => requestDelete(selected)}
                       >
-                        Delete
+                        <span>Delete</span>
+                        <span className="cms-shell__btn-icon" aria-hidden="true">
+                          <AppIcon icon="lucide:trash-2" size={13} />
+                        </span>
                       </button>
                     </>
                   ) : null}
