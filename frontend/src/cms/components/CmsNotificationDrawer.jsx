@@ -238,11 +238,41 @@ export default function CmsNotificationDrawer({ onClose }) {
             <h2 className="cms-notif-drawer__head-title">Notifications</h2>
             <p className="cms-notif-drawer__head-sub">{subtitle}</p>
           </div>
-          <DialogCloseButton
-            className="cms-notif-drawer__close"
-            label="Close notifications"
-            onClick={onClose}
-          />
+          <div className="cms-notif-drawer__head-actions">
+            {notifications.length > 0 && totalUnread > 0 ? (
+              <button
+                type="button"
+                className="cms-notif-drawer__head-btn"
+                title="Mark all read"
+                aria-label="Mark all read"
+                onClick={() => {
+                  markAllRead()
+                  refresh()
+                }}
+              >
+                <AppIcon icon="lucide:check-check" size={16} />
+              </button>
+            ) : null}
+            {notifications.length > 0 ? (
+              <button
+                type="button"
+                className="cms-notif-drawer__head-btn is-danger"
+                title="Clear all"
+                aria-label="Clear all"
+                onClick={() => {
+                  clearNotifications()
+                  refresh()
+                }}
+              >
+                <AppIcon icon="lucide:trash-2" size={16} />
+              </button>
+            ) : null}
+            <DialogCloseButton
+              className="cms-notif-drawer__close"
+              label="Close notifications"
+              onClick={onClose}
+            />
+          </div>
         </div>
 
         <div className="cms-notif-drawer__tabs" role="tablist">
@@ -265,35 +295,6 @@ export default function CmsNotificationDrawer({ onClose }) {
             )
           })}
         </div>
-
-        {notifications.length > 0 ? (
-          <div className="cms-notif-drawer__toolbar">
-            {totalUnread > 0 ? (
-              <button
-                type="button"
-                className="cms-notif-drawer__tool-btn"
-                onClick={() => {
-                  markAllRead()
-                  refresh()
-                }}
-              >
-                <AppIcon icon="lucide:check-check" size={13} />
-                Mark all read
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="cms-notif-drawer__tool-btn is-danger"
-              onClick={() => {
-                clearNotifications()
-                refresh()
-              }}
-            >
-              <AppIcon icon="lucide:trash-2" size={13} />
-              Clear all
-            </button>
-          </div>
-        ) : null}
 
         <div className="cms-notif-drawer__list" role="tabpanel">
           {filtered.length === 0 ? (
