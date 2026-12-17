@@ -153,6 +153,20 @@ const env = {
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
   maxFileSizeMb: Number(process.env.MAX_FILE_SIZE_MB) || 10,
   cmsApiKey: process.env.CMS_API_KEY || 'bladefin-cms-dev-key',
+  rateLimit: {
+    windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
+    globalMax: Number(process.env.RATE_LIMIT_GLOBAL_MAX) || 600,
+    authWindowMs: Number(process.env.RATE_LIMIT_AUTH_WINDOW_MS) || 15 * 60 * 1000,
+    authMax: Number(process.env.RATE_LIMIT_AUTH_MAX) || 25,
+    formWindowMs: Number(process.env.RATE_LIMIT_FORM_WINDOW_MS) || 60 * 60 * 1000,
+    formMax: Number(process.env.RATE_LIMIT_FORM_MAX) || 20,
+    heavyMax: Number(process.env.RATE_LIMIT_HEAVY_MAX) || 20,
+  },
+  lockout: {
+    maxAttempts: Number(process.env.AUTH_LOCKOUT_MAX_ATTEMPTS) || 5,
+    lockMs: Number(process.env.AUTH_LOCKOUT_MS) || 15 * 60 * 1000,
+  },
+  requestTimeoutMs: Number(process.env.REQUEST_TIMEOUT_MS) || 30_000,
   smtp: {
     host: resolveSmtpHost(),
     port: smtpPort,

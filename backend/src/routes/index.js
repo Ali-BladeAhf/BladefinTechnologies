@@ -20,10 +20,6 @@ import rolesRoutes from './roles.routes.js'
 
 const router = Router()
 
-router.get('/health', (req, res) => {
-  res.json({ success: true, message: 'Bladefin CMS API is running' })
-})
-
 router.use('/auth', authRoutes)
 router.use('/users', usersRoutes)
 router.use('/roles', rolesRoutes)

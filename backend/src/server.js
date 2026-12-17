@@ -28,12 +28,18 @@ async function start() {
       .catch((err) => {
         console.error('Mailbox template upgrade failed:', err.message)
       })
-    app.listen(env.port, () => {
+    const server = app.listen(env.port, () => {
       console.log(`CMS API listening on http://localhost:${env.port}`)
       console.log(`Health check: http://localhost:${env.port}/api/health`)
       // Warm Gmail SMTP pool so the first staff invite is not cold-start slow.
       void warmMailer()
     })
+
+    // Harden against Slowloris / hung connections (DoS).
+    server.headersTimeout = 40_000
+    server.requestTimeout = env.requestTimeoutMs + 5_000
+    server.keepAliveTimeout = 65_000
+    server.timeout = env.requestTimeoutMs + 10_000
   } catch (err) {
     console.error('Failed to start server:', err.message)
     process.exit(1)

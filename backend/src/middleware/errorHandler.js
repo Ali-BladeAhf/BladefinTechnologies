@@ -6,9 +6,12 @@ export function notFound(req, res, next) {
 }
 
 export function errorHandler(err, req, res, next) {
-  console.error(err)
-
   const status = err.statusCode || err.status || 500
+
+  // Client errors (413, 400, CORS) must not dump stacks — log floods are a DoS vector.
+  if (status >= 500) {
+    console.error(err)
+  }
   const message =
     status === 500 && process.env.NODE_ENV === 'production'
       ? 'Internal server error'
