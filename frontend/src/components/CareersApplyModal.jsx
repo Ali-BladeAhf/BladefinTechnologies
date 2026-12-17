@@ -13,6 +13,7 @@ import { lenisEase } from '../lib/motion'
 import publicAxios from '../store/api/publicAxios'
 import { useToast } from './toast/ToastProvider'
 import { isValidEmail, toastIfInvalid } from '../lib/formToast'
+import { canSubmitForm } from '../lib/clientSubmitGuard'
 import '../styles/CareersApplyModal.css'
 import '../styles/DialogCloseButton.css'
 
@@ -681,6 +682,12 @@ export default function CareersApplyModal({ open, roleTitle, roleLocation, onClo
   const handleSubmit = async (event) => {
     event.preventDefault()
     if (submitting || cvPhase === 'uploading') return
+
+    const throttle = canSubmitForm('careers-apply', 8000)
+    if (!throttle.ok) {
+      toast.error(throttle.message, 'Please wait')
+      return
+    }
 
     const ok = toastIfInvalid(toast, [
       {

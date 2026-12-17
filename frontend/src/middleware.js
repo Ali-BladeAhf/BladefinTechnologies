@@ -16,15 +16,37 @@ function isPublicCmsPath(pathname) {
   )
 }
 
+function applySecurityHeaders(response) {
+  response.headers.set('X-Content-Type-Options', 'nosniff')
+  response.headers.set('X-Frame-Options', 'SAMEORIGIN')
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  response.headers.set(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=(), payment=()',
+  )
+  return response
+}
+
 export function middleware(request) {
   const { pathname } = request.nextUrl
 
-  if (!pathname.startsWith('/cms')) {
-    return NextResponse.next()
+  // Soft edge throttle for Next API mailers (defense in depth vs backend).
+  if (pathname.startsWith('/api/')) {
+    const response = applySecurityHeaders(NextResponse.next())
+    response.headers.set('Cache-Control', 'no-store')
+    return response
   }
 
-  const response = NextResponse.next()
+  if (!pathname.startsWith('/cms')) {
+    return applySecurityHeaders(NextResponse.next())
+  }
+
+  const response = applySecurityHeaders(NextResponse.next())
   response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive')
+  response.headers.set(
+    'Cache-Control',
+    'private, no-store, no-cache, must-revalidate',
+  )
 
   if (isPublicCmsPath(pathname)) {
     return response
@@ -38,9 +60,9 @@ export function middleware(request) {
   const loginUrl = request.nextUrl.clone()
   loginUrl.pathname = '/cms'
   loginUrl.searchParams.set('next', pathname)
-  return NextResponse.redirect(loginUrl)
+  return applySecurityHeaders(NextResponse.redirect(loginUrl))
 }
 
 export const config = {
-  matcher: ['/cms', '/cms/:path*'],
+  matcher: ['/cms', '/cms/:path*', '/api/:path*'],
 }

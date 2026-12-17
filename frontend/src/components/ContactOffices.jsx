@@ -11,6 +11,7 @@ import { selectContactOfficesSection } from '../store/slices/contact/contactOffi
 import { selectContactDetailsSection } from '../store/slices/contact/contactDetailsSlice'
 import { useToast } from './toast/ToastProvider'
 import { isValidEmail, toastIfInvalid } from '../lib/formToast'
+import { canSubmitForm } from '../lib/clientSubmitGuard'
 import '../styles/ContactOffices.css'
 
 const initialForm = {
@@ -128,6 +129,12 @@ export default function ContactOffices() {
   async function handleSubmit(event) {
     event.preventDefault()
     if (submitting) return
+
+    const throttle = canSubmitForm('contact-offices')
+    if (!throttle.ok) {
+      toast.error(throttle.message, 'Please wait')
+      return
+    }
 
     const ok = toastIfInvalid(toast, [
       {

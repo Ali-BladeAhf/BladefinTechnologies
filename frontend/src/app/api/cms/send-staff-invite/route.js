@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server'
 import { sendSmtpMail } from '../../../../lib/serverSmtp'
+import {
+  consumeRateLimit,
+  rateLimitedResponse,
+} from '../../../../lib/apiRateLimit'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -18,11 +22,26 @@ function getApiBase() {
  * this Next.js host (Vercel).
  */
 export async function POST(request) {
+  const limited = consumeRateLimit(request, {
+    scope: 'cms-invite',
+    limit: 8,
+    windowMs: 15 * 60 * 1000,
+  })
+  if (!limited.ok) return rateLimitedResponse(limited.retryAfterSec)
+
   const auth = String(request.headers.get('authorization') || '').trim()
   if (!auth.toLowerCase().startsWith('bearer ')) {
     return NextResponse.json(
       { ok: false, message: 'Sign in required to send invite email.' },
       { status: 401 },
+    )
+  }
+
+  const contentLength = Number(request.headers.get('content-length') || 0)
+  if (contentLength > 100_000) {
+    return NextResponse.json(
+      { ok: false, message: 'Payload too large.' },
+      { status: 413 },
     )
   }
 

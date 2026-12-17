@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server'
 import { sendSmtpMail } from '../../../../lib/serverSmtp'
+import {
+  consumeRateLimit,
+  rateLimitedResponse,
+} from '../../../../lib/apiRateLimit'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -13,11 +17,26 @@ function unauthorized() {
 }
 
 export async function POST(request) {
+  const limited = consumeRateLimit(request, {
+    scope: 'internal-email',
+    limit: 20,
+    windowMs: 15 * 60 * 1000,
+  })
+  if (!limited.ok) return rateLimitedResponse(limited.retryAfterSec)
+
   const secret = String(process.env.EMAIL_WEBHOOK_SECRET || '').trim()
   if (!secret) {
     return NextResponse.json(
       { ok: false, message: 'EMAIL_WEBHOOK_SECRET is not configured on Vercel' },
       { status: 503 },
+    )
+  }
+
+  const contentLength = Number(request.headers.get('content-length') || 0)
+  if (contentLength > 100_000) {
+    return NextResponse.json(
+      { ok: false, message: 'Payload too large.' },
+      { status: 413 },
     )
   }
 

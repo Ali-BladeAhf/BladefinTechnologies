@@ -7,6 +7,7 @@ import { selectContentData } from '../store/slices/contentSlice'
 import { selectConsultationSection } from '../store/slices/home/consultationSlice'
 import { useToast } from './toast/ToastProvider'
 import { isValidEmail, toastIfInvalid } from '../lib/formToast'
+import { canSubmitForm } from '../lib/clientSubmitGuard'
 import publicAxios from '../store/api/publicAxios'
 import '../styles/ConsultationCTA.css'
 
@@ -24,6 +25,12 @@ export default function ConsultationCTA() {
   async function handleSubmit(event) {
     event.preventDefault()
     if (submitting) return
+
+    const throttle = canSubmitForm('consultation-cta')
+    if (!throttle.ok) {
+      toast.error(throttle.message, 'Please wait')
+      return
+    }
 
     const value = email.trim()
     const ok = toastIfInvalid(toast, [
