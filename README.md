@@ -4,8 +4,8 @@ Monorepo for the Bladefin public site + CMS:
 
 | App | Stack | Production |
 |---|---|---|
-| `frontend/` | Next.js 15 | [Vercel](https://bladefintechnologies.vercel.app) |
-| `backend/` | Express + MongoDB | Self-hosted / your API host |
+| `frontend/` | Next.js 15 | [Vercel](https://bladefintechnologies.com) |
+| `backend/` | Express + MongoDB | Render + MongoDB Atlas |
 
 
 ---
@@ -69,6 +69,38 @@ docker compose --env-file .env.docker logs -f api
 A blank public page with only the navbar usually means the API DB has no page sections — check `./scripts/docker-status.sh` and `/api/home/hero`.
 
 ---
+
+## Production deploy (GitHub Actions)
+
+GoDaddy holds the DNS for `bladefintechnologies.com`. The website itself runs on Vercel, and the GoDaddy `A` / `www` records already send visitors there. The `production` environment in GitHub Actions publishes a new build to that same domain. It does not edit GoDaddy, so Google Workspace mail (MX, SPF, DMARC) stays as it is.
+
+Workflow file: `.github/workflows/ci-cd.yml`
+
+| When | What runs |
+|---|---|
+| Pull request, and every push | Install, lint, website production build, API syntax check |
+| **Actions → CI/CD → Run workflow** on `main` | Those checks, then deploy |
+| Push to `main` after `AUTO_DEPLOY` is `true` | Those checks, then deploy |
+
+### One-time setup
+
+1. Open the GitHub repo → **Settings → Environments → New environment**.
+2. Name it exactly `production`.
+3. Under **Environment secrets**, add `VERCEL_TOKEN`.
+   Create the token in Vercel → **Account Settings → Tokens** → name it `github-actions-production`. Scope it to the Bladefin team.
+4. Optional API deploy: in Render, open the API service → **Settings → Deploy Hook**, create a hook, and add the URL as the environment secret `RENDER_DEPLOY_HOOK`. Until that secret exists, the website still deploys and the API step is skipped.
+5. Optional automatic deploy: **Settings → Secrets and variables → Actions → Variables → New repository variable**. Name `AUTO_DEPLOY`, value `true`. Leave this unset if you want to deploy only when you click **Run workflow**.
+
+### Run a deploy
+
+1. Push your changes to `main` (open a pull request first when you want the checks before merge).
+2. GitHub → **Actions**.
+3. Select **CI/CD** in the left sidebar.
+4. Click **Run workflow**, choose branch `main`, then **Run workflow**.
+5. Approve the run if you turned on required reviewers for the `production` environment.
+6. Open the **Deploy production** job. A green run means https://bladefintechnologies.com is serving that commit.
+
+Vercel project used by the deploy job: `bladefintechnologies` (`prj_Ub9b0yQMDJfLafiBLTJGyG0Y4RjD`).
 
 ## Ignore rules
 

@@ -56,3 +56,4 @@ frontend/.vercel/
 # Docker leftovers
 docker-data/
 *.pid
+.vercel
