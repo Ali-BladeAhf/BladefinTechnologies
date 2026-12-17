@@ -966,6 +966,57 @@ html.cms-app body {
   color: var(--color-muted);
 }
 
+.cms-dashboard__skel {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.42rem;
+}
+
+.cms-dashboard__skel-value,
+.cms-dashboard__skel-meta {
+  display: block;
+  border-radius: 0.35rem;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 58, 62, 0.08) 0%,
+    rgba(0, 58, 62, 0.16) 45%,
+    rgba(0, 58, 62, 0.08) 90%
+  );
+  background-size: 200% 100%;
+  animation: cms-dashboard-skel 1.25s ease-in-out infinite;
+}
+
+.cms-dashboard__skel-value {
+  width: 2.6rem;
+  height: 1.55rem;
+}
+
+.cms-dashboard__skel-meta {
+  width: 8.5rem;
+  height: 0.78rem;
+}
+
+.cms-dashboard__skel-meta--short {
+  width: 6.2rem;
+}
+
+@keyframes cms-dashboard-skel {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cms-dashboard__skel-value,
+  .cms-dashboard__skel-meta {
+    animation: none;
+    background: rgba(0, 58, 62, 0.1);
+  }
+}
+
 .cms-dashboard__chart {
   border: 1px solid rgba(0, 58, 62, 0.1);
   border-radius: 0.8rem;

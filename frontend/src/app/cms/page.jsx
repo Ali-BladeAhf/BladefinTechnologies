@@ -332,57 +332,97 @@ export default function CmsDashboardPage() {
 
         <div className="cms-dashboard__cards" aria-label="Live summary">
           {canMailbox ? (
-            <div className="cms-dashboard__card cms-dashboard__card--inbox">
+            <div
+              className="cms-dashboard__card cms-dashboard__card--inbox"
+              aria-busy={loading || undefined}
+            >
               <span className="cms-dashboard__card-icon" aria-hidden="true">
                 <AppIcon icon="lucide:mail" size={26} />
               </span>
               <p className="cms-dashboard__label">Inbox unread</p>
-              <p className="cms-dashboard__value">
-                {loading ? '...' : stats.inboxUnread}
-              </p>
-              <p className="cms-dashboard__meta">
-                {loading ? 'Loading' : `${stats.inboxTotal} total in inbox`}
-              </p>
+              {loading ? (
+                <div className="cms-dashboard__skel" aria-hidden="true">
+                  <span className="cms-dashboard__skel-value" />
+                  <span className="cms-dashboard__skel-meta" />
+                </div>
+              ) : (
+                <>
+                  <p className="cms-dashboard__value">{stats.inboxUnread}</p>
+                  <p className="cms-dashboard__meta">
+                    {stats.inboxTotal} total in inbox
+                  </p>
+                </>
+              )}
             </div>
           ) : null}
           {canLeads ? (
             <>
-              <div className="cms-dashboard__card cms-dashboard__card--new">
+              <div
+                className="cms-dashboard__card cms-dashboard__card--new"
+                aria-busy={loading || undefined}
+              >
                 <span className="cms-dashboard__card-icon" aria-hidden="true">
                   <AppIcon icon="lucide:user-plus" size={26} />
                 </span>
                 <p className="cms-dashboard__label">New leads</p>
-                <p className="cms-dashboard__value">
-                  {loading ? '...' : stats.leadsNew}
-                </p>
-                <p className="cms-dashboard__meta">
-                  {loading ? 'Loading' : `${stats.leadsTotal} total leads`}
-                </p>
+                {loading ? (
+                  <div className="cms-dashboard__skel" aria-hidden="true">
+                    <span className="cms-dashboard__skel-value" />
+                    <span className="cms-dashboard__skel-meta" />
+                  </div>
+                ) : (
+                  <>
+                    <p className="cms-dashboard__value">{stats.leadsNew}</p>
+                    <p className="cms-dashboard__meta">
+                      {stats.leadsTotal} total leads
+                    </p>
+                  </>
+                )}
               </div>
-              <div className="cms-dashboard__card cms-dashboard__card--contacted">
+              <div
+                className="cms-dashboard__card cms-dashboard__card--contacted"
+                aria-busy={loading || undefined}
+              >
                 <span className="cms-dashboard__card-icon" aria-hidden="true">
                   <AppIcon icon="lucide:phone-call" size={26} />
                 </span>
                 <p className="cms-dashboard__label">Contacted leads</p>
-                <p className="cms-dashboard__value">
-                  {loading ? '...' : stats.leadsContacted}
-                </p>
-                <p className="cms-dashboard__meta">Follow-up progress</p>
+                {loading ? (
+                  <div className="cms-dashboard__skel" aria-hidden="true">
+                    <span className="cms-dashboard__skel-value" />
+                    <span className="cms-dashboard__skel-meta cms-dashboard__skel-meta--short" />
+                  </div>
+                ) : (
+                  <>
+                    <p className="cms-dashboard__value">{stats.leadsContacted}</p>
+                    <p className="cms-dashboard__meta">Follow-up progress</p>
+                  </>
+                )}
               </div>
             </>
           ) : null}
           {canUsers ? (
-            <div className="cms-dashboard__card cms-dashboard__card--staff">
+            <div
+              className="cms-dashboard__card cms-dashboard__card--staff"
+              aria-busy={loading || undefined}
+            >
               <span className="cms-dashboard__card-icon" aria-hidden="true">
                 <AppIcon icon="lucide:user-cog" size={26} />
               </span>
               <p className="cms-dashboard__label">Staff accounts</p>
-              <p className="cms-dashboard__value">
-                {loading ? '...' : stats.staffCount}
-              </p>
-              <p className="cms-dashboard__meta">
-                Role: {user?.roleName || user?.role || '—'}
-              </p>
+              {loading ? (
+                <div className="cms-dashboard__skel" aria-hidden="true">
+                  <span className="cms-dashboard__skel-value" />
+                  <span className="cms-dashboard__skel-meta cms-dashboard__skel-meta--short" />
+                </div>
+              ) : (
+                <>
+                  <p className="cms-dashboard__value">{stats.staffCount}</p>
+                  <p className="cms-dashboard__meta">
+                    Role: {user?.roleName || user?.role || '—'}
+                  </p>
+                </>
+              )}
             </div>
           ) : null}
         </div>
