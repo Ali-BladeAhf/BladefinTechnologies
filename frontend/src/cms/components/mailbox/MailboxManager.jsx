@@ -1105,21 +1105,6 @@ export default function MailboxManager() {
                 {selected.subject || '(no subject)'}
               </p>
             </div>
-            <div className="cms-mailbox__header-actions">
-              <button
-                type="button"
-                className="cms-shell__btn cms-shell__btn--primary"
-                onClick={() => {
-                  resetCompose()
-                  setComposeOpen(true)
-                }}
-              >
-                <span>Compose</span>
-                <span className="cms-shell__btn-icon" aria-hidden="true">
-                  <span className="cms-shell__btn-arrow">→</span>
-                </span>
-              </button>
-            </div>
           </div>
 
           <article className="cms-mailbox__gmail">
