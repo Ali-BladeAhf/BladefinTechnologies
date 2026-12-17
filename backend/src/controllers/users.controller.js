@@ -4,6 +4,7 @@ import Role from '../models/Role.js'
 import env from '../config/env.js'
 import { serializeAuthUser } from '../rbac/access.js'
 import { isMailConfigured } from '../services/mailer.js'
+import { validatePasswordStrength } from '../utils/passwordPolicy.js'
 
 function escapeRegex(value) {
   return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -247,10 +248,12 @@ export async function createUser(req, res, next) {
       inviteMeta = await prepareAndQueueStaffInvite(user)
     } else {
       const password = String(req.body.password || '')
-      if (password.length < 8) {
+      const strength = validatePasswordStrength(password)
+      if (!strength.ok) {
         return res.status(400).json({
           success: false,
           message:
+            strength.message ||
             'Provide a password (min 8 characters) or leave sendInvite enabled.',
         })
       }

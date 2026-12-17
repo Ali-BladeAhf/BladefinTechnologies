@@ -6,6 +6,7 @@ import {
   RBAC_MODULES,
   sanitizePermissions,
 } from '../rbac/permissions.js'
+import { invalidatePermissionCache } from '../middleware/auth.js'
 
 function slugify(value) {
   return String(value || '')
@@ -110,6 +111,8 @@ export async function createRole(req, res, next) {
       isActive: req.body.isActive !== false,
     })
 
+    invalidatePermissionCache()
+
     res.status(201).json({
       success: true,
       message: 'Access role created.',
@@ -173,6 +176,7 @@ export async function updateRole(req, res, next) {
     }
 
     await role.save()
+    invalidatePermissionCache()
     const staffCount = await User.countDocuments({ roleId: role._id })
     res.json({
       success: true,
@@ -211,6 +215,7 @@ export async function deleteRole(req, res, next) {
     }
 
     await role.deleteOne()
+    invalidatePermissionCache()
     res.json({ success: true, message: 'Role deleted.' })
   } catch (err) {
     next(err)

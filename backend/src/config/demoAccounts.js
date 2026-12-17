@@ -1,8 +1,8 @@
 /**
  * Demo quick-fill accounts — disabled (sign-in quick links removed).
  * Kept so older imports /auth/demo-accounts stay stable.
+ * No demo passwords are exposed.
  */
-export const DEMO_PASSWORD = 'DemoPass123!'
 
 export const DEMO_QUICK_FILL = []
 

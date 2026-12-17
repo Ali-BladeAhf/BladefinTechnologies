@@ -16,8 +16,13 @@ import {
   verifyResetOtp,
 } from '../controllers/auth.controller.js'
 import { protect, requirePermission } from '../middleware/auth.js'
+import { authLimiter } from '../middleware/rateLimit.js'
+import { noStore } from '../middleware/publicCache.js'
 
 const router = Router()
+
+router.use(noStore)
+router.use(authLimiter)
 
 router.get('/demo-accounts', demoAccounts)
 router.post('/login', login)

@@ -7,6 +7,33 @@ import Role from '../models/Role.js'
 import { getDemoQuickFillPublic } from '../config/demoAccounts.js'
 import { serializeAuthUser } from '../rbac/access.js'
 import { sendMail, queueSendMail, isMailConfigured } from '../services/mailer.js'
+import { validatePasswordStrength } from '../utils/passwordPolicy.js'
+import {
+  clearAuthFailures,
+  getLockoutStatus,
+  recordAuthFailure,
+} from '../utils/loginLockout.js'
+
+function applyNoStore(res) {
+  res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate')
+  res.setHeader('Pragma', 'no-cache')
+}
+
+function lockoutOpts() {
+  return {
+    maxAttempts: env.lockout.maxAttempts,
+    lockMs: env.lockout.lockMs,
+  }
+}
+
+function lockoutResponse(res, status) {
+  res.setHeader('Retry-After', String(status.retryAfterSec))
+  return res.status(429).json({
+    success: false,
+    message: `Too many failed attempts. Try again in ${status.retryAfterSec} seconds.`,
+    retryAfter: status.retryAfterSec,
+  })
+}
 
 /** Public demo quick-fill cards (labels match seeded Access Roles / Staff). */
 export async function demoAccounts(_req, res) {
@@ -112,7 +139,13 @@ function otpEmailHtml({ title, intro, otp, linkUrl, linkLabel, expiresMinutes = 
 
 export async function register(req, res, next) {
   try {
+    applyNoStore(res)
     const { name, email, password, role, roleId } = req.body
+    const strength = validatePasswordStrength(password)
+    if (!strength.ok) {
+      return res.status(400).json({ success: false, message: strength.message })
+    }
+
     const exists = await User.findOne({ email })
     if (exists) {
       return res
@@ -141,8 +174,10 @@ export async function register(req, res, next) {
 
 export async function login(req, res, next) {
   try {
+    applyNoStore(res)
     const email = String(req.body.email || '').trim().toLowerCase()
     const password = String(req.body.password || '')
+    const lockKey = email || req.ip || 'unknown'
 
     if (!email) {
       return res.status(400).json({
@@ -158,9 +193,14 @@ export async function login(req, res, next) {
       })
     }
 
+    const locked = getLockoutStatus('login', lockKey, lockoutOpts())
+    if (locked.locked) return lockoutResponse(res, locked)
+
     const user = await User.findOne({ email }).select('+password')
 
     if (!user) {
+      const status = recordAuthFailure('login', lockKey, lockoutOpts())
+      if (status.locked) return lockoutResponse(res, status)
       return res
         .status(401)
         .json({ success: false, message: 'Invalid email or password' })
@@ -181,11 +221,14 @@ export async function login(req, res, next) {
     }
 
     if (!(await user.comparePassword(password))) {
+      const status = recordAuthFailure('login', lockKey, lockoutOpts())
+      if (status.locked) return lockoutResponse(res, status)
       return res
         .status(401)
         .json({ success: false, message: 'Invalid email or password' })
     }
 
+    clearAuthFailures('login', lockKey)
     user.lastLoginAt = new Date()
     await user.save({ validateBeforeSave: false })
 
@@ -198,6 +241,7 @@ export async function login(req, res, next) {
 
 export async function refreshAccessToken(req, res, next) {
   try {
+    applyNoStore(res)
     const refreshToken = String(req.body?.refreshToken || '').trim()
     if (!refreshToken) {
       return res.status(401).json({
@@ -244,6 +288,7 @@ export async function refreshAccessToken(req, res, next) {
 
 export async function me(req, res, next) {
   try {
+    applyNoStore(res)
     const authUser = await serializeAuthUser(req.user)
     res.json({ success: true, user: authUser })
   } catch (err) {
@@ -256,6 +301,7 @@ export async function me(req, res, next) {
  */
 export async function forgotPassword(req, res, next) {
   try {
+    applyNoStore(res)
     const email = String(req.body.email || '')
       .trim()
       .toLowerCase()
@@ -316,10 +362,12 @@ export async function forgotPassword(req, res, next) {
  */
 export async function verifyResetOtp(req, res, next) {
   try {
+    applyNoStore(res)
     const email = String(req.body.email || '')
       .trim()
       .toLowerCase()
     const otp = String(req.body.otp || '').trim()
+    const lockKey = email || req.ip || 'unknown'
 
     if (!email || !/^\d{6}$/.test(otp)) {
       return res.status(400).json({
@@ -328,10 +376,14 @@ export async function verifyResetOtp(req, res, next) {
       })
     }
 
+    const locked = getLockoutStatus('otp-reset', lockKey, lockoutOpts())
+    if (locked.locked) return lockoutResponse(res, locked)
+
     const user = await User.findOne({ email }).select(
       '+otpHash +otpExpires +otpPurpose',
     )
     if (!user || !user.isActive) {
+      recordAuthFailure('otp-reset', lockKey, lockoutOpts())
       return res.status(400).json({
         success: false,
         message: 'Invalid or expired verification code.',
@@ -347,11 +399,15 @@ export async function verifyResetOtp(req, res, next) {
     }
 
     if (!user.verifyOtp(otp, 'reset')) {
+      const status = recordAuthFailure('otp-reset', lockKey, lockoutOpts())
+      if (status.locked) return lockoutResponse(res, status)
       return res.status(400).json({
         success: false,
         message: 'Invalid or expired verification code.',
       })
     }
+
+    clearAuthFailures('otp-reset', lockKey)
 
     const resetTicket = jwt.sign(
       { id: user._id, purpose: 'password-reset' },
@@ -374,14 +430,16 @@ export async function verifyResetOtp(req, res, next) {
  */
 export async function resetPassword(req, res, next) {
   try {
+    applyNoStore(res)
     const password = String(req.body.password || '')
     const resetTicket = String(req.body.resetTicket || '').trim()
     const token = String(req.body.token || '').trim()
 
-    if (password.length < 8) {
+    const strength = validatePasswordStrength(password)
+    if (!strength.ok) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 8 characters.',
+        message: strength.message,
       })
     }
 
@@ -450,14 +508,23 @@ export async function resetPassword(req, res, next) {
  */
 export async function changePassword(req, res, next) {
   try {
+    applyNoStore(res)
     const currentPassword = String(req.body.currentPassword || '')
     const newPassword = String(req.body.newPassword || '')
 
-    if (!currentPassword || newPassword.length < 8) {
+    if (!currentPassword) {
       return res.status(400).json({
         success: false,
         message:
           'Current password and a new password (min 8 characters) are required.',
+      })
+    }
+
+    const strength = validatePasswordStrength(newPassword)
+    if (!strength.ok) {
+      return res.status(400).json({
+        success: false,
+        message: strength.message,
       })
     }
 
@@ -494,13 +561,18 @@ export async function changePassword(req, res, next) {
  */
 export async function reauth(req, res, next) {
   try {
+    applyNoStore(res)
     const password = String(req.body.password || '')
+    const lockKey = String(req.user?._id || req.ip || 'unknown')
     if (!password) {
       return res.status(400).json({
         success: false,
         message: 'Password is required to continue.',
       })
     }
+
+    const locked = getLockoutStatus('reauth', lockKey, lockoutOpts())
+    if (locked.locked) return lockoutResponse(res, locked)
 
     const user = await User.findById(req.user._id).select('+password')
     if (!user || !user.password) {
@@ -511,11 +583,15 @@ export async function reauth(req, res, next) {
     }
 
     if (!(await user.comparePassword(password))) {
+      const status = recordAuthFailure('reauth', lockKey, lockoutOpts())
+      if (status.locked) return lockoutResponse(res, status)
       return res.status(401).json({
         success: false,
         message: 'Password is incorrect.',
       })
     }
+
+    clearAuthFailures('reauth', lockKey)
 
     const expiresInMs = env.session.reauthWindowMs
     const reauthToken = jwt.sign(
@@ -541,10 +617,12 @@ export async function reauth(req, res, next) {
  */
 export async function verifyInviteOtp(req, res, next) {
   try {
+    applyNoStore(res)
     const email = String(req.body.email || '')
       .trim()
       .toLowerCase()
     const otp = String(req.body.otp || '').trim()
+    const lockKey = email || req.ip || 'unknown'
 
     if (!email || !/^\d{6}$/.test(otp)) {
       return res.status(400).json({
@@ -553,10 +631,14 @@ export async function verifyInviteOtp(req, res, next) {
       })
     }
 
+    const locked = getLockoutStatus('otp-invite', lockKey, lockoutOpts())
+    if (locked.locked) return lockoutResponse(res, locked)
+
     const user = await User.findOne({ email }).select(
       '+otpHash +otpExpires +otpPurpose +password',
     )
     if (!user || !user.isActive) {
+      recordAuthFailure('otp-invite', lockKey, lockoutOpts())
       return res.status(400).json({
         success: false,
         message: 'Invalid or expired verification code.',
@@ -579,11 +661,15 @@ export async function verifyInviteOtp(req, res, next) {
     }
 
     if (!user.verifyOtp(otp, 'invite')) {
+      const status = recordAuthFailure('otp-invite', lockKey, lockoutOpts())
+      if (status.locked) return lockoutResponse(res, status)
       return res.status(400).json({
         success: false,
         message: 'Invalid or expired verification code.',
       })
     }
+
+    clearAuthFailures('otp-invite', lockKey)
 
     const activateTicket = jwt.sign(
       { id: user._id, purpose: 'invite-activate' },
@@ -608,14 +694,23 @@ export async function verifyInviteOtp(req, res, next) {
  */
 export async function activateInvite(req, res, next) {
   try {
+    applyNoStore(res)
     const activateTicket = String(req.body.activateTicket || '').trim()
     const password = String(req.body.password || '')
 
-    if (!activateTicket || password.length < 8) {
+    if (!activateTicket) {
       return res.status(400).json({
         success: false,
         message:
           'A valid activation session and password (min 8 characters) are required.',
+      })
+    }
+
+    const strength = validatePasswordStrength(password)
+    if (!strength.ok) {
+      return res.status(400).json({
+        success: false,
+        message: strength.message,
       })
     }
 
