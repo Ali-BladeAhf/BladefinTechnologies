@@ -9,12 +9,13 @@ import {
   upsertWorkSection,
 } from '../controllers/work.controller.js'
 import { protectCms, requirePermission } from '../middleware/auth.js'
+import { publicCache } from '../middleware/publicCache.js'
 
 const router = Router()
 const canManage = [protectCms, requirePermission('work.write')]
 
-router.get('/', getWorkPage)
-router.get('/meta', getWorkMeta)
+router.get('/', publicCache(45), getWorkPage)
+router.get('/meta', publicCache(45), getWorkMeta)
 router.put('/meta', ...canManage, upsertWorkMeta)
 router.put('/', ...canManage, upsertWorkPage)
 

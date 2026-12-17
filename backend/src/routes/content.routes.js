@@ -8,13 +8,14 @@ import {
   upsertContentSection,
 } from '../controllers/content.controller.js'
 import { optionalCmsAuth, protectCms, requirePermission } from '../middleware/auth.js'
+import { publicCache } from '../middleware/publicCache.js'
 
 const router = Router()
 const canManage = [protectCms, requirePermission('legal.write')]
 const canDelete = [protectCms, requirePermission('legal.execute')]
 
-router.get('/', optionalCmsAuth, listContent)
-router.get('/:key', optionalCmsAuth, getContentByKey)
+router.get('/', publicCache(45), optionalCmsAuth, listContent)
+router.get('/:key', publicCache(45), optionalCmsAuth, getContentByKey)
 router.put('/:key', ...canManage, upsertContent)
 router.post('/', ...canManage, upsertContent)
 router.patch('/:key/sections/:sectionId', ...canManage, upsertContentSection)

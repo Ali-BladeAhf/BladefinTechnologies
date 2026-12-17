@@ -1,4 +1,5 @@
 import Service from '../models/Service.js'
+import { parseListLimit, parseListSkip } from '../utils/queryLimits.js'
 
 function mapService(doc) {
   const o = typeof doc.toObject === 'function' ? doc.toObject() : { ...doc }
@@ -8,18 +9,35 @@ function mapService(doc) {
   }
 }
 
+function canSeeDrafts(req) {
+  return Boolean(req.user)
+}
+
 export async function listServices(req, res, next) {
   try {
     const filter = {}
     // CMS: ?status=all returns every service; public defaults to published
     if (req.query.status === 'all') {
-      /* no status filter */
+      if (!canSeeDrafts(req)) {
+        filter.status = 'published'
+      }
     } else if (req.query.status) {
-      filter.status = req.query.status
+      if (req.query.status !== 'published' && !canSeeDrafts(req)) {
+        filter.status = 'published'
+      } else {
+        filter.status = req.query.status
+      }
     } else {
       filter.status = 'published'
     }
-    const services = await Service.find(filter).sort({ order: 1, title: 1 })
+
+    const limit = parseListLimit(req.query, { defaultLimit: 100 })
+    const skip = parseListSkip(req.query)
+    const services = await Service.find(filter)
+      .sort({ order: 1, title: 1 })
+      .skip(skip)
+      .limit(limit)
+      .lean()
     const data = services.map(mapService)
     res.json({ success: true, count: data.length, data })
   } catch (err) {
@@ -32,7 +50,7 @@ export async function getServiceBySlug(req, res, next) {
     const service = await Service.findOne({
       slug: req.params.slug,
       status: 'published',
-    })
+    }).lean()
     if (!service) {
       return res.status(404).json({ success: false, message: 'Service not found' })
     }

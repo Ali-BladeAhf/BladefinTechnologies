@@ -9,12 +9,13 @@ import {
   upsertContactSection,
 } from '../controllers/contact.controller.js'
 import { protectCms, requirePermission } from '../middleware/auth.js'
+import { publicCache } from '../middleware/publicCache.js'
 
 const router = Router()
 const canManage = [protectCms, requirePermission('contact.write')]
 
-router.get('/', getContactPage)
-router.get('/meta', getContactMeta)
+router.get('/', publicCache(45), getContactPage)
+router.get('/meta', publicCache(45), getContactMeta)
 router.put('/meta', ...canManage, upsertContactMeta)
 router.put('/', ...canManage, upsertContactPage)
 

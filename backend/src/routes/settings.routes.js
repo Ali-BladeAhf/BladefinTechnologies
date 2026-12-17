@@ -4,12 +4,18 @@ import {
   listSettings,
   upsertSetting,
 } from '../controllers/settings.controller.js'
-import { protectCms, requirePermission } from '../middleware/auth.js'
+import {
+  optionalCmsAuth,
+  protectCms,
+  requirePermission,
+} from '../middleware/auth.js'
+import { publicCache } from '../middleware/publicCache.js'
 
 const router = Router()
 const canManage = [protectCms, requirePermission('settings.write')]
 
-router.get('/', listSettings)
+// Public: allowlisted branding/contact keys only. CMS JWT unlocks full list.
+router.get('/', publicCache(60), optionalCmsAuth, listSettings)
 router.put('/', ...canManage, upsertSetting)
 router.delete('/:key', ...canManage, deleteSetting)
 

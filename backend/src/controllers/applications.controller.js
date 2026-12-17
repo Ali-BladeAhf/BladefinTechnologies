@@ -3,6 +3,7 @@ import path from 'path'
 import Application from '../models/Application.js'
 import env from '../config/env.js'
 import { sendCareersApplicationEmail } from '../services/mailer.js'
+import { parseListLimit, parseListSkip } from '../utils/queryLimits.js'
 
 function normalizeApplicationPayload(body = {}) {
   return {
@@ -92,7 +93,13 @@ export async function listApplications(req, res, next) {
   try {
     const filter = {}
     if (req.query.status) filter.status = req.query.status
-    const applications = await Application.find(filter).sort({ createdAt: -1 })
+    const limit = parseListLimit(req.query, { defaultLimit: 100 })
+    const skip = parseListSkip(req.query)
+    const applications = await Application.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean()
     res.json({ success: true, count: applications.length, data: applications })
   } catch (err) {
     next(err)

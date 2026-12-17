@@ -6,7 +6,7 @@ export async function listPages(req, res, next) {
     if (req.query.status) filter.status = req.query.status
     if (req.query.template) filter.template = req.query.template
 
-    const pages = await Page.find(filter).sort({ updatedAt: -1 })
+    const pages = await Page.find(filter).sort({ updatedAt: -1 }).lean()
     res.json({ success: true, count: pages.length, data: pages })
   } catch (err) {
     next(err)
@@ -15,7 +15,7 @@ export async function listPages(req, res, next) {
 
 export async function getPageBySlug(req, res, next) {
   try {
-    const page = await Page.findOne({ slug: req.params.slug })
+    const page = await Page.findOne({ slug: req.params.slug }).lean()
     if (!page) {
       return res.status(404).json({ success: false, message: 'Page not found' })
     }

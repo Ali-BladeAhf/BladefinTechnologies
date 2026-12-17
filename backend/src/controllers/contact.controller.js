@@ -86,7 +86,7 @@ export async function getContactPage(req, res, next) {
     await Promise.all(
       CONTACT_SECTION_KEYS.map(async (key) => {
         const Model = getSectionModel(key)
-        const doc = await Model.findOne({ sectionKey: key })
+        const doc = await Model.findOne({ sectionKey: key }).lean()
         if (doc) sections[key] = toSectionPayload(doc)
       })
     )

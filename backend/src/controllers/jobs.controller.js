@@ -1,4 +1,5 @@
 import Job from '../models/Job.js'
+import { parseListLimit, parseListSkip } from '../utils/queryLimits.js'
 
 function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -20,6 +21,20 @@ export async function listJobs(req, res, next) {
     const name = String(req.query.name || '').trim()
     const search = String(req.query.search || req.query.q || '').trim()
 
+    // Cap regex length to avoid ReDoS-style expensive queries.
+    if (name && name.length > 80) {
+      return res.status(400).json({
+        success: false,
+        message: 'Search term is too long.',
+      })
+    }
+    if (search && search.length > 80) {
+      return res.status(400).json({
+        success: false,
+        message: 'Search term is too long.',
+      })
+    }
+
     if (name) {
       const nameRx = new RegExp(escapeRegex(name), 'i')
       filter.title = nameRx
@@ -36,7 +51,13 @@ export async function listJobs(req, res, next) {
       ]
     }
 
-    const jobs = await Job.find(filter).sort({ order: 1, createdAt: -1 })
+    const limit = parseListLimit(req.query, { defaultLimit: 100 })
+    const skip = parseListSkip(req.query)
+    const jobs = await Job.find(filter)
+      .sort({ order: 1, createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean()
     res.json({ success: true, count: jobs.length, data: jobs })
   } catch (err) {
     next(err)

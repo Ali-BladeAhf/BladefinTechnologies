@@ -6,13 +6,18 @@ import {
   listServices,
   updateService,
 } from '../controllers/services.controller.js'
-import { protectCms, requirePermission } from '../middleware/auth.js'
+import {
+  optionalCmsAuth,
+  protectCms,
+  requirePermission,
+} from '../middleware/auth.js'
+import { publicCache } from '../middleware/publicCache.js'
 
 const router = Router()
 const canManage = [protectCms, requirePermission('services.write')]
 
-router.get('/', listServices)
-router.get('/:slug', getServiceBySlug)
+router.get('/', publicCache(60), optionalCmsAuth, listServices)
+router.get('/:slug', publicCache(60), getServiceBySlug)
 router.post('/', ...canManage, createService)
 router.put('/:id', ...canManage, updateService)
 router.delete('/:id', ...canManage, deleteService)

@@ -6,7 +6,7 @@ export async function listContent(req, res, next) {
     if (req.query.status) filter.status = req.query.status
     else if (!req.user) filter.status = 'published'
 
-    const items = await Content.find(filter).sort({ key: 1 })
+    const items = await Content.find(filter).sort({ key: 1 }).lean()
     res.json({ success: true, count: items.length, data: items })
   } catch (err) {
     next(err)
@@ -18,7 +18,7 @@ export async function getContentByKey(req, res, next) {
     const filter = { key: req.params.key.toLowerCase() }
     if (!req.user) filter.status = 'published'
 
-    const item = await Content.findOne(filter)
+    const item = await Content.findOne(filter).lean()
     if (!item) {
       return res.status(404).json({ success: false, message: 'Content not found' })
     }

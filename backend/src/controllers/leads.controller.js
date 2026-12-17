@@ -1,5 +1,6 @@
 import Lead from '../models/Lead.js'
 import { sendContactEnquiryEmail } from '../services/mailer.js'
+import { parseListLimit, parseListSkip } from '../utils/queryLimits.js'
 
 function normalizeContactPayload(body = {}) {
   return {
@@ -80,7 +81,13 @@ export async function listLeads(req, res, next) {
   try {
     const filter = {}
     if (req.query.status) filter.status = req.query.status
-    const leads = await Lead.find(filter).sort({ createdAt: -1 })
+    const limit = parseListLimit(req.query, { defaultLimit: 100 })
+    const skip = parseListSkip(req.query)
+    const leads = await Lead.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean()
     res.json({ success: true, count: leads.length, data: leads })
   } catch (err) {
     next(err)

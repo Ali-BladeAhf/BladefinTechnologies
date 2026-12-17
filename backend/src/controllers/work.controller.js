@@ -67,7 +67,7 @@ export async function getWorkPage(req, res, next) {
     await Promise.all(
       WORK_SECTION_KEYS.map(async (key) => {
         const Model = getSectionModel(key)
-        const doc = await Model.findOne({ sectionKey: key })
+        const doc = await Model.findOne({ sectionKey: key }).lean()
         if (doc) sections[key] = toSectionPayload(doc)
       })
     )

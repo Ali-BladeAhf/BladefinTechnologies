@@ -5,10 +5,11 @@ import {
 } from '../controllers/applications.controller.js'
 import { protect, requirePermission } from '../middleware/auth.js'
 import { applicationUpload } from '../middleware/applicationUpload.js'
+import { formLimiter } from '../middleware/rateLimit.js'
 
 const router = Router()
 
-router.post('/', applicationUpload.single('cv'), createApplication)
+router.post('/', formLimiter, applicationUpload.single('cv'), createApplication)
 router.get(
   '/',
   protect,
