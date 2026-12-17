@@ -36,6 +36,7 @@ import { useToast } from '../../components/toast/ToastProvider'
 import { isValidEmail, toastIfInvalid } from '../../lib/formToast'
 import CmsConfirmDialog from './CmsConfirmDialog'
 import CmsSessionGuard from './CmsSessionGuard'
+import CmsPreloader from './CmsPreloader'
 import '../styles/CmsHome.css'
 import '../styles/CmsAuth.css'
 
@@ -296,6 +297,7 @@ function AuthShell({
   const logoSrc = resolveMediaUrl(siteLogo) || assetSrc(logoFallback)
 
   return (
+    <CmsPreloader>
     <AppParticlesProvider>
       <div className="cms-auth">
         <ParticlesBackground
@@ -388,6 +390,7 @@ function AuthShell({
         </div>
       </div>
     </AppParticlesProvider>
+    </CmsPreloader>
   )
 }
 
