@@ -5,28 +5,7 @@ import { useAppSelector } from '../store/hooks'
 import { resolveMediaUrl } from '../lib/mediaUrl'
 import { selectSiteFavicon } from '../store/slices/siteSettingsSlice'
 
-const DEFAULT_ICONS = [
-  {
-    rel: 'icon',
-    href: '/images/logos/favicon-48.png',
-    attrs: { sizes: '48x48', type: 'image/png' },
-  },
-  {
-    rel: 'icon',
-    href: '/images/logos/favicon-32.png',
-    attrs: { sizes: '32x32', type: 'image/png' },
-  },
-  {
-    rel: 'icon',
-    href: '/images/logos/favicon-192.png',
-    attrs: { sizes: '192x192', type: 'image/png' },
-  },
-  {
-    rel: 'apple-touch-icon',
-    href: '/images/logos/apple-touch-icon.png',
-    attrs: { sizes: '180x180' },
-  },
-]
+const DEFAULT_FAVICON = '/images/logos/favicon-512.png'
 
 function upsertIconLink(rel, href, attrs = {}) {
   if (!href) return
@@ -47,7 +26,7 @@ function upsertIconLink(rel, href, attrs = {}) {
 
 /**
  * Keeps document icons aligned with CMS Settings when a custom favicon is set.
- * Defaults stay on the brand 48×48 PNG Google prefers for Search.
+ * Default is the single brand mark at favicon-512.png.
  */
 export default function SiteFavicon() {
   const favicon = useAppSelector(selectSiteFavicon)
@@ -60,17 +39,14 @@ export default function SiteFavicon() {
       href.endsWith('/favicon.ico') ||
       href.endsWith('/favicon.svg')
 
-    if (isDefault) {
-      DEFAULT_ICONS.forEach(({ rel, href: iconHref, attrs }) => {
-        upsertIconLink(rel, iconHref, attrs)
-      })
-      upsertIconLink('shortcut icon', '/images/logos/favicon-48.png')
-      return
-    }
+    const iconHref = isDefault ? DEFAULT_FAVICON : href
 
-    upsertIconLink('icon', href, { sizes: '48x48', type: 'image/png' })
-    upsertIconLink('shortcut icon', href)
-    upsertIconLink('apple-touch-icon', href, { sizes: '180x180' })
+    upsertIconLink('icon', iconHref, {
+      sizes: '512x512',
+      type: 'image/png',
+    })
+    upsertIconLink('shortcut icon', iconHref)
+    upsertIconLink('apple-touch-icon', iconHref, { sizes: '512x512' })
   }, [favicon])
 
   return null

@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Bladefin Technologies">
-  <circle cx="32" cy="32" r="32" fill="#003a3e"/>
-  <circle cx="32" cy="32" r="28" fill="none" stroke="#0ea0a5" stroke-width="2"/>
-  <path fill="#ffffff" d="M22 16h12.2c7.4 0 12.3 3.8 12.3 10.2 0 4.2-2.2 7.4-5.8 9l6.9 12.6h-7.2L33.6 36.2H28.4V48H22V16zm6.4 14.8h5.4c3.3 0 5.3-1.6 5.3-4.3s-2-4.2-5.3-4.2h-5.4v8.5z"/>
-</svg>
