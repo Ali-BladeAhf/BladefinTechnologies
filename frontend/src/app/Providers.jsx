@@ -18,7 +18,7 @@ export default function Providers({ children }) {
         <SiteFavicon />
         <ConsentProvider>
           <SmoothScroll>
-            <ContentGate requireServices>
+            <ContentGate>
               {children}
               <SiteFooter />
             </ContentGate>

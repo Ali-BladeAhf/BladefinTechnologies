@@ -1,0 +1,67 @@
+# Bladefin Technologies — Render Blueprint (API only)
+# Apply from Render Dashboard → New → Blueprint, or create the Web Service
+# manually with the same settings. Free/Starter plans can incur cost —
+# confirm the plan in the dashboard before create.
+#
+# Does not change DNS. Custom domain api.bladefintechnologies.com is added
+# later in Phase 6 after you confirm.
+
+services:
+  - type: web
+    name: bladefin-api
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_TARGET
+        value: atlas
+      - key: MONGODB_URI_ATLAS
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
+      - key: CLIENT_URLS
+        sync: false
+      - key: CMS_API_KEY
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_SECURE
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: SMTP_FROM_NAME
+        sync: false
+      - key: SMTP_TO
+        sync: false
+      - key: MAILBOX_PROVIDER
+        sync: false
+      - key: MAILBOX_ADDRESS
+        sync: false
+      - key: MAILBOX_OWNER
+        sync: false
+      - key: IMAP_HOST
+        sync: false
+      - key: IMAP_PORT
+        sync: false
+      - key: IMAP_SECURE
+        sync: false
+      - key: IMAP_USER
+        sync: false
+      - key: IMAP_PASS
+        sync: false

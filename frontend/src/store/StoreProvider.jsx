@@ -19,17 +19,27 @@ export default function StoreProvider({ children }) {
 
   if (!storeRef.current) {
     storeRef.current = makeStore()
-    // Public store starts empty — hydrate from API only.
-    storeRef.current.dispatch(fetchSiteSettings())
-    storeRef.current.dispatch(fetchServices())
-    storeRef.current.dispatch(fetchSiteContent())
-    storeRef.current.dispatch(fetchHomePage())
-    storeRef.current.dispatch(fetchAboutPage())
-    storeRef.current.dispatch(fetchIndustriesPage())
-    storeRef.current.dispatch(fetchWorkPage())
-    storeRef.current.dispatch(fetchContactPage())
-    storeRef.current.dispatch(fetchCareersPage())
-    storeRef.current.dispatch(fetchOpenJobs())
+    // Public store starts empty — hydrate home/nav first so the page paints
+    // before legal/location docs and off-route pages contend for the API.
+    const store = storeRef.current
+    store.dispatch(fetchSiteSettings())
+    store.dispatch(fetchServices())
+    store.dispatch(fetchHomePage())
+
+    const deferSecondary = () => {
+      store.dispatch(fetchSiteContent())
+      store.dispatch(fetchAboutPage())
+      store.dispatch(fetchIndustriesPage())
+      store.dispatch(fetchWorkPage())
+      store.dispatch(fetchContactPage())
+      store.dispatch(fetchCareersPage())
+      store.dispatch(fetchOpenJobs())
+    }
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      window.requestIdleCallback(deferSecondary, { timeout: 1500 })
+    } else {
+      setTimeout(deferSecondary, 0)
+    }
   }
 
   return <Provider store={storeRef.current}>{children}</Provider>
