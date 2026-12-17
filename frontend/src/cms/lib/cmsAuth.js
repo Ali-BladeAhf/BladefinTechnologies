@@ -12,14 +12,22 @@ const USER_KEY = 'bladefin_cms_user'
 /** Lightweight gate cookie for Next middleware (not the JWT). */
 export const CMS_GATE_COOKIE = 'bladefin_cms_gate'
 
+function gateCookieFlags() {
+  const secure =
+    typeof window !== 'undefined' && window.location.protocol === 'https:'
+      ? '; Secure'
+      : ''
+  return `Path=/; SameSite=Strict${secure}`
+}
+
 export function ensureCmsGateCookie() {
   if (typeof document === 'undefined') return
-  document.cookie = `${CMS_GATE_COOKIE}=1; Path=/; SameSite=Lax; Max-Age=${60 * 60 * 24 * 7}`
+  document.cookie = `${CMS_GATE_COOKIE}=1; ${gateCookieFlags()}; Max-Age=${60 * 60 * 8}`
 }
 
 function clearCmsGateCookie() {
   if (typeof document === 'undefined') return
-  document.cookie = `${CMS_GATE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`
+  document.cookie = `${CMS_GATE_COOKIE}=; ${gateCookieFlags()}; Max-Age=0`
 }
 
 export function getCmsToken() {

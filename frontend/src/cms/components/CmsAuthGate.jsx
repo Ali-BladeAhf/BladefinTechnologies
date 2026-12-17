@@ -628,8 +628,12 @@ export default function CmsAuthGate({ children }) {
         message: 'Current password is required.',
       },
       {
-        ok: password.length >= 8,
-        message: 'New password must be at least 8 characters.',
+        ok:
+          password.length >= 8 &&
+          /[a-zA-Z]/.test(password) &&
+          /[0-9]/.test(password),
+        message:
+          'New password must be at least 8 characters with a letter and a number.',
       },
       {
         ok: password === confirmPassword,
@@ -845,8 +849,8 @@ export default function CmsAuthGate({ children }) {
     setInfo('')
     const ok = toastIfInvalid(toast, [
       {
-        ok: password.length >= 8,
-        message: 'Password must be at least 8 characters.',
+        ok: password.length >= 8 && /[a-zA-Z]/.test(password) && /[0-9]/.test(password),
+        message: 'Password must be at least 8 characters with a letter and a number.',
       },
       {
         ok: password === confirmPassword,
@@ -965,8 +969,8 @@ export default function CmsAuthGate({ children }) {
     setInfo('')
     const ok = toastIfInvalid(toast, [
       {
-        ok: password.length >= 8,
-        message: 'Password must be at least 8 characters.',
+        ok: password.length >= 8 && /[a-zA-Z]/.test(password) && /[0-9]/.test(password),
+        message: 'Password must be at least 8 characters with a letter and a number.',
       },
       {
         ok: password === confirmPassword,
