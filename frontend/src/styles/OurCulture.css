@@ -82,7 +82,7 @@
   width: 2.15rem;
   height: 2.15rem;
   margin-top: 0.1rem;
-  border-radius: 0.55rem;
+  border-radius: 50%;
   color: var(--culture-accent);
   background: rgba(10, 138, 143, 0.1);
   box-shadow: 0 0 0 1px rgba(10, 138, 143, 0.18);

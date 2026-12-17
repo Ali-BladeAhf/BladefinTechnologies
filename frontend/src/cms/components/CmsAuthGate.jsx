@@ -283,10 +283,9 @@ function OtpInput({ value, onChange, disabled = false, autoFocus = true }) {
 
 function AuthShell({
   badge,
-  introTitle,
-  introText,
+  introTitleInk,
+  introTitleAccent,
   caption,
-  formTitle,
   formText,
   formIcon,
   onBack,
@@ -326,8 +325,6 @@ function AuthShell({
               <div className="cms-auth__badge-wrap">
                 <span className="cms-auth__badge">{badge}</span>
               </div>
-              <h1 className="cms-auth__intro-title">{introTitle}</h1>
-              <p className="cms-auth__intro-text">{introText}</p>
               <div className="cms-auth__stage" aria-hidden="true">
                 <span className="cms-auth__stage-glow" />
                 <figure className="cms-auth__shot cms-auth__shot--primary">
@@ -357,30 +354,37 @@ function AuthShell({
             </aside>
 
             <div className="cms-auth__form-col">
-              <div
-                className={`cms-auth__form-head${
-                  formIcon ? ' cms-auth__form-head--with-icon' : ''
-                }${onBack ? ' cms-auth__form-head--with-back' : ''}`}
-              >
-                {onBack ? (
-                  <button
-                    type="button"
-                    className="cms-auth__back-icon"
-                    onClick={onBack}
-                    aria-label="Go back"
-                  >
-                    <AppIcon icon="lucide:arrow-left" size={18} />
-                  </button>
-                ) : null}
-                {formIcon ? (
-                  <span className="cms-auth__change-icon" aria-hidden="true">
-                    <AppIcon icon={formIcon} size={20} />
-                  </span>
+              <div className="cms-auth__form-head">
+                {(onBack || formIcon) ? (
+                  <div className="cms-auth__form-head-tools">
+                    {onBack ? (
+                      <button
+                        type="button"
+                        className="cms-auth__back-icon"
+                        onClick={onBack}
+                        aria-label="Go back"
+                      >
+                        <AppIcon icon="lucide:arrow-left" size={18} />
+                      </button>
+                    ) : null}
+                    {formIcon ? (
+                      <span className="cms-auth__change-icon" aria-hidden="true">
+                        <AppIcon icon={formIcon} size={20} />
+                      </span>
+                    ) : null}
+                  </div>
                 ) : null}
                 <div className="cms-auth__form-head-copy">
-                  <h2 className="cms-auth__form-title">{formTitle}</h2>
+                  <h1 className="cms-auth__intro-title">
+                    <span className="cms-auth__intro-title-ink">
+                      {introTitleInk}
+                    </span>
+                    <span className="cms-auth__intro-title-accent">
+                      {introTitleAccent}
+                    </span>
+                  </h1>
                   {formText ? (
-                    <p className="cms-auth__form-text">{formText}</p>
+                    <p className="cms-auth__intro-text">{formText}</p>
                   ) : null}
                 </div>
               </div>
@@ -1029,10 +1033,9 @@ export default function CmsAuthGate({ children }) {
     return (
       <AuthShell
         badge="CMS"
-        introTitle="Update password"
-        introText="Keep your CMS account secure by choosing a strong password you have not used elsewhere."
+        introTitleInk="Update"
+        introTitleAccent="Password"
         caption="Signed-in staff can update credentials without leaving the auth screen."
-        formTitle="Update password"
         formText="Enter your current password and choose a new one."
         formIcon="lucide:key-round"
         onBack={goDashboard}
@@ -1088,24 +1091,15 @@ export default function CmsAuthGate({ children }) {
       return (
         <AuthShell
           badge="CMS"
-          introTitle="Reset password"
-          introText="Verify your email with a one-time code, then choose a new password for your CMS account."
+          introTitleInk="Reset"
+          introTitleAccent="Password"
           caption="Secure access for Bladefin CMS roles and staff."
-          formTitle="Reset password"
           formText={
             forgotStep === 0
               ? "Enter your email and we'll send you a verification code."
               : forgotStep === 1
                 ? `Enter the 6-digit code sent to ${email || 'your email'}`
                 : 'Enter and confirm your new password to finish.'
-          }
-          onBack={
-            forgotStep === 0
-              ? goLogin
-              : () => {
-                  setForgotStep((s) => Math.max(0, s - 1))
-                  setError('')
-                }
           }
         >
           <AuthSteps steps={FORGOT_STEPS} activeIndex={forgotStep} />
@@ -1139,6 +1133,15 @@ export default function CmsAuthGate({ children }) {
                   <span className="cms-shell__btn-arrow">→</span>
                 </span>
               </button>
+              <div className="cms-auth__links cms-auth__links--center">
+                <button
+                  type="button"
+                  className="cms-auth__link cms-auth__link--nav"
+                  onClick={goLogin}
+                >
+                  Return to sign in
+                </button>
+              </div>
             </form>
           ) : null}
 
@@ -1185,6 +1188,18 @@ export default function CmsAuthGate({ children }) {
                   <span className="cms-shell__btn-arrow">→</span>
                 </span>
               </button>
+              <div className="cms-auth__links cms-auth__links--center">
+                <button
+                  type="button"
+                  className="cms-auth__link cms-auth__link--nav"
+                  onClick={() => {
+                    setForgotStep((s) => Math.max(0, s - 1))
+                    setError('')
+                  }}
+                >
+                  Previous step
+                </button>
+              </div>
             </form>
           ) : null}
 
@@ -1221,6 +1236,18 @@ export default function CmsAuthGate({ children }) {
                   <span className="cms-shell__btn-arrow">→</span>
                 </span>
               </button>
+              <div className="cms-auth__links cms-auth__links--center">
+                <button
+                  type="button"
+                  className="cms-auth__link cms-auth__link--nav"
+                  onClick={() => {
+                    setForgotStep((s) => Math.max(0, s - 1))
+                    setError('')
+                  }}
+                >
+                  Previous step
+                </button>
+              </div>
             </form>
           ) : null}
         </AuthShell>
@@ -1231,12 +1258,9 @@ export default function CmsAuthGate({ children }) {
       return (
         <AuthShell
           badge="CMS"
-          introTitle="Activate account"
-          introText="Enter the OTP from your invite email, then set the credentials you’ll use to sign in."
+          introTitleInk="Activate"
+          introTitleAccent="Account"
           caption="Staff invites expire after 30 minutes. You can resend a new code anytime."
-          formTitle={
-            activateStep === 0 ? 'Activate account' : 'Set sign-in credentials'
-          }
           formText={
             activateStep === 0
               ? `Enter the 6-digit code sent to ${email || 'your email'}`
@@ -1360,11 +1384,10 @@ export default function CmsAuthGate({ children }) {
     return (
       <AuthShell
         badge="CMS"
-        introTitle="Sign in"
-        introText="Access the Bladefin content management system with your staff account credentials."
+        introTitleInk="Sign"
+        introTitleAccent="In"
         caption="Human-led delivery for Dynamics, Salesforce, Power Platform, and cloud roles."
-        formTitle="Sign in"
-        formText="Enter your email and password. Fields marked are required."
+        formText="Enter your email and password to continue."
       >
         <form className="cms-auth__form" noValidate onSubmit={handleLogin}>
           <label
