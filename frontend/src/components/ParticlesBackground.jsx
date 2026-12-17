@@ -65,6 +65,57 @@ export const heroParticleOptions = {
   },
 }
 
+/** Light full-viewport constellation for the first-load site preloader. */
+export const preloaderParticleOptions = {
+  fullScreen: { enable: false },
+  background: { color: { value: 'transparent' } },
+  fpsLimit: 60,
+  detectRetina: true,
+  particles: {
+    number: {
+      value: 68,
+      density: { enable: true, width: 1100, height: 900 },
+    },
+    color: { value: ['#0a8a8f', '#1a6b70', '#04565a'] },
+    links: {
+      enable: true,
+      color: '#1a6b70',
+      distance: 135,
+      opacity: 0.28,
+      width: 0.75,
+    },
+    move: {
+      enable: true,
+      speed: 0.8,
+      direction: 'none',
+      random: true,
+      straight: false,
+      outModes: { default: 'out' },
+    },
+    opacity: { value: { min: 0.28, max: 0.62 } },
+    size: { value: { min: 1, max: 2.3 } },
+  },
+  interactivity: {
+    detectsOn: 'window',
+    events: {
+      onHover: {
+        enable: true,
+        mode: 'grab',
+      },
+      onClick: { enable: false },
+    },
+    modes: {
+      grab: {
+        distance: 160,
+        links: {
+          opacity: 0.55,
+          color: '#0a8a8f',
+        },
+      },
+    },
+  },
+}
+
 export async function initParticlesEngine(engine) {
   await loadSlim(engine)
 }
