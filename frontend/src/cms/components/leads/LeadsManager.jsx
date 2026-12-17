@@ -70,12 +70,26 @@ export default function LeadsManager() {
   const [replyText, setReplyText] = useState('')
   const [replyCollapsed, setReplyCollapsed] = useState(false)
   const menuRef = useRef(null)
+  const replyPanelRef = useRef(null)
+  const replyInputRef = useRef(null)
   const prevLeadIdsRef = useRef(null)
   const leadsRef = useRef([])
 
   useEffect(() => {
     leadsRef.current = leads
   }, [leads])
+
+  // Reply icon / Reply button: move focus to the reply point
+  useEffect(() => {
+    if (!replyOpen || replyCollapsed || !selected) return undefined
+    const panel = replyPanelRef.current
+    if (!panel) return undefined
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    const timer = window.setTimeout(() => {
+      replyInputRef.current?.focus({ preventScroll: true })
+    }, 220)
+    return () => window.clearTimeout(timer)
+  }, [replyOpen, replyCollapsed, selected?._id])
 
   useEffect(() => {
     function onPointerDown(event) {
@@ -277,9 +291,19 @@ export default function LeadsManager() {
       toast.error('This lead has no email address.')
       return
     }
+    const alreadyOpen = replyOpen && !replyCollapsed
     setReplyOpen(true)
     setReplyCollapsed(false)
-    setReplyText('')
+    if (!alreadyOpen) setReplyText('')
+    if (alreadyOpen) {
+      replyPanelRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+      })
+      window.setTimeout(() => {
+        replyInputRef.current?.focus({ preventScroll: true })
+      }, 220)
+    }
   }
 
   async function sendLeadReply(event) {
@@ -523,6 +547,7 @@ export default function LeadsManager() {
 
           {replyOpen ? (
             <form
+              ref={replyPanelRef}
               className={`cms-mailbox__reply-panel${
                 replyCollapsed ? ' is-collapsed' : ''
               }`}
@@ -561,6 +586,7 @@ export default function LeadsManager() {
                   </p>
                   <label className="cms-mailbox__reply-field">
                     <textarea
+                      ref={replyInputRef}
                       className="cms-mailbox__reply-input"
                       rows={5}
                       placeholder="Write your reply..."
