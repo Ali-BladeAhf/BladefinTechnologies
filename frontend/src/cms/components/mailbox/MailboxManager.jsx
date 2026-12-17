@@ -228,6 +228,8 @@ export default function MailboxManager() {
   const [replyHint, setReplyHint] = useState('')
   const attachInputRef = useRef(null)
   const replyAttachRef = useRef(null)
+  const replyPanelRef = useRef(null)
+  const replyInputRef = useRef(null)
   const router = useRouter()
   const searchParams = useSearchParams()
   const draftTimerRef = useRef(null)
@@ -364,6 +366,21 @@ export default function MailboxManager() {
   }
 
   closeComposeWithMotionRef.current = closeComposeWithMotion
+
+  // Reply icon / Reply buttons: move focus to the reply point
+  const replyFocusKey = inlineReply
+    ? `${inlineReply.messageId}:${inlineReply.mode}`
+    : ''
+  useEffect(() => {
+    if (!replyFocusKey || replyCollapsed) return undefined
+    const panel = replyPanelRef.current
+    if (!panel) return undefined
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    const timer = window.setTimeout(() => {
+      replyInputRef.current?.focus({ preventScroll: true })
+    }, 220)
+    return () => window.clearTimeout(timer)
+  }, [replyFocusKey, replyCollapsed])
 
   // Apply Now–style open animation for compose
   useEffect(() => {
@@ -1306,6 +1323,7 @@ export default function MailboxManager() {
 
             {inlineReply ? (
               <form
+                ref={replyPanelRef}
                 className={`cms-mailbox__reply-panel${
                   replyCollapsed ? ' is-collapsed' : ''
                 }`}
@@ -1363,6 +1381,7 @@ export default function MailboxManager() {
                   <>
                     <label className="cms-mailbox__reply-field">
                       <textarea
+                        ref={replyInputRef}
                         className="cms-mailbox__reply-input"
                         rows={5}
                         placeholder="Write your reply..."
