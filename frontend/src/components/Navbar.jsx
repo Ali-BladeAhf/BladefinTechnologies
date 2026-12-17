@@ -271,7 +271,11 @@ export default function Navbar() {
     .join(' ')
 
   return (
-    <>
+    <header ref={shellRef} className={shellClass}>
+      {/*
+        Loader lives in the same stacking context as the mega menu so it can
+        sit above the bar and behind the Services panel — never hide it on hover.
+      */}
       <div
         className={[
           'navbar__scroll-progress',
@@ -296,12 +300,11 @@ export default function Navbar() {
         />
       </div>
 
-      <header ref={shellRef} className={shellClass}>
-        {/*
-          Brand + toggle sit in the sliding bar. Backdrop + drawer are siblings
-          (not nested under filtered surfaces) so position:fixed stays viewport-rooted.
-        */}
-        <div className="navbar">
+      {/*
+        Brand + toggle sit in the sliding bar. Backdrop + drawer are siblings
+        (not nested under filtered surfaces) so position:fixed stays viewport-rooted.
+      */}
+      <div className="navbar">
           <Link
             className="navbar__brand"
             href="/"
@@ -491,8 +494,7 @@ export default function Navbar() {
             tabIndex={menuOpen ? 0 : -1}
             onClick={closeMenu}
           />
-        </div>
-      </header>
-    </>
+      </div>
+    </header>
   )
 }

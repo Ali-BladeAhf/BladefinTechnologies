@@ -46,7 +46,8 @@
   position: fixed;
   left: 0;
   right: 0;
-  z-index: 130;
+  /* Above .navbar (1), below .navbar__mega (140) — same shell stacking context */
+  z-index: 5;
   height: 3px;
   pointer-events: none;
   overflow: hidden;
@@ -111,8 +112,12 @@
 }
 
 .navbar {
+  /*
+   * No z-index here — a stacking context would trap .navbar__mega under the
+   * scroll loader (a shell sibling). Mega must share the shell context so it
+   * can paint above the loader while the loader stays visible on the bar.
+   */
   position: relative;
-  z-index: 1;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
@@ -339,7 +344,7 @@
   position: fixed;
   left: 50%;
   top: 3.35rem;
-  /* Above the scroll-progress loader (z-index 130) */
+  /* Above the scroll loader (z-index 5) in the same shell context */
   z-index: 140;
   width: min(56rem, calc(100vw - (2 * var(--nav-pad-x))));
   padding: 0;
