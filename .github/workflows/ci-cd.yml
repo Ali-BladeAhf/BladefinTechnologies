@@ -123,20 +123,20 @@ jobs:
       - name: Install Vercel CLI
         run: npm install --global vercel@69.4.0
 
+      # Run from repo root. The Vercel project Root Directory is already
+      # "frontend"; using working-directory: frontend would look for
+      # frontend/frontend and fail deploy.
       - name: Pull production settings
-        working-directory: frontend
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: vercel pull --yes --environment=production
 
       - name: Build for production
-        working-directory: frontend
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: vercel build --prod
 
       - name: Deploy website
-        working-directory: frontend
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: vercel deploy --prebuilt --prod
