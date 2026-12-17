@@ -44,7 +44,21 @@ function notificationKind(message = {}) {
 export default function MailboxMessageBody({ message, loading }) {
   if (loading) {
     return (
-      <div className="cms-mailbox__gmail-body is-loading">Loading message…</div>
+      <div
+        className="cms-mailbox__gmail-body is-loading"
+        aria-busy="true"
+        aria-label="Loading message"
+      >
+        <div className="cms-mailbox__body-skeleton" aria-hidden="true">
+          <span className="cms-mailbox__skel cms-mailbox__skel--line cms-mailbox__skel--lg" />
+          <span className="cms-mailbox__skel cms-mailbox__skel--line cms-mailbox__skel--md" />
+          <span className="cms-mailbox__skel cms-mailbox__skel--line cms-mailbox__skel--full" />
+          <span className="cms-mailbox__skel cms-mailbox__skel--line cms-mailbox__skel--full" />
+          <span className="cms-mailbox__skel cms-mailbox__skel--line cms-mailbox__skel--sm" />
+          <span className="cms-mailbox__skel cms-mailbox__skel--block" />
+          <span className="cms-mailbox__skel cms-mailbox__skel--line cms-mailbox__skel--md" />
+        </div>
+      </div>
     )
   }
 
