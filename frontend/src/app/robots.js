@@ -1,4 +1,4 @@
-const SITE_URL = 'https://bladefintechnologies.com'
+import { SITE_URL } from '../lib/siteSeo'
 
 export default function robots() {
   return {

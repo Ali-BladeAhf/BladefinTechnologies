@@ -20,11 +20,11 @@ import '../styles/SiteFooter.css'
 
 const quickLinks = [
   { label: 'Home', to: '/' },
-  { label: 'About', to: '/about' },
+  { label: 'About Us', to: '/about' },
   { label: 'Industries', to: '/industries' },
-  { label: 'Work', to: '/work' },
+  { label: 'Our Work', to: '/work' },
   { label: 'Careers', to: '/careers' },
-  { label: 'Contact', to: '/contact' },
+  { label: 'Contact Us', to: '/contact' },
   { label: 'FAQ', to: '/faq' },
 ]
 

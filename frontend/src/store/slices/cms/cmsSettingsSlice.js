@@ -65,7 +65,7 @@ export const SETTINGS_FIELDS = [
     group: 'general',
     label: 'Favicon',
     type: 'image',
-    defaultValue: '/images/logos/favicon.svg',
+    defaultValue: '/images/logos/favicon-48.png',
   },
   {
     key: 'contact_emails',

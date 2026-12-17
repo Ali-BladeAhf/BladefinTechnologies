@@ -80,7 +80,7 @@ function mapFromItems(items) {
     siteName: String(byKey.site_name || 'Bladefin Technologies'),
     logo: String(byKey.site_logo || '/images/logos/bladefin-logo.png').trim(),
     favicon: String(
-      byKey.site_favicon || '/images/logos/favicon.svg',
+      byKey.site_favicon || '/images/logos/favicon-48.png',
     ).trim(),
     emails:
       emails.length > 0 ? emails : ['hr@bladefintechnologies.com'],
