@@ -4,6 +4,32 @@ export const SITE_LEGAL_NAME = 'Bladefin Technologies INC'
 export const SITE_DESCRIPTION =
   'Consulting and implementation partner for Microsoft Dynamics 365, Salesforce, Cloud, Copilot, and AI.'
 export const SITE_LOGO = `${SITE_URL}/images/logos/bladefin-mark.png`
+/** Stable favicon URL Google Search prefers (≥48×48 PNG). */
+export const SITE_FAVICON = `${SITE_URL}/images/logos/favicon-48.png`
+
+/** Public service page slugs included in the sitemap. */
+export const SERVICE_SLUGS = [
+  'dynamics-365-erp',
+  'dynamics-365-crm',
+  'microsoft-power-platform',
+  'salesforce',
+  'cloud-microsoft-copilot',
+  'ai-machine-learning',
+]
+
+/** Indexable marketing / legal paths for sitemap.xml. */
+export const SITEMAP_PATHS = [
+  { path: '/', priority: 1, changeFrequency: 'weekly' },
+  { path: '/about', priority: 0.9, changeFrequency: 'monthly' },
+  { path: '/contact', priority: 0.9, changeFrequency: 'monthly' },
+  { path: '/careers', priority: 0.9, changeFrequency: 'weekly' },
+  { path: '/industries', priority: 0.85, changeFrequency: 'monthly' },
+  { path: '/work', priority: 0.85, changeFrequency: 'monthly' },
+  { path: '/faq', priority: 0.6, changeFrequency: 'monthly' },
+  { path: '/privacy', priority: 0.3, changeFrequency: 'yearly' },
+  { path: '/terms', priority: 0.3, changeFrequency: 'yearly' },
+  { path: '/cookies', priority: 0.3, changeFrequency: 'yearly' },
+]
 
 /** Primary pages Google commonly promotes as sitelinks. */
 export const SITE_NAV = [

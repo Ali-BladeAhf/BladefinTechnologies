@@ -62,6 +62,34 @@ export const metadata = {
       'max-video-preview': -1,
     },
   },
+  icons: {
+    icon: [
+      {
+        url: '/images/logos/favicon-48.png',
+        sizes: '48x48',
+        type: 'image/png',
+      },
+      {
+        url: '/images/logos/favicon-192.png',
+        sizes: '192x192',
+        type: 'image/png',
+      },
+      {
+        url: '/images/logos/favicon-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+      },
+      { url: '/favicon.ico', sizes: 'any' },
+    ],
+    shortcut: '/images/logos/favicon-48.png',
+    apple: [
+      {
+        url: '/images/logos/apple-touch-icon.png',
+        sizes: '180x180',
+        type: 'image/png',
+      },
+    ],
+  },
 }
 
 export default function RootLayout({ children }) {
