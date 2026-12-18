@@ -4,7 +4,6 @@ export const SITE_LEGAL_NAME = 'Bladefin Technologies INC'
 export const SITE_DESCRIPTION =
   'Consulting and implementation partner for Microsoft Dynamics 365, Salesforce, Cloud, Copilot, and AI.'
 export const SITE_LOGO = `${SITE_URL}/images/logos/bladefin-mark.png`
-export const SITE_FAVICON_48 = `${SITE_URL}/images/logos/favicon-512.png`
 
 /** Primary pages Google commonly promotes as sitelinks. */
 export const SITE_NAV = [

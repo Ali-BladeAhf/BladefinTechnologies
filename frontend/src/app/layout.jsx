@@ -62,17 +62,6 @@ export const metadata = {
       'max-video-preview': -1,
     },
   },
-  icons: {
-    icon: [
-      {
-        url: '/images/logos/favicon-512.png',
-        sizes: '512x512',
-        type: 'image/png',
-      },
-    ],
-    shortcut: '/images/logos/favicon-512.png',
-    apple: [{ url: '/images/logos/favicon-512.png', sizes: '512x512' }],
-  },
 }
 
 export default function RootLayout({ children }) {
