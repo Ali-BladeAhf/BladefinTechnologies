@@ -61,13 +61,6 @@ export const SETTINGS_FIELDS = [
     defaultValue: '/images/logos/bladefin-logo.png',
   },
   {
-    key: 'site_favicon',
-    group: 'general',
-    label: 'Favicon',
-    type: 'image',
-    defaultValue: '/images/logos/favicon-512.png',
-  },
-  {
     key: 'contact_emails',
     group: 'contact',
     label: 'Contact emails',

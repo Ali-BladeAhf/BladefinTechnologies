@@ -79,9 +79,6 @@ function mapFromItems(items) {
   return {
     siteName: String(byKey.site_name || 'Bladefin Technologies'),
     logo: String(byKey.site_logo || '/images/logos/bladefin-logo.png').trim(),
-    favicon: String(
-      byKey.site_favicon || '/images/logos/favicon-512.png',
-    ).trim(),
     emails:
       emails.length > 0 ? emails : ['hr@bladefintechnologies.com'],
     phones: phones.length > 0 ? phones : ['+1 (206) 590-9006'],
@@ -136,7 +133,6 @@ export const selectSitePhones = (state) => state.siteSettings.phones
 export const selectSiteSocialLinks = (state) => state.siteSettings.socialLinks
 export const selectSiteName = (state) => state.siteSettings.siteName
 export const selectSiteLogo = (state) => state.siteSettings.logo
-export const selectSiteFavicon = (state) => state.siteSettings.favicon
 
 export function phoneToTel(phone) {
   const raw = String(phone || '').trim()

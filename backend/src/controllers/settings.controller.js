@@ -4,7 +4,6 @@ import Setting from '../models/Setting.js'
 const PUBLIC_SETTING_KEYS = new Set([
   'site_name',
   'site_logo',
-  'site_favicon',
   'contact_emails',
   'contact_email',
   'contact_phones',
