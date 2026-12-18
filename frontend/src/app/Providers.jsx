@@ -3,7 +3,6 @@
 import StoreProvider from '../store/StoreProvider'
 import SmoothScroll from '../components/SmoothScroll'
 import ScrollToTop from '../components/ScrollToTop'
-import SiteFavicon from '../components/SiteFavicon'
 import SiteFooter from '../components/SiteFooter'
 import ContentGate from '../components/ContentGate'
 import { ConsentProvider } from '../consent/ConsentProvider'
@@ -15,7 +14,6 @@ export default function Providers({ children }) {
   return (
     <StoreProvider>
       <ToastProvider>
-        <SiteFavicon />
         <ConsentProvider>
           <SmoothScroll>
             <ContentGate>
