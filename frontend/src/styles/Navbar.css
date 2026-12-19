@@ -922,7 +922,7 @@
     align-items: center;
     gap: 0.65rem;
     min-height: 0;
-    padding: 0.55rem 0.35rem;
+    padding: 0.55rem 0;
     border-radius: 0;
     /* Match main drawer link dividers */
     border-bottom: 1px solid rgba(0, 58, 62, 0.08) !important;
@@ -930,6 +930,19 @@
 
   .navbar__mega-card:hover {
     transform: none;
+  }
+
+  /* Keep the compact drawer rows; selected/hover wash must not add a second bar */
+  .navbar__mega-card::before {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .navbar__links a.navbar__mega-card::after,
+  .navbar__links a.navbar__mega-card.is-active::after,
+  .navbar__links a.navbar__mega-card:hover::after,
+  .navbar__links a.navbar__mega-card:focus-visible::after {
+    display: none;
   }
 
   .navbar__item--mega::after {
@@ -1033,6 +1046,10 @@
   .navbar__links a {
     padding: 0.5rem 0;
     font-size: 0.8rem;
+  }
+
+  .navbar__mega-card {
+    padding: 0.5rem 0;
   }
 
   .navbar__cta {
