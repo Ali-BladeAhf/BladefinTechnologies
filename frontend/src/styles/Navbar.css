@@ -484,12 +484,9 @@
   transition: border-color 0.35s ease, box-shadow 0.35s ease;
 }
 
-.navbar__mega-logo {
+.navbar__mega-glyph {
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center;
+  color: var(--nav-brand);
 }
 
 .navbar__mega-card:hover .navbar__mega-icon,

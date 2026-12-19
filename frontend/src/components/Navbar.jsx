@@ -9,6 +9,7 @@ import StairsIcon from './StairsIcon'
 import logoFallback from '../assets/bladefin-logo.png'
 import { assetSrc } from '../lib/asset'
 import { resolveMediaUrl } from '../lib/mediaUrl'
+import { resolveServiceIcon } from '../lib/serviceIcons'
 import { useAppSelector } from '../store/hooks'
 import {
   selectSiteLogo,
@@ -45,7 +46,7 @@ export default function Navbar() {
     id: service.id,
     path: service.path,
     title: service.title,
-    logo: service.logo,
+    icon: resolveServiceIcon(service.slug, service.icon),
   }))
   const compactSocial = socialLinks.length > 1
   const [menuOpen, setMenuOpen] = useState(false)
@@ -396,7 +397,7 @@ export default function Navbar() {
                           </div>
 
                           <ul className="navbar__mega-grid">
-                            {serviceLinks.map(({ id, path, logo: serviceLogo, title }) => (
+                            {serviceLinks.map(({ id, path, icon, title }) => (
                               <li key={id}>
                                 <Link
                                   className="navbar__mega-card"
@@ -404,10 +405,11 @@ export default function Navbar() {
                                   onClick={closeMenu}
                                 >
                                   <span className="navbar__mega-icon" aria-hidden="true">
-                                    <img
-                                      className="navbar__mega-logo"
-                                      src={serviceLogo.src}
-                                      alt=""
+                                    <AppIcon
+                                      icon={icon}
+                                      size={16}
+                                      strokeWidth={1.6}
+                                      className="navbar__mega-glyph"
                                     />
                                   </span>
                                   <span className="navbar__mega-title">{title}</span>

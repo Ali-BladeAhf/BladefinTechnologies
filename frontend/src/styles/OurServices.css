@@ -177,12 +177,9 @@
   flex-shrink: 0;
 }
 
-.our-services__logo {
+.our-services__glyph {
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center;
+  color: var(--services-brand);
 }
 
 .our-services__body {

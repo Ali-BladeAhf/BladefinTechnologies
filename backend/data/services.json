@@ -24,9 +24,10 @@
         "detail": "GP & upgrades"
       }
     ],
-    "logo": {
-      "src": "https://api.iconify.design/simple-icons/dynamics365.svg?height=256&color=%23002050",
-      "alt": "Microsoft Dynamics 365 logo"
+    "icon": "lucide:calculator",
+    "heroImage": {
+      "src": "https://images.unsplash.com/photo-1554224154-26032ffc0d07?auto=format&fit=crop&w=1400&q=80",
+      "alt": "Finance documents and planning for Dynamics 365 ERP"
     },
     "overview": {
       "eyebrow": "Practice focus",
@@ -140,9 +141,10 @@
         "detail": "On-site delivery"
       }
     ],
-    "logo": {
-      "src": "https://api.iconify.design/thesvg-color/microsoft-dynamics-365.svg?height=256",
-      "alt": "Microsoft Dynamics 365 logo"
+    "icon": "lucide:users",
+    "heroImage": {
+      "src": "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1400&q=80",
+      "alt": "Customer and sales teams collaborating on Dynamics 365 CRM"
     },
     "overview": {
       "eyebrow": "Practice focus",
@@ -298,9 +300,10 @@
         "detail": "Analytics"
       }
     ],
-    "logo": {
-      "src": "https://api.iconify.design/simple-icons/powerapps.svg?color=%23744800",
-      "alt": "Microsoft Power Platform logo"
+    "icon": "lucide:workflow",
+    "heroImage": {
+      "src": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=80",
+      "alt": "Analytics dashboard for Microsoft Power Platform apps and automation"
     },
     "overview": {
       "eyebrow": "Practice focus",
@@ -436,9 +439,10 @@
         "detail": "Portals"
       }
     ],
-    "logo": {
-      "src": "https://api.iconify.design/logos/salesforce.svg?height=256",
-      "alt": "Salesforce logo"
+    "icon": "lucide:cloud",
+    "heroImage": {
+      "src": "https://images.unsplash.com/photo-1556761175-4b46a572b786?auto=format&fit=crop&w=1400&q=80",
+      "alt": "Sales and service teams working together on Salesforce CRM"
     },
     "overview": {
       "eyebrow": "Practice focus",
@@ -574,9 +578,10 @@
         "detail": "Connected systems"
       }
     ],
-    "logo": {
-      "src": "https://api.iconify.design/thesvg-color/microsoft-copilot.svg?height=256",
-      "alt": "Microsoft Copilot logo"
+    "icon": "lucide:cloud-cog",
+    "heroImage": {
+      "src": "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=1400&q=80",
+      "alt": "Cloud infrastructure for Azure and Microsoft Copilot delivery"
     },
     "overview": {
       "eyebrow": "Practice focus",
@@ -716,9 +721,10 @@
         "detail": "Platform ready"
       }
     ],
-    "logo": {
-      "src": "https://api.iconify.design/devicon/tensorflow.svg?height=256",
-      "alt": "TensorFlow logo"
+    "icon": "lucide:sparkles",
+    "heroImage": {
+      "src": "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1400&q=80",
+      "alt": "Applied AI and machine learning work for enterprise teams"
     },
     "overview": {
       "eyebrow": "Practice focus",

@@ -413,6 +413,8 @@ async function importServices(services) {
         ctaLabel: s.ctaLabel,
         path: s.path || `/services/${s.slug}`,
         logo: s.logo,
+        icon: s.icon || '',
+        heroImage: s.heroImage || { src: '', alt: '' },
         panelImage: s.panelImage || '',
         signals: s.signals || [],
         overview,

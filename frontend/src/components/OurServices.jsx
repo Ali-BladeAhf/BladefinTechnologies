@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import AppIcon from './AppIcon'
+import { resolveServiceIcon } from '../lib/serviceIcons'
 import { useAppSelector } from '../store/hooks'
 import { selectOurServicesSection } from '../store/slices/home/ourServicesSlice'
 import '../styles/OurServices.css'
@@ -171,10 +173,10 @@ export default function OurServices() {
   const services = serviceCatalog.map((service) => ({
     id: service.id,
     path: service.path,
-    logo: service.logo,
+    icon: resolveServiceIcon(service.slug, service.icon),
     title: service.title,
     text: service.summary,
-    image: service.panelImage || service.logo?.src || '',
+    image: service.panelImage || '',
   }))
 
   useEffect(() => {
@@ -210,7 +212,7 @@ export default function OurServices() {
 
       <div className="our-services__viewport">
         <ul ref={trackRef} className="our-services__track">
-          {services.map(({ id, path, logo: serviceLogo, title, text, image }, i) => (
+          {services.map(({ id, path, icon, title, text, image }, i) => (
             <li key={title} id={id} className="our-services__panel">
               <div className="our-services__panel-media" aria-hidden="true">
                 <img
@@ -227,10 +229,11 @@ export default function OurServices() {
               </span>
 
               <span className="our-services__icon" aria-hidden="true">
-                <img
-                  className="our-services__logo"
-                  src={serviceLogo.src}
-                  alt=""
+                <AppIcon
+                  icon={icon}
+                  size={22}
+                  strokeWidth={1.6}
+                  className="our-services__glyph"
                 />
               </span>
 

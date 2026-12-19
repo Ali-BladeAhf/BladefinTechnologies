@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import gsap from 'gsap'
 import ParticlesBackground from './ParticlesBackground'
+import { resolveMediaUrl } from '../lib/mediaUrl'
 import '../styles/ServiceHero.css'
 
 export default function ServiceHero({ service }) {
@@ -16,8 +17,11 @@ export default function ServiceHero({ service }) {
     text,
     ctaLabel,
     signals,
-    logo,
+    heroImage,
+    panelImage,
   } = service
+  const heroSrc = resolveMediaUrl(heroImage?.src || panelImage || '')
+  const heroAlt = heroImage?.alt || `${service.title} visual`
 
   useEffect(() => {
     const section = sectionRef.current
@@ -29,7 +33,7 @@ export default function ServiceHero({ service }) {
       section,
     )
     const mediaBits = gsap.utils.toArray(
-      '.service-hero__logo-card, .service-hero__signals',
+      '.service-hero__shot, .service-hero__signals',
       section,
     )
 
@@ -96,15 +100,20 @@ export default function ServiceHero({ service }) {
           </div>
         </div>
 
-        <div className="service-hero__media" aria-label={`${service.title} brand`}>
+        <div className="service-hero__media" aria-label={`${service.title} visual`}>
           <div className="service-hero__stage">
             <span className="service-hero__glow" aria-hidden="true" />
-            <figure className="service-hero__logo-card">
-              <img
-                className="service-hero__logo"
-                src={logo.src}
-                alt={logo.alt}
-              />
+            <figure className="service-hero__shot">
+              <span className="service-hero__shot-border" aria-hidden="true" />
+              <div className="service-hero__shot-frame">
+                {heroSrc ? (
+                  <img
+                    className="service-hero__image"
+                    src={heroSrc}
+                    alt={heroAlt}
+                  />
+                ) : null}
+              </div>
             </figure>
           </div>
 

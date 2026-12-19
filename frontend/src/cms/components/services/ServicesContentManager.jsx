@@ -17,6 +17,7 @@ import { useToast } from '../../../components/toast/ToastProvider'
 import { apiErrorMessage, apiSuccessMessage } from '../../../lib/apiMessage'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import CmsImageField from '../CmsImageField'
+import ServiceIconField from './ServiceIconField'
 import SectionNavDropdown from '../legal/SectionNavDropdown'
 import { CmsContentAreaLoader } from '../CmsLoader'
 import CmsEmptyState from '../CmsEmptyState'
@@ -94,6 +95,8 @@ function normalizeSectionImages(section = {}) {
 function normalizeService(service) {
   const clone = structuredClone(service || {})
   clone.logo = clone.logo || { src: '', alt: '' }
+  clone.icon = clone.icon || ''
+  clone.heroImage = clone.heroImage || { src: '', alt: '' }
   clone.signals = Array.isArray(clone.signals) ? clone.signals : []
   while (clone.signals.length < 3) {
     clone.signals.push({ label: '', detail: '' })
@@ -247,9 +250,14 @@ export default function ServicesContentManager() {
       ctaLabel: draft.ctaLabel,
       path: draft.path || `/services/${draft.slug}`,
       panelImage: draft.panelImage || '',
+      icon: draft.icon || '',
+      heroImage: {
+        src: draft.heroImage?.src || '',
+        alt: draft.heroImage?.alt || '',
+      },
       logo: {
-        src: draft.logo?.src || '',
-        alt: draft.logo?.alt || '',
+        src: '',
+        alt: '',
       },
       signals: (draft.signals || [])
         .filter((s) => s.label?.trim() || s.detail?.trim())
@@ -493,6 +501,13 @@ export default function ServicesContentManager() {
                     onChange={(v) => updateDraft({ ctaLabel: v })}
                   />
                 </Field>
+                <div className="cms-home__field--full">
+                  <ServiceIconField
+                    slug={draft.slug}
+                    value={draft.icon || ''}
+                    onChange={(icon) => updateDraft({ icon })}
+                  />
+                </div>
                 <Field label="Card summary" full>
                   <TextArea
                     value={draft.summary}
@@ -533,23 +548,24 @@ export default function ServicesContentManager() {
               <div className="cms-home__tabpanel-head">
                 <h3 className="cms-home__tabpanel-title">Images</h3>
                 <span className="cms-home__section-meta">
-                  Logo and panel image used on the public service page
+                  Hero image for the service page right column, and the panel
+                  image used on home service cards
                 </span>
               </div>
               <div className="cms-home__grid">
                 <CmsImageField
-                  label="Logo image"
+                  label="Hero image"
                   folder="services"
-                  value={draft.logo?.src || ''}
-                  altValue={draft.logo?.alt || ''}
+                  value={draft.heroImage?.src || ''}
+                  altValue={draft.heroImage?.alt || ''}
                   onChange={(v) =>
                     updateDraft({
-                      logo: { ...(draft.logo || {}), src: v },
+                      heroImage: { ...(draft.heroImage || {}), src: v },
                     })
                   }
                   onAltChange={(v) =>
                     updateDraft({
-                      logo: { ...(draft.logo || {}), alt: v },
+                      heroImage: { ...(draft.heroImage || {}), alt: v },
                     })
                   }
                 />

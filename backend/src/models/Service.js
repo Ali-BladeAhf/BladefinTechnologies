@@ -15,6 +15,11 @@ const serviceSchema = new mongoose.Schema(
       src: String,
       alt: String,
     },
+    icon: { type: String, default: '' },
+    heroImage: {
+      src: String,
+      alt: String,
+    },
     panelImage: String,
     signals: [
       {
