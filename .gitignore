@@ -57,3 +57,7 @@ frontend/.vercel/
 docker-data/
 *.pid
 .vercel
+
+# Local status / client reports (do not publish)
+docs/*.pdf
+.venv-pdf/
