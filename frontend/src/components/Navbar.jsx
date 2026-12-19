@@ -35,6 +35,20 @@ function isMegaDesktop() {
   return typeof window !== 'undefined' && window.innerWidth >= MEGA_DESKTOP_MIN
 }
 
+function normalizePath(value) {
+  if (!value) return ''
+  const path = String(value).split('#')[0].split('?')[0]
+  if (path.length > 1 && path.endsWith('/')) return path.slice(0, -1)
+  return path
+}
+
+function isCurrentPath(pathname, path) {
+  const current = normalizePath(pathname)
+  const target = normalizePath(path)
+  if (!current || !target) return false
+  return current === target || current.startsWith(`${target}/`)
+}
+
 export default function Navbar() {
   const serviceCatalog = useAppSelector((s) => s.services.items)
   const siteName = useAppSelector(selectSiteName)
@@ -397,25 +411,29 @@ export default function Navbar() {
                           </div>
 
                           <ul className="navbar__mega-grid">
-                            {serviceLinks.map(({ id, path, icon, title }) => (
-                              <li key={id}>
-                                <Link
-                                  className="navbar__mega-card"
-                                  href={path}
-                                  onClick={closeMenu}
-                                >
-                                  <span className="navbar__mega-icon" aria-hidden="true">
-                                    <AppIcon
-                                      icon={icon}
-                                      size={16}
-                                      strokeWidth={1.6}
-                                      className="navbar__mega-glyph"
-                                    />
-                                  </span>
-                                  <span className="navbar__mega-title">{title}</span>
-                                </Link>
-                              </li>
-                            ))}
+                            {serviceLinks.map(({ id, path, icon, title }) => {
+                              const isActive = isCurrentPath(pathname, path)
+                              return (
+                                <li key={id}>
+                                  <Link
+                                    className={`navbar__mega-card${isActive ? ' is-active' : ''}`}
+                                    href={path}
+                                    aria-current={isActive ? 'page' : undefined}
+                                    onClick={closeMenu}
+                                  >
+                                    <span className="navbar__mega-icon" aria-hidden="true">
+                                      <AppIcon
+                                        icon={icon}
+                                        size={16}
+                                        strokeWidth={1.6}
+                                        className="navbar__mega-glyph"
+                                      />
+                                    </span>
+                                    <span className="navbar__mega-title">{title}</span>
+                                  </Link>
+                                </li>
+                              )
+                            })}
                           </ul>
                         </div>
                       </div>

@@ -465,8 +465,32 @@
 }
 
 .navbar__mega-card:hover::before,
-.navbar__mega-card:focus-visible::before {
+.navbar__mega-card:focus-visible::before,
+.navbar__mega-card.is-active::before {
   opacity: 1;
+}
+
+/* Keep top-level active-link underline styles off the selected service card */
+.navbar__links a.navbar__mega-card.is-active {
+  color: inherit;
+}
+
+.navbar__links a.navbar__mega-card.is-active:not(:hover):not(:focus-visible)::after {
+  content: '→';
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  height: auto;
+  margin-left: auto;
+  flex-shrink: 0;
+  border-radius: 0;
+  background: none;
+  transform: none;
+  opacity: 0;
+  color: var(--color-accent);
+  font-size: 0.84rem;
+  font-weight: 600;
 }
 
 .navbar__mega-card:hover::after,
