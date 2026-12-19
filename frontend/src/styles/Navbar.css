@@ -916,14 +916,16 @@
     gap: 0;
   }
 
-  .navbar__mega-card {
+  /* Beat .navbar__links a so the icon and selected wash keep a visible left inset */
+  .navbar__links a.navbar__mega-card {
     display: flex;
     flex-direction: row;
     align-items: center;
     gap: 0.65rem;
     min-height: 0;
-    padding: 0.55rem 0;
+    padding: 0.55rem 0.5rem;
     border-radius: 0;
+    overflow: visible;
     /* Match main drawer link dividers */
     border-bottom: 1px solid rgba(0, 58, 62, 0.08) !important;
   }
@@ -1048,8 +1050,8 @@
     font-size: 0.8rem;
   }
 
-  .navbar__mega-card {
-    padding: 0.5rem 0;
+  .navbar__links a.navbar__mega-card {
+    padding: 0.5rem 0.5rem;
   }
 
   .navbar__cta {
