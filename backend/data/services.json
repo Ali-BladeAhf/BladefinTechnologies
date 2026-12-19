@@ -26,8 +26,8 @@
     ],
     "icon": "lucide:calculator",
     "heroImage": {
-      "src": "/images/services/erp/02.jpg",
-      "alt": "Finance and operations dashboard for Dynamics 365 ERP"
+      "src": "/images/services/heroes/dynamics-365-erp.jpg",
+      "alt": "Warehouse pallet racks stocked for Dynamics 365 ERP operations"
     },
     "overview": {
       "eyebrow": "Practice focus",
@@ -143,8 +143,8 @@
     ],
     "icon": "lucide:users",
     "heroImage": {
-      "src": "/images/services/crm/03.jpg",
-      "alt": "Sales and service team celebrating a customer win for Dynamics 365 CRM"
+      "src": "/images/services/heroes/dynamics-365-crm.jpg",
+      "alt": "Advisor and client reviewing a customer conversation for Dynamics 365 CRM"
     },
     "overview": {
       "eyebrow": "Practice focus",
@@ -302,8 +302,8 @@
     ],
     "icon": "lucide:workflow",
     "heroImage": {
-      "src": "/images/services/power/02.jpg",
-      "alt": "Team building apps and workflows for Microsoft Power Platform"
+      "src": "/images/services/heroes/microsoft-power-platform.jpg",
+      "alt": "Laptop showing analytics dashboards for Microsoft Power Platform"
     },
     "overview": {
       "eyebrow": "Practice focus",
@@ -441,8 +441,8 @@
     ],
     "icon": "lucide:cloud",
     "heroImage": {
-      "src": "/images/services/salesforce/02.jpg",
-      "alt": "Sales workshop planning customer journeys for Salesforce"
+      "src": "/images/services/heroes/salesforce.jpg",
+      "alt": "Customer completing a card payment at a retail counter for Salesforce"
     },
     "overview": {
       "eyebrow": "Practice focus",
@@ -580,8 +580,8 @@
     ],
     "icon": "lucide:cloud-cog",
     "heroImage": {
-      "src": "/images/services/cloud/03.jpg",
-      "alt": "Cloud server racks for Azure and Microsoft Copilot delivery"
+      "src": "/images/services/heroes/cloud-microsoft-copilot.jpg",
+      "alt": "Data center server racks for Azure cloud and Microsoft Copilot"
     },
     "overview": {
       "eyebrow": "Practice focus",
@@ -723,8 +723,8 @@
     ],
     "icon": "lucide:sparkles",
     "heroImage": {
-      "src": "/images/services/ai/04.jpg",
-      "alt": "Machine learning code and model work for enterprise AI teams"
+      "src": "/images/services/heroes/ai-machine-learning.jpg",
+      "alt": "Digital brain formed from circuit traces for AI and machine learning"
     },
     "overview": {
       "eyebrow": "Practice focus",
