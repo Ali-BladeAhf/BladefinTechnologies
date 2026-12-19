@@ -6,6 +6,7 @@ import AppIcon from '../../../components/AppIcon'
 import cmsAxios from '../../../store/api/cmsAxios'
 import { useToast } from '../../../components/toast/ToastProvider'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
+import CmsBtnSpinner from '../CmsBtnSpinner'
 import { CmsContentAreaLoader } from '../CmsLoader'
 import '../../styles/CmsHome.css'
 import '../../styles/CmsRbac.css'
@@ -233,7 +234,9 @@ export default function RolePermissionsManager({ roleId }) {
               className="cms-shell__btn cms-shell__btn--primary"
               onClick={handleSave}
               disabled={busy || !dirty}
+              aria-busy={busy}
             >
+              {busy ? <CmsBtnSpinner /> : null}
               <span>{busy ? 'Saving…' : 'Save permissions'}</span>
               <span className="cms-shell__btn-icon" aria-hidden="true">
                 <span className="cms-shell__btn-arrow">→</span>

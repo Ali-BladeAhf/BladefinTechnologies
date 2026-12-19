@@ -26,6 +26,7 @@ import {
 } from '../../../store/slices/cms/cmsMediaSlice'
 import { useToast } from '../../../components/toast/ToastProvider'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
+import CmsBtnSpinner from '../CmsBtnSpinner'
 import CmsConfirmDialog from '../CmsConfirmDialog'
 import CmsEmptyState from '../CmsEmptyState'
 import { CmsContentAreaLoader } from '../CmsLoader'
@@ -732,7 +733,9 @@ export default function MediaLibraryManager() {
                       className="cms-shell__btn cms-shell__btn--primary cms-media__replace-btn"
                       onClick={() => replaceInputRef.current?.click()}
                       disabled={saveStatus === 'loading'}
+                      aria-busy={saveStatus === 'loading'}
                     >
+                      {saveStatus === 'loading' ? <CmsBtnSpinner /> : null}
                       <span>
                         {saveStatus === 'loading' ? 'Working…' : 'Replace image'}
                       </span>
@@ -881,8 +884,12 @@ export default function MediaLibraryManager() {
                         className="cms-shell__btn cms-shell__btn--primary"
                         onClick={handleSaveAlt}
                         disabled={saveStatus === 'loading'}
+                        aria-busy={saveStatus === 'loading'}
                       >
-                        <span>Save alt</span>
+                        {saveStatus === 'loading' ? <CmsBtnSpinner /> : null}
+                        <span>
+                          {saveStatus === 'loading' ? 'Saving…' : 'Save alt'}
+                        </span>
                         <span className="cms-shell__btn-icon" aria-hidden="true">
                           <span className="cms-shell__btn-arrow">→</span>
                         </span>

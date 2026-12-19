@@ -2,6 +2,7 @@
 
 import { createPortal } from 'react-dom'
 import AppIcon from '../../components/AppIcon'
+import CmsBtnSpinner from './CmsBtnSpinner'
 import '../styles/CmsHome.css'
 import '../styles/CmsRbac.css'
 
@@ -62,21 +63,11 @@ export default function CmsConfirmDialog({
             disabled={busy}
             aria-busy={busy}
           >
-            {busy ? (
-              <span className="cms-rbac__btn-spinner" aria-hidden="true">
-                <AppIcon
-                  icon="lucide:loader-circle"
-                  size={16}
-                  className="cms-rbac__btn-spinner-icon"
-                />
-              </span>
-            ) : null}
+            {busy ? <CmsBtnSpinner /> : null}
             <span>{confirmLabel}</span>
-            {!busy ? (
-              <span className="cms-shell__btn-icon" aria-hidden="true">
-                <AppIcon icon={confirmIcon} size={13} />
-              </span>
-            ) : null}
+            <span className="cms-shell__btn-icon" aria-hidden="true">
+              <AppIcon icon={confirmIcon} size={13} />
+            </span>
           </button>
         </div>
       </div>

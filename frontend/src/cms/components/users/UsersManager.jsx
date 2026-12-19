@@ -9,6 +9,7 @@ import { useToast } from '../../../components/toast/ToastProvider'
 import { isValidEmail, toastIfInvalid } from '../../../lib/formToast'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import { CmsContentAreaLoader } from '../CmsLoader'
+import CmsBtnSpinner from '../CmsBtnSpinner'
 import CmsConfirmDialog from '../CmsConfirmDialog'
 import CmsEmptyState from '../CmsEmptyState'
 import CmsReauthDialog from '../CmsReauthDialog'
@@ -677,20 +678,11 @@ export default function UsersManager() {
                 disabled={busy}
                 aria-busy={busy}
               >
+                {busy ? <CmsBtnSpinner /> : null}
                 <span>{busy ? 'Creating…' : 'Create'}</span>
-                {busy ? (
-                  <span className="cms-rbac__btn-spinner" aria-hidden="true">
-                    <AppIcon
-                      icon="lucide:loader-circle"
-                      size={16}
-                      className="cms-rbac__btn-spinner-icon"
-                    />
-                  </span>
-                ) : (
-                  <span className="cms-shell__btn-icon" aria-hidden="true">
-                    <span className="cms-shell__btn-arrow">→</span>
-                  </span>
-                )}
+                <span className="cms-shell__btn-icon" aria-hidden="true">
+                  <span className="cms-shell__btn-arrow">→</span>
+                </span>
               </button>
             </div>
           </form>
@@ -780,7 +772,9 @@ export default function UsersManager() {
                 type="submit"
                 className="cms-shell__btn cms-shell__btn--primary"
                 disabled={busy}
+                aria-busy={busy}
               >
+                {busy ? <CmsBtnSpinner /> : null}
                 <span>{busy ? 'Updating…' : 'Update'}</span>
                 <span className="cms-shell__btn-icon" aria-hidden="true">
                   <span className="cms-shell__btn-arrow">→</span>

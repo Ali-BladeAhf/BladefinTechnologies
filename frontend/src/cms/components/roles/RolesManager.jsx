@@ -26,6 +26,7 @@ import {
 } from '../../../content/clipPaths'
 import { useToast } from '../../../components/toast/ToastProvider'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
+import CmsBtnSpinner from '../CmsBtnSpinner'
 import CmsConfirmDialog from '../CmsConfirmDialog'
 import CmsEmptyState from '../CmsEmptyState'
 import { CmsContentAreaLoader } from '../CmsLoader'
@@ -679,7 +680,9 @@ export default function RolesManager() {
                     className="cms-shell__btn cms-shell__btn--primary"
                     onClick={handleSave}
                     disabled={saveStatus === 'loading'}
+                    aria-busy={saveStatus === 'loading'}
                   >
+                    {saveStatus === 'loading' ? <CmsBtnSpinner /> : null}
                     <span>
                       {saveStatus === 'loading'
                         ? 'Saving…'

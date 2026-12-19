@@ -1,0 +1,32 @@
+.cms-btn-spinner,
+.cms-rbac__btn-spinner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  line-height: 0;
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.cms-btn-spinner__icon,
+.cms-rbac__btn-spinner-icon {
+  display: block;
+  color: inherit !important;
+  stroke: currentColor !important;
+  animation: cms-btn-spin 0.75s linear infinite;
+}
+
+@keyframes cms-btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cms-btn-spinner__icon,
+  .cms-rbac__btn-spinner-icon {
+    animation: none;
+  }
+}

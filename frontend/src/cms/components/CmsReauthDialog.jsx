@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import AppIcon from '../../components/AppIcon'
+import CmsBtnSpinner from './CmsBtnSpinner'
 import DialogCloseButton from '../../components/DialogCloseButton'
 import cmsAxios from '../../store/api/cmsAxios'
 import { setReauthUntil } from '../lib/cmsSession'
@@ -117,21 +118,11 @@ export default function CmsReauthDialog({
             disabled={busy}
             aria-busy={busy}
           >
-            {busy ? (
-              <span className="cms-rbac__btn-spinner" aria-hidden="true">
-                <AppIcon
-                  icon="lucide:loader-circle"
-                  size={16}
-                  className="cms-rbac__btn-spinner-icon"
-                />
-              </span>
-            ) : null}
+            {busy ? <CmsBtnSpinner /> : null}
             <span>{busy ? 'Verifying…' : 'Confirm'}</span>
-            {!busy ? (
-              <span className="cms-shell__btn-icon" aria-hidden="true">
-                <AppIcon icon="lucide:shield-check" size={13} />
-              </span>
-            ) : null}
+            <span className="cms-shell__btn-icon" aria-hidden="true">
+              <AppIcon icon="lucide:shield-check" size={13} />
+            </span>
           </button>
         </div>
       </form>

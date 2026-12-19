@@ -453,27 +453,6 @@
   }
 }
 
-.cms-rbac__btn-spinner {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1rem;
-  height: 1rem;
-  line-height: 0;
-  flex-shrink: 0;
-}
-
-.cms-rbac__btn-spinner-icon {
-  display: block;
-  animation: cms-rbac-btn-spin 0.75s linear infinite;
-}
-
-@keyframes cms-rbac-btn-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .cms-rbac__hint {
   margin: 0;
   font-size: 0.78rem;

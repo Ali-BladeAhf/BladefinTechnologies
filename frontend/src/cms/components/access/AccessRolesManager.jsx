@@ -10,6 +10,7 @@ import { useToast } from '../../../components/toast/ToastProvider'
 import { toastIfInvalid } from '../../../lib/formToast'
 import { useCmsContentLoader } from '../../hooks/useCmsContentLoader'
 import { CmsContentAreaLoader } from '../CmsLoader'
+import CmsBtnSpinner from '../CmsBtnSpinner'
 import CmsConfirmDialog from '../CmsConfirmDialog'
 import CmsEmptyState from '../CmsEmptyState'
 import DialogCloseButton from '../../../components/DialogCloseButton'
@@ -464,7 +465,9 @@ export default function AccessRolesManager() {
                 type="submit"
                 className="cms-shell__btn cms-shell__btn--primary"
                 disabled={busy}
+                aria-busy={busy}
               >
+                {busy ? <CmsBtnSpinner /> : null}
                 <span>{busy ? 'Creating…' : 'Create'}</span>
                 <span className="cms-shell__btn-icon" aria-hidden="true">
                   <span className="cms-shell__btn-arrow">→</span>
@@ -515,7 +518,9 @@ export default function AccessRolesManager() {
                 type="submit"
                 className="cms-shell__btn cms-shell__btn--primary"
                 disabled={busy}
+                aria-busy={busy}
               >
+                {busy ? <CmsBtnSpinner /> : null}
                 <span>{busy ? 'Saving…' : 'Update'}</span>
                 <span className="cms-shell__btn-icon" aria-hidden="true">
                   <span className="cms-shell__btn-arrow">→</span>
