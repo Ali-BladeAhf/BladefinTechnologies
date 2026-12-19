@@ -23,12 +23,12 @@ const MEGA_DESKTOP_MIN = 901
 
 const links = [
   { label: 'Home', to: '/' },
-  { label: 'About Us', to: '/about' },
+  { label: 'About', to: '/about' },
   { label: 'Services', to: '/#services', mega: true },
   { label: 'Industries', to: '/industries' },
   { label: 'Our Work', to: '/work' },
   { label: 'Careers', to: '/careers' },
-  { label: 'Contact Us', to: '/contact' },
+  { label: 'Contact', to: '/contact' },
 ]
 
 function isMegaDesktop() {
