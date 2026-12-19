@@ -2,10 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
-import ParticlesBackground, {
-  AppParticlesProvider,
-  preloaderParticleOptions,
-} from './ParticlesBackground'
+import SitePreloaderView from './SitePreloaderView'
 import logoFallback from '../assets/bladefin-logo.png'
 import { assetSrc } from '../lib/asset'
 import { resolveMediaUrl } from '../lib/mediaUrl'
@@ -239,54 +236,13 @@ export default function SitePreloader({
   return (
     <>
       {showOverlay ? (
-        <div
-          ref={rootRef}
-          className={`site-preloader${exiting ? ' is-exiting' : ''}`}
-          role="status"
-          aria-live="polite"
-          aria-busy={!exiting}
-          aria-label="Loading Bladefin Technologies"
-        >
-          <AppParticlesProvider>
-            <ParticlesBackground
-              id="site-preloader-particles"
-              className="site-preloader__particles"
-              options={preloaderParticleOptions}
-            />
-          </AppParticlesProvider>
-
-          <div className="site-preloader__glow" aria-hidden="true" />
-
-          <div className="site-preloader__stage">
-            <div className="site-preloader__brand" aria-hidden="true">
-              <img
-                className="site-preloader__logo"
-                src={logoSrc}
-                alt=""
-                width={32}
-                height={32}
-                decoding="async"
-              />
-              <div className="site-preloader__brand-text">
-                <p className="site-preloader__name">{brandName}</p>
-                <p className="site-preloader__tag">
-                  Built to last, not just to ship
-                </p>
-              </div>
-            </div>
-
-            <div className="site-preloader__loader">
-              <div className="site-preloader__wave" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-              </div>
-              <p className="site-preloader__status">{statusText}</p>
-            </div>
-          </div>
-        </div>
+        <SitePreloaderView
+          rootRef={rootRef}
+          exiting={exiting}
+          statusText={statusText}
+          logoSrc={logoSrc}
+          brandName={brandName}
+        />
       ) : null}
 
       <div

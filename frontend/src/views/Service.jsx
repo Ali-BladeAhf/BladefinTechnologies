@@ -1,7 +1,7 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
+import { navigateWithTransition } from '../lib/pageTransition'
 import Navbar from '../components/Navbar'
 import ServiceHero from '../components/ServiceHero'
 import ServiceOverview from '../components/ServiceOverview'
@@ -14,7 +14,6 @@ import {
 } from '../store/slices/servicesSlice'
 
 export default function Service({ slug }) {
-  const router = useRouter()
   const dispatch = useAppDispatch()
   const service = useAppSelector((s) => s.services.current)
   const status = useAppSelector((s) => s.services.currentStatus)
@@ -29,9 +28,9 @@ export default function Service({ slug }) {
 
   useEffect(() => {
     if (status === 'failed') {
-      router.replace('/')
+      navigateWithTransition('/', { replace: true })
     }
-  }, [status, router])
+  }, [status])
 
   if (status === 'idle' || status === 'loading' || !service) {
     return <div style={{ minHeight: '100vh' }} aria-busy="true" />

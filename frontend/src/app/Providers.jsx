@@ -5,6 +5,7 @@ import SmoothScroll from '../components/SmoothScroll'
 import ScrollToTop from '../components/ScrollToTop'
 import SiteFooter from '../components/SiteFooter'
 import ContentGate from '../components/ContentGate'
+import PageTransition from '../components/PageTransition'
 import { ConsentProvider } from '../consent/ConsentProvider'
 import { CookieBanner } from '../consent/CookieBanner'
 import { PreferencesDialog } from '../consent/PreferencesDialog'
@@ -17,8 +18,10 @@ export default function Providers({ children }) {
         <ConsentProvider>
           <SmoothScroll>
             <ContentGate>
-              {children}
-              <SiteFooter />
+              <PageTransition>
+                {children}
+                <SiteFooter />
+              </PageTransition>
             </ContentGate>
             <ScrollToTop />
           </SmoothScroll>

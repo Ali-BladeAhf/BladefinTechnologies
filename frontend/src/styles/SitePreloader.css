@@ -8,6 +8,9 @@
   position: fixed;
   inset: 0;
   z-index: 10000;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   display: grid;
   place-items: center;
   overflow: hidden;

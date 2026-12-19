@@ -1,0 +1,101 @@
+/* Internal-navigation overlay. Reuses .site-preloader visuals. */
+
+.page-transition {
+  --pt-wipe-ms: 500ms;
+  --pt-fade-ms: 220ms;
+  --pt-ease: cubic-bezier(0.76, 0, 0.24, 1);
+  --pt-overlay: #ffffff;
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  background: var(--pt-overlay);
+  transform: translate3d(0, 100%, 0);
+  opacity: 1;
+}
+
+.page-transition.is-armed,
+.page-transition.is-covering,
+.page-transition.is-covered,
+.page-transition.is-revealing {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.page-transition.is-animating {
+  will-change: transform, opacity;
+}
+
+.page-transition.is-covering {
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--pt-wipe-ms) var(--pt-ease);
+}
+
+.page-transition.is-covered {
+  transform: translate3d(0, 0, 0);
+  transition: none;
+}
+
+.page-transition.is-revealing {
+  transform: translate3d(0, -100%, 0);
+  transition: transform var(--pt-wipe-ms) var(--pt-ease);
+}
+
+.page-transition .site-preloader {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+
+.page-transition.is-reduced {
+  transform: none;
+  opacity: 0;
+}
+
+.page-transition.is-reduced.is-armed {
+  opacity: 0;
+}
+
+.page-transition.is-reduced.is-covering,
+.page-transition.is-reduced.is-revealing {
+  transition: opacity var(--pt-fade-ms) ease;
+}
+
+.page-transition.is-reduced.is-covering,
+.page-transition.is-reduced.is-covered {
+  opacity: 1;
+}
+
+.page-transition.is-reduced.is-revealing {
+  opacity: 0;
+}
+
+/* Lock page scroll + input while the overlay is running. */
+html.is-page-transitioning,
+html.is-page-transitioning body {
+  overflow: hidden;
+  overflow-x: clip;
+  overscroll-behavior: none;
+}
+
+html.is-page-transitioning .site-shell,
+html.is-page-transitioning .scroll-to-top {
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition,
+  .page-transition.is-covering,
+  .page-transition.is-covered,
+  .page-transition.is-revealing {
+    transform: none;
+  }
+}
