@@ -898,7 +898,7 @@
   .navbar__mega-panel {
     width: 100%;
     margin: 0;
-    padding: 0.25rem 0;
+    padding: 0.25rem 0 0;
     border: none;
     border-radius: 0;
     background: transparent;
