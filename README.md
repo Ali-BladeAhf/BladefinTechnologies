@@ -62,10 +62,10 @@ GoDaddy holds DNS for `bladefintechnologies.com`. The website and API run on the
 
 | Environment | Git branch | Website | API |
 |---|---|---|---|
-| Development | `dev` | Vercel Preview for `dev` | Vercel Preview for `dev` |
-| Staging | `staging` | Vercel Preview for `staging` | Vercel Preview for `staging` |
-| Pre-production | `preprod` | Custom environment `preproduction` | Custom environment `preproduction` |
-| Production | `main` | `bladefintechnologies.com` | Production API project |
+| Development | `dev` | https://bladefin-web-preview.vercel.app | https://bladefin-api-preview.vercel.app |
+| Staging | `staging` | https://bladefin-web-preview.vercel.app | https://bladefin-api-preview.vercel.app |
+| Pre-production | `preprod` | https://bladefin-web-env-preproduction-bladefin-technologies.vercel.app | https://bladefin-api-env-preproduction-bladefin-technologies.vercel.app |
+| Production | `main` | https://bladefin-web.vercel.app | https://bladefin-api.vercel.app |
 
 Promotion path:
 

@@ -11,6 +11,18 @@ Bladefin frontend and API are hosted on the **Bladefin Technologies** Vercel tea
 
 Production branch for both projects: `main`.
 
+## Current URLs
+
+| Environment | Website | API |
+|---|---|---|
+| Production | https://bladefin-web.vercel.app | https://bladefin-api.vercel.app |
+| Preview (`dev` / `staging`) | https://bladefin-web-preview.vercel.app | https://bladefin-api-preview.vercel.app |
+| Pre-production | https://bladefin-web-env-preproduction-bladefin-technologies.vercel.app | https://bladefin-api-env-preproduction-bladefin-technologies.vercel.app |
+
+Preview and pre-production website URLs require a Vercel login on the Bladefin Technologies team. The matching API URLs are public so the websites can load CMS data.
+
+`bladefintechnologies.com` is still attached to the previous Vercel account. After that domain is moved to `bladefin-web`, production traffic can use the custom domain.
+
 ## Branch → environment
 
 | Branch | Vercel environment | Purpose |
