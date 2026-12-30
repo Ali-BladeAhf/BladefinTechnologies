@@ -15,7 +15,7 @@
     "seed:docker": "node scripts/seed-docker-mongo.js"
   },
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
