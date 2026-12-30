@@ -3,12 +3,18 @@ import env from './env.js'
 
 /** Secondary Atlas connection when MONGO_TARGET=both */
 let atlasConnection = null
+let connectPromise = null
 
 export function getAtlasConnection() {
   return atlasConnection
 }
 
-export async function connectDB() {
+const connectOptions = {
+  maxPoolSize: process.env.VERCEL ? 5 : 10,
+  serverSelectionTimeoutMS: 8_000,
+}
+
+async function connectInternal() {
   mongoose.set('strictQuery', true)
 
   const target = env.mongoTarget
@@ -19,7 +25,7 @@ export async function connectDB() {
     }
 
     // Primary (API / models) → local
-    await mongoose.connect(env.mongoUriLocal)
+    await mongoose.connect(env.mongoUriLocal, connectOptions)
     console.log(
       `MongoDB connected [local/primary] db=${mongoose.connection.name} host=${mongoose.connection.host}`
     )
@@ -28,7 +34,7 @@ export async function connectDB() {
     // when Atlas DNS/network blips (querySrv ECONNREFUSED, etc.).
     try {
       atlasConnection = await mongoose
-        .createConnection(env.mongoUriAtlas)
+        .createConnection(env.mongoUriAtlas, connectOptions)
         .asPromise()
       console.log(
         `MongoDB connected [atlas/secondary] db=${atlasConnection.name} host=${atlasConnection.host || 'atlas-srv'}`
@@ -47,7 +53,7 @@ export async function connectDB() {
     if (!env.mongoUriAtlas) {
       throw new Error('MONGO_TARGET=atlas but MONGODB_URI_ATLAS is empty')
     }
-    await mongoose.connect(env.mongoUriAtlas)
+    await mongoose.connect(env.mongoUriAtlas, connectOptions)
     console.log(
       `MongoDB connected [atlas] db=${mongoose.connection.name} host=${mongoose.connection.host || 'atlas-srv'}`
     )
@@ -55,8 +61,21 @@ export async function connectDB() {
   }
 
   // local only
-  await mongoose.connect(env.mongoUriLocal)
+  await mongoose.connect(env.mongoUriLocal, connectOptions)
   console.log(
     `MongoDB connected [local] db=${mongoose.connection.name} host=${mongoose.connection.host}`
   )
+}
+
+export async function connectDB() {
+  if (mongoose.connection.readyState === 1) return
+
+  if (!connectPromise) {
+    connectPromise = connectInternal().catch((err) => {
+      connectPromise = null
+      throw err
+    })
+  }
+
+  return connectPromise
 }

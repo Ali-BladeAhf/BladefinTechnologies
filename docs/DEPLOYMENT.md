@@ -1,0 +1,92 @@
+# Deployment runbook
+
+Bladefin frontend and API are hosted on the **Bladefin Technologies** Vercel team. GitHub is the source of truth. GoDaddy remains DNS only.
+
+## Projects
+
+| Vercel project | Root directory | Framework |
+|---|---|---|
+| `bladefin-web` | `frontend` | Next.js |
+| `bladefin-api` | `backend` | Express |
+
+Production branch for both projects: `main`.
+
+## Branch → environment
+
+| Branch | Vercel environment | Purpose |
+|---|---|---|
+| pull requests | Preview | Review a change before it lands on `dev` |
+| `dev` | Preview (branch-scoped variables) | Daily integration |
+| `staging` | Preview (branch-scoped variables) | QA against production-like settings |
+| `preprod` | Custom environment `preproduction` | Final release candidate |
+| `main` | Production | Live site |
+
+Vercel Pro includes Production, Preview, Development, and **one** custom environment per project. Pre-production uses that custom environment. Development and staging use persistent Preview deployments with branch-specific variables and aliases.
+
+## Release flow
+
+1. Branch from `dev`.
+2. Open a PR into `dev`. GitHub Actions **CI** must pass.
+3. Merge to `dev`. Vercel deploys the development URLs.
+4. Merge `dev` into `staging`, then `preprod`, then `main`.
+5. Confirm `/api/health` on the API deployment and the matching website.
+
+Never push application changes straight to `main` unless it is a documented hotfix, and still promote the same commit back through `dev`.
+
+## Required Vercel variables
+
+### API (`bladefin-api`)
+
+- `NODE_ENV=production`
+- `APP_ENV` = `development` \| `staging` \| `preproduction` \| `production`
+- `MONGO_TARGET=atlas`
+- `MONGODB_URI_ATLAS`
+- `JWT_SECRET`, `JWT_REFRESH_SECRET`
+- `CLIENT_URL`, `CLIENT_URLS`
+- `CMS_API_KEY`
+- `STORAGE_DRIVER=gridfs`
+- SMTP / IMAP mail variables
+- `EMAIL_WEBHOOK_SECRET`
+
+Uploads on Vercel are stored in MongoDB GridFS because the serverless filesystem is ephemeral.
+
+### Website (`bladefin-web`)
+
+- `NEXT_PUBLIC_API_URL` pointing at the matching API environment, including `/api`
+- `NEXT_PUBLIC_CMS_API_KEY` matching the API `CMS_API_KEY`
+- `NEXT_PUBLIC_ANALYTICS_ID` on production
+- SMTP variables used by `/api/internal/send-email`
+
+## DNS (GoDaddy)
+
+Leave mail records unchanged:
+
+- MX for Google Workspace
+- SPF / DKIM / DMARC TXT records
+
+Website records should point at Vercel:
+
+- Apex `bladefintechnologies.com` → Vercel
+- `www` → Vercel
+
+Optional later records, after the client confirms:
+
+- `dev.bladefintechnologies.com`
+- `staging.bladefintechnologies.com`
+- `preprod.bladefintechnologies.com`
+- `api.bladefintechnologies.com` and matching API hostnames
+
+## GitHub Actions
+
+Workflow: `.github/workflows/ci.yml`
+
+| Event | What runs |
+|---|---|
+| Pull request | Website lint + production build, API syntax check |
+| Push to `dev`, `staging`, `preprod`, `main` | Same checks |
+
+Vercel Git integration performs the actual deploy after the commit is on GitHub. Do not add a second Vercel CLI deploy job unless Git integration is disconnected.
+
+## Atlas
+
+Allow Vercel to reach the cluster (network access `0.0.0.0/0`, or Atlas Vercel integration). Production uses database `bladefin_cms`.

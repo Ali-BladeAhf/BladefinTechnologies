@@ -11,10 +11,12 @@ import { errorHandler, notFound } from './middleware/errorHandler.js'
 import { sanitizeRequest } from './middleware/sanitize.js'
 import { globalApiLimiter } from './middleware/rateLimit.js'
 import { requestTimeout } from './middleware/requestTimeout.js'
+import { ensureReady } from './boot.js'
+import { serveStoredUpload, usesRemoteStore } from './services/objectStore.js'
 
 const app = express()
 
-// Trust the platform proxy only in production (Render/nginx).
+// Trust the platform proxy only in production (Vercel).
 // In local/direct mode, honoring X-Forwarded-For lets a client pick a new IP
 // and skip the rate limiter.
 const trustProxyHops = process.env.TRUST_PROXY_HOPS
@@ -49,19 +51,37 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }))
 app.use(sanitizeRequest)
 app.use(requestTimeout(env.requestTimeoutMs))
 
-app.use(
-  `/${env.uploadDir}`,
-  express.static(path.resolve(process.cwd(), env.uploadDir), {
-    maxAge: env.nodeEnv === 'production' ? '1d' : 0,
-    fallthrough: true,
-  }),
-)
-
 // Health stays outside the limiter so monitoring still works during a flood.
 app.get('/api/health', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store')
-  res.json({ success: true, message: 'Bladefin CMS API is running' })
+  res.json({
+    success: true,
+    message: 'Bladefin CMS API is running',
+    environment: process.env.APP_ENV || env.nodeEnv,
+  })
 })
+
+app.use(async (req, res, next) => {
+  if (req.path === '/api/health') return next()
+  try {
+    await ensureReady()
+    next()
+  } catch (err) {
+    next(err)
+  }
+})
+
+if (usesRemoteStore()) {
+  app.use(`/${env.uploadDir}`, serveStoredUpload)
+} else {
+  app.use(
+    `/${env.uploadDir}`,
+    express.static(path.resolve(process.cwd(), env.uploadDir), {
+      maxAge: env.nodeEnv === 'production' ? '1d' : 0,
+      fallthrough: true,
+    }),
+  )
+}
 
 app.use('/api', globalApiLimiter, apiRoutes)
 

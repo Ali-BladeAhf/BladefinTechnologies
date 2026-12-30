@@ -6,7 +6,10 @@ import Media from '../models/Media.js'
 import Service from '../models/Service.js'
 import Job from '../models/Job.js'
 import Content from '../models/Content.js'
-import env from '../config/env.js'
+import {
+  deleteStoredFile,
+  persistMulterFile,
+} from '../services/objectStore.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PUBLIC_IMAGES_DIR = path.resolve(
@@ -23,12 +26,6 @@ function refIdForUrl(url) {
 
 function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-function resolveDiskPath(url) {
-  if (!url || typeof url !== 'string') return null
-  const cleaned = url.replace(/^\/+/, '')
-  return path.resolve(process.cwd(), cleaned)
 }
 
 function mimeFromName(name) {
@@ -383,14 +380,14 @@ export async function uploadMedia(req, res, next) {
     }
 
     const folder = (req.body.folder || 'general').replace(/[^a-z0-9-_]/gi, '')
-    const relativeUrl = `/${env.uploadDir}/${folder}/${req.file.filename}`
+    const stored = await persistMulterFile(req.file, folder)
 
     const media = await Media.create({
-      filename: req.file.filename,
-      originalName: req.file.originalname,
-      mimeType: req.file.mimetype,
-      size: req.file.size,
-      url: relativeUrl,
+      filename: stored.filename,
+      originalName: stored.originalName,
+      mimeType: stored.mimeType,
+      size: stored.size,
+      url: stored.url,
       alt: req.body.alt || '',
       folder,
       uploadedBy: req.user?._id,
@@ -428,23 +425,18 @@ export async function updateMedia(req, res, next) {
         existing.folder ||
         'general'
       ).replace(/[^a-z0-9-_]/gi, '')
-      const relativeUrl = `/${env.uploadDir}/${folder}/${req.file.filename}`
-      const previousPath = resolveDiskPath(existing.url)
+      const stored = await persistMulterFile(req.file, folder)
 
-      allowed.filename = req.file.filename
-      allowed.originalName = req.file.originalname
-      allowed.mimeType = req.file.mimetype
-      allowed.size = req.file.size
-      allowed.url = relativeUrl
+      allowed.filename = stored.filename
+      allowed.originalName = stored.originalName
+      allowed.mimeType = stored.mimeType
+      allowed.size = stored.size
+      allowed.url = stored.url
       allowed.folder = folder
 
-      if (
-        previousPath &&
-        previousPath.startsWith(path.resolve(process.cwd(), env.uploadDir)) &&
-        previousPath !== resolveDiskPath(relativeUrl)
-      ) {
+      if (existing.url && existing.url !== stored.url) {
         try {
-          if (fs.existsSync(previousPath)) fs.unlinkSync(previousPath)
+          await deleteStoredFile(existing.url)
         } catch {
           /* keep DB update even if old file cleanup fails */
         }
@@ -475,16 +467,10 @@ export async function deleteMedia(req, res, next) {
       return res.status(404).json({ success: false, message: 'Media not found' })
     }
 
-    const diskPath = resolveDiskPath(media.url)
-    if (
-      diskPath &&
-      diskPath.startsWith(path.resolve(process.cwd(), env.uploadDir))
-    ) {
-      try {
-        if (fs.existsSync(diskPath)) fs.unlinkSync(diskPath)
-      } catch {
-        /* DB row removed even if file cleanup fails */
-      }
+    try {
+      await deleteStoredFile(media.url)
+    } catch {
+      /* DB row removed even if file cleanup fails */
     }
 
     res.json({ success: true, message: 'Media deleted' })

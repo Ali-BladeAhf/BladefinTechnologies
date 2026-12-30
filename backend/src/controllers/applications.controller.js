@@ -1,8 +1,6 @@
-import fs from 'fs'
-import path from 'path'
 import Application from '../models/Application.js'
-import env from '../config/env.js'
 import { sendCareersApplicationEmail } from '../services/mailer.js'
+import { persistMulterFile, readStoredFile } from '../services/objectStore.js'
 import { parseListLimit, parseListSkip } from '../utils/queryLimits.js'
 
 function normalizeApplicationPayload(body = {}) {
@@ -43,26 +41,25 @@ export async function createApplication(req, res, next) {
       })
     }
 
-    const relativeUrl = `/${env.uploadDir}/applications/${req.file.filename}`
+    const stored = await persistMulterFile(req.file, 'applications')
     const application = await Application.create({
       ...payload,
       source: 'careers',
       cv: {
-        originalName: req.file.originalname,
-        filename: req.file.filename,
-        mimeType: req.file.mimetype,
-        size: req.file.size,
-        url: relativeUrl,
+        originalName: stored.originalName,
+        filename: stored.filename,
+        mimeType: stored.mimeType,
+        size: stored.size,
+        url: stored.url,
       },
     })
 
     try {
-      const diskPath = path.resolve(process.cwd(), env.uploadDir, 'applications', req.file.filename)
-      const content = fs.readFileSync(diskPath)
+      const storedFile = await readStoredFile(stored.url)
       await sendCareersApplicationEmail(payload, {
-        filename: req.file.originalname,
-        content,
-        contentType: req.file.mimetype,
+        filename: stored.originalName,
+        content: storedFile?.buffer || req.file.buffer,
+        contentType: stored.mimeType,
       })
       application.emailedAt = new Date()
       application.emailError = undefined

@@ -2,7 +2,9 @@ import dotenv from 'dotenv'
 
 dotenv.config()
 
-const mongoTarget = (process.env.MONGO_TARGET || 'both').toLowerCase()
+const mongoTarget = (
+  process.env.MONGO_TARGET || (process.env.VERCEL ? 'atlas' : 'both')
+).toLowerCase()
 const localUri =
   process.env.MONGODB_URI_LOCAL || 'mongodb://127.0.0.1:27017/bladefin_cms'
 const atlasUri = process.env.MONGODB_URI_ATLAS || ''

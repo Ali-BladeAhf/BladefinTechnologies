@@ -1,5 +1,3 @@
-import fs from 'fs'
-import path from 'path'
 import { ImapFlow } from 'imapflow'
 import { simpleParser } from 'mailparser'
 import env from '../config/env.js'
@@ -10,6 +8,7 @@ import {
   sendMail,
   upgradeLegacyNotificationEmail,
 } from './mailer.js'
+import { saveBuffer } from './objectStore.js'
 
 function safeFilePart(value) {
   return String(value || 'file')
@@ -19,32 +18,33 @@ function safeFilePart(value) {
 }
 
 /**
- * Persist mailparser / nodemailer attachment buffers under uploads/mailbox.
+ * Persist mailparser / nodemailer attachment buffers.
+ * Local disk in development; GridFS on Vercel so files survive serverless restarts.
  */
-function persistParsedAttachments(messageKey, parsedAttachments = []) {
+async function persistParsedAttachments(messageKey, parsedAttachments = []) {
   if (!Array.isArray(parsedAttachments) || !parsedAttachments.length) return []
-
-  const root = path.resolve(process.cwd(), env.uploadDir, 'mailbox', safeFilePart(messageKey))
-  fs.mkdirSync(root, { recursive: true })
 
   const saved = []
   for (const item of parsedAttachments) {
     const content = item.content
-    if (!content || !Buffer.isBuffer(content) && typeof content !== 'string') continue
+    if (!content || (!Buffer.isBuffer(content) && typeof content !== 'string')) continue
     const buffer = Buffer.isBuffer(content) ? content : Buffer.from(content)
     if (!buffer.length) continue
 
     const filename =
       safeFilePart(item.filename || item.cid || `attachment-${saved.length + 1}`) ||
       `attachment-${saved.length + 1}`
-    const diskName = `${Date.now()}-${filename}`
-    const diskPath = path.join(root, diskName)
-    fs.writeFileSync(diskPath, buffer)
+    const stored = await saveBuffer({
+      folder: `mailbox-${safeFilePart(messageKey)}`.slice(0, 60),
+      originalName: filename,
+      buffer,
+      mimeType: item.contentType || 'application/octet-stream',
+    })
     saved.push({
       filename: item.filename || filename,
       contentType: item.contentType || 'application/octet-stream',
       size: buffer.length,
-      url: `/${env.uploadDir}/mailbox/${safeFilePart(messageKey)}/${diskName}`,
+      url: stored.url,
       source: 'imap',
     })
   }
@@ -330,7 +330,7 @@ async function upsertParsedMessage({
     ? flags.some((f) => String(f).toLowerCase() === '\\seen')
     : false
 
-  const attachments = persistParsedAttachments(
+  const attachments = await persistParsedAttachments(
     messageId || `${folder}-${uid}`,
     parsed.attachments,
   )

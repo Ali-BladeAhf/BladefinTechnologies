@@ -8,13 +8,14 @@
   "scripts": {
     "dev": "nodemon",
     "start": "node src/server.js",
+    "vercel-build": "node --check src/server.js",
     "import:content": "node src/scripts/importContent.js",
     "backfill:service-images": "node src/scripts/backfillServiceImages.js",
     "seed:rbac": "node src/scripts/seedRbac.js",
     "seed:docker": "node scripts/seed-docker-mongo.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": "20.x"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

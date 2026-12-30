@@ -1,0 +1,90 @@
+# Continuous integration for the Bladefin monorepo.
+# Vercel Git integration owns deployments for every environment.
+# This workflow only verifies that each change can lint, type-check via Next,
+# and boot-check the API before a Vercel deployment is trusted.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, staging, preprod, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_API_URL: https://api.bladefintechnologies.com/api
+          NEXT_PUBLIC_CMS_API_KEY: ci-build-placeholder
+          NEXT_PUBLIC_ANALYTICS_ID: ""
+
+  api:
+    name: API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Syntax check
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find src scripts -name '*.js' -print0)
+
+      - name: Load Express app
+        run: node --input-type=module -e "import app from './src/app.js'; if (!app) throw new Error('Express app failed to load')"
+        env:
+          NODE_ENV: test
+          MONGO_TARGET: local
+          MONGODB_URI_LOCAL: mongodb://127.0.0.1:27017/bladefin_cms
+          JWT_SECRET: ci-jwt-secret-not-for-production
+          JWT_REFRESH_SECRET: ci-refresh-secret-not-for-production
+          CLIENT_URL: http://localhost:3000
+          CMS_API_KEY: ci-cms-key
