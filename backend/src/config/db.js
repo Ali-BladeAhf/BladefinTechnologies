@@ -3,7 +3,11 @@ import env from './env.js'
 
 /** Secondary Atlas connection when MONGO_TARGET=both */
 let atlasConnection = null
-let connectPromise = null
+
+const globalCache = globalThis
+if (!globalCache.__bladefinMongo) {
+  globalCache.__bladefinMongo = { promise: null }
+}
 
 export function getAtlasConnection() {
   return atlasConnection
@@ -11,7 +15,32 @@ export function getAtlasConnection() {
 
 const connectOptions = {
   maxPoolSize: process.env.VERCEL ? 5 : 10,
-  serverSelectionTimeoutMS: 8_000,
+  serverSelectionTimeoutMS: 15_000,
+  // Node's dual-stack lookup can hit Atlas over IPv6, which many Atlas IP
+  // access lists do not include. Force IPv4 so Vercel egress matches whitelist.
+  family: 4,
+}
+
+async function connectWithRetry(uri) {
+  let lastError
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      await mongoose.connect(uri, connectOptions)
+      return
+    } catch (err) {
+      lastError = err
+      console.error(`MongoDB connect attempt ${attempt} failed: ${err.message}`)
+      try {
+        await mongoose.disconnect()
+      } catch {
+        /* ignore */
+      }
+      if (attempt < 3) {
+        await new Promise((resolve) => setTimeout(resolve, 400 * attempt))
+      }
+    }
+  }
+  throw lastError
 }
 
 async function connectInternal() {
@@ -25,7 +54,7 @@ async function connectInternal() {
     }
 
     // Primary (API / models) → local
-    await mongoose.connect(env.mongoUriLocal, connectOptions)
+    await connectWithRetry(env.mongoUriLocal)
     console.log(
       `MongoDB connected [local/primary] db=${mongoose.connection.name} host=${mongoose.connection.host}`
     )
@@ -53,7 +82,7 @@ async function connectInternal() {
     if (!env.mongoUriAtlas) {
       throw new Error('MONGO_TARGET=atlas but MONGODB_URI_ATLAS is empty')
     }
-    await mongoose.connect(env.mongoUriAtlas, connectOptions)
+    await connectWithRetry(env.mongoUriAtlas)
     console.log(
       `MongoDB connected [atlas] db=${mongoose.connection.name} host=${mongoose.connection.host || 'atlas-srv'}`
     )
@@ -61,7 +90,7 @@ async function connectInternal() {
   }
 
   // local only
-  await mongoose.connect(env.mongoUriLocal, connectOptions)
+  await connectWithRetry(env.mongoUriLocal)
   console.log(
     `MongoDB connected [local] db=${mongoose.connection.name} host=${mongoose.connection.host}`
   )
@@ -70,12 +99,12 @@ async function connectInternal() {
 export async function connectDB() {
   if (mongoose.connection.readyState === 1) return
 
-  if (!connectPromise) {
-    connectPromise = connectInternal().catch((err) => {
-      connectPromise = null
+  if (!globalCache.__bladefinMongo.promise) {
+    globalCache.__bladefinMongo.promise = connectInternal().catch((err) => {
+      globalCache.__bladefinMongo.promise = null
       throw err
     })
   }
 
-  return connectPromise
+  return globalCache.__bladefinMongo.promise
 }
