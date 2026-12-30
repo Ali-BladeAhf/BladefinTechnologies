@@ -14,37 +14,10 @@ import CmsConfirmDialog from '../CmsConfirmDialog'
 import CmsEmptyState from '../CmsEmptyState'
 import CmsReauthDialog from '../CmsReauthDialog'
 import DialogCloseButton from '../../../components/DialogCloseButton'
-import { getCmsToken } from '../../lib/cmsAuth'
 import { hasFreshReauth } from '../../lib/cmsSession'
 import '../../styles/CmsHome.css'
 import '../../styles/CmsRbac.css'
 import '../../../styles/DialogCloseButton.css'
-
-async function deliverStaffInviteMail(inviteMail) {
-  if (!inviteMail?.to || !inviteMail?.subject) {
-    return { ok: false, message: 'Missing invite email payload.' }
-  }
-  const token = getCmsToken()
-  if (!token) {
-    return { ok: false, message: 'Not signed in.' }
-  }
-  const res = await fetch('/api/cms/send-staff-invite', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(inviteMail),
-  })
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) {
-    return {
-      ok: false,
-      message: data?.message || `Invite email failed (${res.status})`,
-    }
-  }
-  return { ok: true, messageId: data?.messageId }
-}
 
 const PAGE_SIZES = [10, 20, 50, 100]
 
@@ -225,32 +198,18 @@ export default function UsersManager() {
       setInvite(emptyInvite)
       setError('')
 
-      if (data?.inviteMail) {
-        const delivered = await deliverStaffInviteMail(data.inviteMail)
-        if (delivered.ok) {
-          toast.success(
-            'Staff created. Activation OTP email was sent. They can open the link, enter the code, then set a password.',
-            data?.resent ? 'Invite resent' : 'Invite sent',
-          )
-        } else if (data?.inviteOtp) {
-          toast.success(
-            `Staff saved. Email send failed (${delivered.message}). Share this OTP: ${data.inviteOtp}${
-              data?.activateUrl ? ` — ${data.activateUrl}` : ''
-            }`,
-            'Share this OTP',
-          )
-        } else {
-          toast.error(
-            delivered.message ||
-              'Staff was created but the activation email could not be sent.',
-            'Email not sent',
-          )
-        }
-      } else {
+      if (data?.inviteSent) {
         toast.success(
-          data?.message || 'Staff created.',
-          data?.inviteQueued || data?.inviteSent ? 'Invite queued' : 'Staff created',
+          'Activation email was sent. They can open the link, enter the code, then set a password.',
+          data?.resent ? 'Invite resent' : 'Invite sent',
         )
+      } else if (data?.mailError) {
+        toast.error(
+          `Staff saved, but the activation email failed: ${data.mailError}. They can request a new code from the activation page once email is working.`,
+          'Email not sent',
+        )
+      } else {
+        toast.success(data?.message || 'Staff created.', 'Staff created')
       }
 
       void load()

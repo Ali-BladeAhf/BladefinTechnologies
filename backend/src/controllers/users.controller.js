@@ -3,7 +3,7 @@ import User from '../models/User.js'
 import Role from '../models/Role.js'
 import env from '../config/env.js'
 import { serializeAuthUser } from '../rbac/access.js'
-import { isMailConfigured } from '../services/mailer.js'
+import { isMailConfigured, sendMail } from '../services/mailer.js'
 import { validatePasswordStrength } from '../utils/passwordPolicy.js'
 
 function escapeRegex(value) {
@@ -127,9 +127,9 @@ function buildInviteMail(user, otp) {
 }
 
 /**
- * Persist invite OTP and return the mail payload.
- * The CMS frontend (Vercel) sends the email via /api/cms/send-staff-invite
- * using the admin JWT.
+ * Persist the invite OTP and send the activation email from the API.
+ * The OTP is only ever delivered by email; it is never returned to the browser.
+ * If sending fails, the account stays pending and an admin can resend the code.
  */
 async function prepareAndQueueStaffInvite(user) {
   const otp = user.createOtp('invite')
@@ -137,22 +137,18 @@ async function prepareAndQueueStaffInvite(user) {
   const payload = buildInviteMail(user, otp)
   const activateUrl = `${env.clientUrl.replace(/\/$/, '')}/cms/activate?email=${encodeURIComponent(user.email)}`
 
-  // Invite mail is delivered by the CMS UI through Vercel
-  // /api/cms/send-staff-invite after create.
-
-  return {
-    inviteQueued: true,
-    inviteSent: false,
-    delivery: 'client',
-    inviteOtp: otp,
-    activateUrl,
-    inviteMail: {
-      to: payload.to,
-      subject: payload.subject,
-      text: payload.text,
-      html: payload.html,
-      replyTo: payload.replyTo,
-    },
+  try {
+    await sendMail(payload)
+    return { inviteQueued: true, inviteSent: true, delivery: 'server', activateUrl, mailError: null }
+  } catch (err) {
+    console.error('[staff-invite] send failed:', err.message || err)
+    return {
+      inviteQueued: false,
+      inviteSent: false,
+      delivery: 'server',
+      activateUrl,
+      mailError: err.message || 'The activation email could not be sent.',
+    }
   }
 }
 
@@ -239,7 +235,6 @@ export async function createUser(req, res, next) {
       inviteQueued: false,
       inviteSent: false,
       delivery: null,
-      inviteOtp: null,
       activateUrl: '',
       mailError: null,
     }
@@ -261,20 +256,23 @@ export async function createUser(req, res, next) {
       await user.save()
     }
 
-    const message = sendInvite
-      ? existing
-        ? 'Staff updated. Sending activation email…'
-        : 'Staff created. Sending activation email…'
-      : 'Staff member created.'
+    let message = 'Staff member created.'
+    if (sendInvite) {
+      message = inviteMeta.inviteSent
+        ? existing
+          ? 'Staff updated. Activation email sent.'
+          : 'Staff created. Activation email sent.'
+        : existing
+          ? 'Staff updated, but the activation email could not be sent.'
+          : 'Staff created, but the activation email could not be sent.'
+    }
 
     res.status(existing ? 200 : 201).json({
       success: true,
-      inviteSent: Boolean(inviteMeta.inviteSent || inviteMeta.inviteQueued),
+      inviteSent: Boolean(inviteMeta.inviteSent),
       inviteQueued: Boolean(inviteMeta.inviteQueued),
       delivery: inviteMeta.delivery,
-      inviteOtp: inviteMeta.inviteOtp || undefined,
       activateUrl: inviteMeta.activateUrl || undefined,
-      inviteMail: inviteMeta.inviteMail || undefined,
       mailError: inviteMeta.mailError || undefined,
       resent: Boolean(existing),
       message,
