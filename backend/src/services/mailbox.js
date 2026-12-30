@@ -19,7 +19,7 @@ function safeFilePart(value) {
 
 /**
  * Persist mailparser / nodemailer attachment buffers.
- * Local disk in development; GridFS on Vercel so files survive serverless restarts.
+ * Cloudinary when configured; otherwise local disk or GridFS for legacy files.
  */
 async function persistParsedAttachments(messageKey, parsedAttachments = []) {
   if (!Array.isArray(parsedAttachments) || !parsedAttachments.length) return []

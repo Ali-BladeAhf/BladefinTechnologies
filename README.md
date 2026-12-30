@@ -32,7 +32,7 @@ npm install
 npm run dev            # http://localhost:3000
 ```
 
-`MONGO_TARGET` in `backend/.env`: `local` | `atlas` | `both`
+Local and Vercel both use MongoDB Atlas (`MONGO_TARGET=atlas`). Uploads are stored in Cloudinary after Multer receives the file. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for Cloudinary keys, environment URLs, and the promotion path.
 
 ---
 
@@ -58,20 +58,23 @@ Docker is for local development only. Production runs on Vercel.
 
 ## Environments and CI/CD
 
-GoDaddy holds DNS for `bladefintechnologies.com`. The website and API run on the client Vercel team. GitHub Actions runs checks. Connect Vercel to this GitHub repo so pushes deploy automatically.
+GoDaddy holds DNS for `bladefintechnologies.com`. The website and API run on the client Vercel team. GitHub Actions runs checks, then deploys the matching Vercel stage after a successful push.
 
 | Environment | Git branch | Website | API |
 |---|---|---|---|
-| Development | `dev` | https://bladefin-web-preview.vercel.app | https://bladefin-api-preview.vercel.app |
-| Staging | `staging` | https://bladefin-web-preview.vercel.app | https://bladefin-api-preview.vercel.app |
-| Pre-production | `preprod` | https://bladefin-web-env-preproduction-bladefin-technologies.vercel.app | https://bladefin-api-env-preproduction-bladefin-technologies.vercel.app |
-| Production | `main` | https://bladefin-web.vercel.app | https://bladefin-api.vercel.app |
+| Local | — | http://localhost:3000 | http://localhost:5000/api |
+| Development | `dev` | https://dev.bladefintechnologies.com | https://api-dev.bladefintechnologies.com/api |
+| Staging | `staging` | https://staging.bladefintechnologies.com | https://api-staging.bladefintechnologies.com/api |
+| Pre-production | `preprod` | https://preprod.bladefintechnologies.com | https://api-preprod.bladefintechnologies.com/api |
+| Production | `main` | https://bladefintechnologies.com | https://api.bladefintechnologies.com/api |
+
+Until those custom hostnames are attached, use the current Vercel URLs in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 Promotion path:
 
 1. Open a pull request into `dev`
-2. After CI is green, merge to `dev`
-3. Promote `dev` → `staging` → `preprod` → `main`
+2. After CI is green, merge to `dev`. Actions then deploys Development.
+3. Promote `dev` → `staging` → `preprod` → `main`. Each push deploys that stage.
 
 Do not change GoDaddy MX, SPF, or DMARC records. Those keep Google Workspace mail working.
 

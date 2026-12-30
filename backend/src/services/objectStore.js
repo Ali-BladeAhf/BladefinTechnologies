@@ -1,12 +1,43 @@
 import fs from 'fs'
 import path from 'path'
 import mongoose from 'mongoose'
+import { v2 as cloudinary } from 'cloudinary'
 import env from '../config/env.js'
 
 const SAFE_NAME = /[^a-z0-9._-]/gi
 
+let cloudinaryConfigured = false
+
+export function hasCloudinaryConfig() {
+  return Boolean(
+    env.cloudinary.cloudName && env.cloudinary.apiKey && env.cloudinary.apiSecret,
+  )
+}
+
+export function usesCloudinary() {
+  if (env.storageDriver && env.storageDriver !== 'cloudinary') return false
+  return hasCloudinaryConfig()
+}
+
 export function usesRemoteStore() {
-  return Boolean(process.env.VERCEL) || process.env.STORAGE_DRIVER === 'gridfs'
+  return usesCloudinary() || Boolean(process.env.VERCEL) || env.storageDriver === 'gridfs'
+}
+
+function ensureCloudinary() {
+  if (!hasCloudinaryConfig()) {
+    throw new Error(
+      'Cloudinary is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.',
+    )
+  }
+  if (!cloudinaryConfigured) {
+    cloudinary.config({
+      cloud_name: env.cloudinary.cloudName,
+      api_key: env.cloudinary.apiKey,
+      api_secret: env.cloudinary.apiSecret,
+      secure: true,
+    })
+    cloudinaryConfigured = true
+  }
 }
 
 function uploadRoot() {
@@ -35,6 +66,45 @@ function diskPathFromUrl(url) {
   const resolved = path.resolve(process.cwd(), key)
   if (!resolved.startsWith(uploadRoot())) return null
   return resolved
+}
+
+function isCloudinaryUrl(url) {
+  return /^https:\/\/res\.cloudinary\.com\//i.test(String(url || ''))
+}
+
+function cloudinaryResourceType(mimeType = '', originalName = '') {
+  const mime = String(mimeType).toLowerCase()
+  const name = String(originalName).toLowerCase()
+  if (mime.startsWith('image/') || /\.(jpe?g|png|gif|webp|svg)$/.test(name)) {
+    return 'image'
+  }
+  if (mime.startsWith('video/') || /\.(mp4|webm)$/.test(name)) {
+    return 'video'
+  }
+  return 'raw'
+}
+
+function parseCloudinaryUrl(url) {
+  try {
+    const parsed = new URL(url)
+    const parts = parsed.pathname.split('/').filter(Boolean)
+    // /<cloud>/<resource_type>/upload/v123/<public_id...>
+    const uploadIndex = parts.indexOf('upload')
+    if (uploadIndex < 1) return null
+    const resourceType = parts[uploadIndex - 1] || 'image'
+    let publicParts = parts.slice(uploadIndex + 1)
+    if (publicParts[0] && /^v\d+$/.test(publicParts[0])) {
+      publicParts = publicParts.slice(1)
+    }
+    if (!publicParts.length) return null
+    let publicId = publicParts.join('/')
+    if (resourceType === 'image' || resourceType === 'video') {
+      publicId = publicId.replace(/\.[a-z0-9]+$/i, '')
+    }
+    return { resourceType, publicId }
+  } catch {
+    return null
+  }
 }
 
 function bucket() {
@@ -83,6 +153,58 @@ async function deleteFromGridFs(key) {
   }
 }
 
+async function saveToCloudinary({ folder, originalName, buffer, mimeType }) {
+  ensureCloudinary()
+  const resourceType = cloudinaryResourceType(mimeType, originalName)
+  const publicId = safeFilename(originalName).replace(/\.[a-z0-9]+$/i, '')
+  const result = await new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder: `${env.cloudinary.folder}/${folder}`,
+        public_id: publicId,
+        resource_type: resourceType,
+        overwrite: false,
+        use_filename: false,
+        unique_filename: true,
+      },
+      (error, uploaded) => {
+        if (error) reject(error)
+        else resolve(uploaded)
+      },
+    )
+    stream.end(buffer)
+  })
+
+  return {
+    filename: result.public_id,
+    originalName,
+    mimeType,
+    size: result.bytes || buffer.length,
+    url: result.secure_url,
+    folder,
+  }
+}
+
+async function readFromCloudinary(url) {
+  const response = await fetch(url)
+  if (!response.ok) return null
+  const buffer = Buffer.from(await response.arrayBuffer())
+  return {
+    buffer,
+    mimeType: response.headers.get('content-type') || 'application/octet-stream',
+    size: buffer.length,
+  }
+}
+
+async function deleteFromCloudinary(url) {
+  const parsed = parseCloudinaryUrl(url)
+  if (!parsed) return
+  ensureCloudinary()
+  await cloudinary.uploader.destroy(parsed.publicId, {
+    resource_type: parsed.resourceType,
+  })
+}
+
 export async function saveBuffer({
   folder = 'general',
   originalName,
@@ -90,11 +212,21 @@ export async function saveBuffer({
   mimeType,
 }) {
   const cleanFolder = String(folder || 'general').replace(/[^a-z0-9-_]/gi, '') || 'general'
+
+  if (usesCloudinary()) {
+    return saveToCloudinary({
+      folder: cleanFolder,
+      originalName,
+      buffer,
+      mimeType: mimeType || 'application/octet-stream',
+    })
+  }
+
   const filename = safeFilename(originalName)
   const url = publicUrl(cleanFolder, filename)
   const key = keyFromUrl(url)
 
-  if (usesRemoteStore()) {
+  if (Boolean(process.env.VERCEL) || env.storageDriver === 'gridfs') {
     await saveToGridFs({
       key,
       buffer,
@@ -136,10 +268,14 @@ export async function persistMulterFile(file, folder) {
 }
 
 export async function readStoredFile(url) {
+  if (isCloudinaryUrl(url)) {
+    return readFromCloudinary(url)
+  }
+
   const key = keyFromUrl(url)
   if (!key) return null
 
-  if (usesRemoteStore()) {
+  if (Boolean(process.env.VERCEL) || env.storageDriver === 'gridfs') {
     return readFromGridFs(key)
   }
 
@@ -154,10 +290,15 @@ export async function readStoredFile(url) {
 }
 
 export async function deleteStoredFile(url) {
+  if (isCloudinaryUrl(url)) {
+    await deleteFromCloudinary(url)
+    return
+  }
+
   const key = keyFromUrl(url)
   if (!key) return
 
-  if (usesRemoteStore()) {
+  if (Boolean(process.env.VERCEL) || env.storageDriver === 'gridfs') {
     await deleteFromGridFs(key)
     return
   }

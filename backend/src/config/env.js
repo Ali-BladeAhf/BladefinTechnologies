@@ -2,9 +2,7 @@ import dotenv from 'dotenv'
 
 dotenv.config()
 
-const mongoTarget = (
-  process.env.MONGO_TARGET || (process.env.VERCEL ? 'atlas' : 'both')
-).toLowerCase()
+const mongoTarget = (process.env.MONGO_TARGET || 'atlas').toLowerCase()
 const localUri =
   process.env.MONGODB_URI_LOCAL || 'mongodb://127.0.0.1:27017/bladefin_cms'
 const atlasUri = process.env.MONGODB_URI_ATLAS || ''
@@ -153,6 +151,13 @@ const env = {
     .map((value) => value.trim())
     .filter(Boolean),
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
+  storageDriver: String(process.env.STORAGE_DRIVER || '').toLowerCase(),
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
+    apiKey: process.env.CLOUDINARY_API_KEY || '',
+    apiSecret: process.env.CLOUDINARY_API_SECRET || '',
+    folder: process.env.CLOUDINARY_FOLDER || 'bladefin',
+  },
   maxFileSizeMb: Number(process.env.MAX_FILE_SIZE_MB) || 10,
   cmsApiKey: process.env.CMS_API_KEY || 'bladefin-cms-dev-key',
   rateLimit: {
