@@ -85,7 +85,9 @@ Workflow: `.github/workflows/ci.yml`
 | Pull request | Website lint + production build, API syntax check |
 | Push to `dev`, `staging`, `preprod`, `main` | Same checks |
 
-Vercel Git integration performs the actual deploy after the commit is on GitHub. Do not add a second Vercel CLI deploy job unless Git integration is disconnected.
+Vercel Git integration performs the actual deploy after the commit is on GitHub. Connect both `bladefin-web` and `bladefin-api` to `Ali-BladeAhf/BladefinTechnologies` from the Vercel dashboard after installing the Vercel GitHub app on that GitHub account. Until that connection exists, deploys are made with the Vercel CLI.
+
+Do not add a second Vercel CLI deploy job in GitHub Actions after Git integration is connected.
 
 ## Atlas
 

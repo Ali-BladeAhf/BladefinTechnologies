@@ -58,7 +58,7 @@ Docker is for local development only. Production runs on Vercel.
 
 ## Environments and CI/CD
 
-GoDaddy holds DNS for `bladefintechnologies.com`. The website and API run on the client Vercel team. GitHub Actions runs checks. Vercel deploys from Git.
+GoDaddy holds DNS for `bladefintechnologies.com`. The website and API run on the client Vercel team. GitHub Actions runs checks. Connect Vercel to this GitHub repo so pushes deploy automatically.
 
 | Environment | Git branch | Website | API |
 |---|---|---|---|
