@@ -15,7 +15,10 @@ export function getAtlasConnection() {
 
 const connectOptions = {
   maxPoolSize: process.env.VERCEL ? 5 : 10,
-  serverSelectionTimeoutMS: 15_000,
+  // Keep a failed Atlas handshake short enough for Vercel + browser timeouts.
+  serverSelectionTimeoutMS: process.env.VERCEL ? 8_000 : 15_000,
+  connectTimeoutMS: process.env.VERCEL ? 8_000 : 15_000,
+  socketTimeoutMS: 20_000,
   // Node's dual-stack lookup can hit Atlas over IPv6, which many Atlas IP
   // access lists do not include. Force IPv4 so Vercel egress matches whitelist.
   family: 4,

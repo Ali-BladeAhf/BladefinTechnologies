@@ -7,6 +7,10 @@ import {
 } from './services/mailer.js'
 
 let readyPromise = null
+const globalCache = globalThis
+if (!globalCache.__bladefinBoot) {
+  globalCache.__bladefinBoot = { seeded: false }
+}
 
 function assertProductionSecrets() {
   if (env.nodeEnv !== 'production' && !process.env.VERCEL) return
@@ -26,10 +30,13 @@ export async function ensureReady() {
       assertProductionSecrets()
       await connectDB()
 
-      try {
-        await ensureRbacSeed()
-      } catch (seedErr) {
-        console.error('RBAC ensure failed (API will still start):', seedErr.message)
+      if (!globalCache.__bladefinBoot.seeded) {
+        try {
+          await ensureRbacSeed()
+          globalCache.__bladefinBoot.seeded = true
+        } catch (seedErr) {
+          console.error('RBAC ensure failed (API will still start):', seedErr.message)
+        }
       }
 
       upgradeStoredNotificationEmails()

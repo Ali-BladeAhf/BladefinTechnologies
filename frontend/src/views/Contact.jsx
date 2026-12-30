@@ -6,6 +6,8 @@ import ContactHero from '../components/ContactHero'
 import ContactOffices from '../components/ContactOffices'
 import { AppParticlesProvider } from '../components/ParticlesBackground'
 import { useAppSelector } from '../store/hooks'
+import { useRetryPublicFetch } from '../store/useRetryPublicFetch'
+import { fetchContactPage } from '../store/slices/contact/fetchContactPage'
 import {
   selectContactMetaStatus,
   selectContactOrder,
@@ -23,6 +25,7 @@ export default function Contact() {
   const status = useAppSelector(selectContactMetaStatus)
   const heroEnabled = useAppSelector(selectContactHeroEnabled)
   const officesEnabled = useAppSelector(selectContactOfficesEnabled)
+  useRetryPublicFetch(status, fetchContactPage)
 
   const sections = useMemo(() => {
     if (status !== 'succeeded') return []

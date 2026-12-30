@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useMemo } from 'react'
+import { useRetryPublicFetch } from '../store/useRetryPublicFetch'
+import { fetchWorkPage } from '../store/slices/work/fetchWorkPage'
 import Navbar from '../components/Navbar'
 import WorkHero from '../components/WorkHero'
 import WorkIntro from '../components/WorkIntro'
@@ -37,6 +39,7 @@ export default function Work() {
   const engagementsEnabled = useAppSelector(selectWorkEngagementsEnabled)
   const testimonialsEnabled = useAppSelector(selectWorkTestimonialsEnabled)
   const ctaEnabled = useAppSelector(selectWorkCtaEnabled)
+  useRetryPublicFetch(status, fetchWorkPage)
 
   const sections = useMemo(() => {
     if (status !== 'succeeded') return []

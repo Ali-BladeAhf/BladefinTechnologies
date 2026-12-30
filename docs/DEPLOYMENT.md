@@ -64,7 +64,7 @@ Leave mail records unchanged:
 - MX for Google Workspace
 - SPF / DKIM / DMARC TXT records
 
-Website records should point at Vercel:
+The domain currently remains on the previous Vercel account. After it is moved to `bladefin-web`, point only the website records at Vercel:
 
 - Apex `bladefintechnologies.com` → Vercel
 - `www` → Vercel
@@ -85,7 +85,13 @@ Workflow: `.github/workflows/ci.yml`
 | Pull request | Website lint + production build, API syntax check |
 | Push to `dev`, `staging`, `preprod`, `main` | Same checks |
 
-Vercel Git integration performs the actual deploy after the commit is on GitHub. Connect both `bladefin-web` and `bladefin-api` to `Ali-BladeAhf/BladefinTechnologies` from the Vercel dashboard after installing the Vercel GitHub app on that GitHub account. Until that connection exists, deploys are made with the Vercel CLI.
+Vercel Git integration performs the actual deploy after the commit is on GitHub. Connect both `bladefin-web` and `bladefin-api` to `Ali-BladeAhf/BladefinTechnologies` from the Vercel dashboard after installing the Vercel GitHub app on the `Ali-BladeAhf` GitHub account:
+
+1. Open [Vercel GitHub app](https://github.com/apps/vercel) while signed in as `Ali-BladeAhf`.
+2. Install it on `Ali-BladeAhf/BladefinTechnologies`.
+3. In each Vercel project, Settings → Git → connect that repository.
+
+Until that connection exists, deploys are made with the Vercel CLI.
 
 Do not add a second Vercel CLI deploy job in GitHub Actions after Git integration is connected.
 

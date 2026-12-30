@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useRetryPublicFetch } from '../store/useRetryPublicFetch'
+import { fetchAboutPage } from '../store/slices/about/fetchAboutPage'
 import Navbar from '../components/Navbar'
 import AboutHero from '../components/AboutHero'
 import WhyTrustBladefin from '../components/WhyTrustBladefin'
@@ -31,6 +33,7 @@ export default function About() {
   const whyTrustEnabled = useAppSelector(selectWhyTrustEnabled)
   const whatGuidesUsEnabled = useAppSelector(selectWhatGuidesUsEnabled)
   const ourCultureEnabled = useAppSelector(selectOurCultureEnabled)
+  useRetryPublicFetch(status, fetchAboutPage)
 
   const sections = useMemo(() => {
     if (status !== 'succeeded') return []

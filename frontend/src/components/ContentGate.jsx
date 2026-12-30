@@ -7,7 +7,7 @@ import { selectHomeMetaStatus } from '../store/slices/home/homeMetaSlice'
 import { selectHeroStatus } from '../store/slices/home/heroSlice'
 
 const MIN_MS = 1400
-const MAX_MS = 7000
+const MAX_MS = 12000
 const SETTLE_MS = 180
 
 function isSettled(status) {

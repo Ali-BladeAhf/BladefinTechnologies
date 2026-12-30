@@ -2,5 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "express",
   "installCommand": "npm ci",
-  "regions": ["iad1"]
+  "regions": ["iad1"],
+  "functions": {
+    "src/server.js": {
+      "maxDuration": 30
+    }
+  }
 }

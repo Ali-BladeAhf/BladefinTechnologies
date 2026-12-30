@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useRetryPublicFetch } from '../store/useRetryPublicFetch'
+import { fetchCareersPage } from '../store/slices/careers/fetchCareersPage'
 import Navbar from '../components/Navbar'
 import CareersHero from '../components/CareersHero'
 import CareersOpenRoles from '../components/CareersOpenRoles'
@@ -23,6 +25,7 @@ export default function Careers() {
   const status = useAppSelector(selectCareersMetaStatus)
   const heroEnabled = useAppSelector(selectCareersHeroEnabled)
   const openRolesEnabled = useAppSelector(selectCareersOpenRolesEnabled)
+  useRetryPublicFetch(status, fetchCareersPage)
 
   const sections = useMemo(() => {
     if (status !== 'succeeded') return []

@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useRetryPublicFetch } from '../store/useRetryPublicFetch'
+import { fetchIndustriesPage } from '../store/slices/industries/fetchIndustriesPage'
 import Navbar from '../components/Navbar'
 import IndustriesHero from '../components/IndustriesHero'
 import IndustriesServe from '../components/IndustriesServe'
@@ -23,6 +25,7 @@ export default function Industries() {
   const status = useAppSelector(selectIndustriesMetaStatus)
   const heroEnabled = useAppSelector(selectIndustriesHeroEnabled)
   const serveEnabled = useAppSelector(selectIndustriesServeEnabled)
+  useRetryPublicFetch(status, fetchIndustriesPage)
 
   const sections = useMemo(() => {
     if (status !== 'succeeded') return []

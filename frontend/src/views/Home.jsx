@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useRetryPublicFetch } from '../store/useRetryPublicFetch'
+import { fetchHomePage } from '../store/slices/home/fetchHomePage'
 import Navbar from '../components/Navbar'
 import HomeHero from '../components/HomeHero'
 import WhoWeAre from '../components/WhoWeAre'
@@ -39,6 +41,7 @@ export default function Home() {
   const ourServicesEnabled = useAppSelector(selectOurServicesEnabled)
   const platformsEnabled = useAppSelector(selectPlatformsEnabled)
   const consultationEnabled = useAppSelector(selectConsultationEnabled)
+  useRetryPublicFetch(status, fetchHomePage)
 
   const sections = useMemo(() => {
     if (status !== 'succeeded') return []

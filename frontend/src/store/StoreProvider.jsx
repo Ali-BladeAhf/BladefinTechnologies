@@ -14,6 +14,17 @@ import { fetchCareersPage } from './slices/careers/fetchCareersPage'
 import { fetchOpenJobs } from './slices/jobsSlice'
 import { fetchSiteSettings } from './slices/siteSettingsSlice'
 
+function fetchCurrentRoute(store, pathname) {
+  if (pathname.startsWith('/about')) store.dispatch(fetchAboutPage())
+  else if (pathname.startsWith('/industries')) store.dispatch(fetchIndustriesPage())
+  else if (pathname.startsWith('/work')) store.dispatch(fetchWorkPage())
+  else if (pathname.startsWith('/contact')) store.dispatch(fetchContactPage())
+  else if (pathname.startsWith('/careers')) {
+    store.dispatch(fetchCareersPage())
+    store.dispatch(fetchOpenJobs())
+  }
+}
+
 export default function StoreProvider({ children }) {
   const storeRef = useRef(null)
 
@@ -25,6 +36,9 @@ export default function StoreProvider({ children }) {
     store.dispatch(fetchSiteSettings())
     store.dispatch(fetchServices())
     store.dispatch(fetchHomePage())
+    if (typeof window !== 'undefined') {
+      fetchCurrentRoute(store, window.location.pathname)
+    }
 
     const deferSecondary = () => {
       store.dispatch(fetchSiteContent())
