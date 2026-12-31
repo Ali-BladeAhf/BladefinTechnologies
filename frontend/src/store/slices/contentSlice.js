@@ -63,6 +63,7 @@ export const saveContentDocument = createAsyncThunk(
 
 const initialState = {
   byKey: {},
+  keyStatus: {},
   status: 'idle',
   saveStatus: 'idle',
   error: null,
@@ -91,8 +92,16 @@ const contentSlice = createSlice({
         state.status = 'failed'
         state.error = action.payload || 'Failed to load content'
       })
+      .addCase(fetchContentByKey.pending, (state, action) => {
+        state.keyStatus[action.meta.arg] = 'loading'
+      })
       .addCase(fetchContentByKey.fulfilled, (state, action) => {
         state.byKey[action.payload.key] = action.payload.doc
+        state.keyStatus[action.payload.key] = 'succeeded'
+      })
+      .addCase(fetchContentByKey.rejected, (state, action) => {
+        const key = action.payload?.key || action.meta.arg
+        if (key) state.keyStatus[key] = 'failed'
       })
       .addCase(saveContentDocument.pending, (state) => {
         state.saveStatus = 'loading'
@@ -101,6 +110,7 @@ const contentSlice = createSlice({
       .addCase(saveContentDocument.fulfilled, (state, action) => {
         state.saveStatus = 'succeeded'
         state.byKey[action.payload.key] = action.payload.doc
+        state.keyStatus[action.payload.key] = 'succeeded'
       })
       .addCase(saveContentDocument.rejected, (state, action) => {
         state.saveStatus = 'failed'
@@ -117,3 +127,6 @@ export const selectContentData = (key) => (state) =>
 
 export const selectContentDoc = (key) => (state) =>
   state.content.byKey[key] ?? null
+
+export const selectContentKeyStatus = (key) => (state) =>
+  state.content.keyStatus?.[key] || (state.content.byKey[key] ? 'succeeded' : 'idle')

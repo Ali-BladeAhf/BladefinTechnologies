@@ -53,6 +53,23 @@ body {
   min-height: 100%;
 }
 
+/* Keep the scrollbar gutter reserved so lock/unlock never shifts layout. */
+html {
+  scrollbar-gutter: stable;
+}
+
+html.is-scroll-locked,
+html.is-scroll-locked.lenis,
+html.is-scroll-locked.lenis.lenis-stopped {
+  overflow-x: hidden !important;
+  overflow-y: scroll !important;
+  overscroll-behavior: none;
+}
+
+html.is-scroll-locked body {
+  overscroll-behavior: none;
+}
+
 body {
   font-family: var(--nav-font);
   color: var(--color-ink);

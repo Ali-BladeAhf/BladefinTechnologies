@@ -44,7 +44,7 @@ export default function Careers() {
 
   return (
     <AppParticlesProvider>
-      <div className="home-page careers-page">
+      <div className="home-page careers-page" aria-busy={status !== 'succeeded' && status !== 'failed'}>
         <Navbar />
         {sections.map(({ sectionId, Component }) => (
           <div key={sectionId} className="careers-page__section">

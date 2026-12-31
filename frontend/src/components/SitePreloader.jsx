@@ -6,11 +6,13 @@ import SitePreloaderView from './SitePreloaderView'
 import logoFallback from '../assets/bladefin-logo.png'
 import { assetSrc } from '../lib/asset'
 import { resolveMediaUrl } from '../lib/mediaUrl'
+import { useLenis } from 'lenis/react'
 import { useAppSelector } from '../store/hooks'
 import {
   selectSiteLogo,
   selectSiteName,
 } from '../store/slices/siteSettingsSlice'
+import { lockPageScroll, unlockPageScroll } from '../lib/scrollLock'
 import '../styles/SitePreloader.css'
 
 const SESSION_KEY = 'bladefin-preloader-seen'
@@ -150,6 +152,7 @@ export default function SitePreloader({
 
   const rootRef = useRef(null)
   const exitTween = useRef(null)
+  const lenis = useLenis()
 
   const [mounted, setMounted] = useState(false)
   const [skip, setSkip] = useState(false)
@@ -210,24 +213,23 @@ export default function SitePreloader({
   }, [active, mounted, skip, visible])
 
   useEffect(() => {
-    const locking = !mounted || (visible && !skip)
+    if (skip) {
+      unlockPageScroll({ force: true })
+      lenis?.start()
+      return undefined
+    }
+
+    const locking = !mounted || visible
     if (!locking) return undefined
 
-    const html = document.documentElement
-    const body = document.body
-    const prevHtmlOverflow = html.style.overflow
-    const prevBodyOverflow = body.style.overflow
-
-    html.style.overflow = 'hidden'
-    body.style.overflow = 'hidden'
-    window.scrollTo(0, 0)
+    lockPageScroll()
+    lenis?.stop()
 
     return () => {
-      html.style.overflow = prevHtmlOverflow
-      body.style.overflow = prevBodyOverflow
-      window.scrollTo(0, 0)
+      unlockPageScroll()
+      lenis?.start()
     }
-  }, [mounted, visible, skip])
+  }, [mounted, visible, skip, lenis])
 
   const showOverlay = !mounted || (visible && !skip)
   const shellBooting = showOverlay

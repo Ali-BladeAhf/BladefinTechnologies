@@ -44,7 +44,7 @@ export default function Contact() {
 
   return (
     <AppParticlesProvider>
-      <div className="home-page contact-page">
+      <div className="home-page contact-page" aria-busy={status !== 'succeeded' && status !== 'failed'}>
         <Navbar />
         {sections.map(({ sectionId, Component }) => (
           <div key={sectionId} className="contact-page__section">

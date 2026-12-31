@@ -92,11 +92,16 @@ export const metadata = {
   },
 }
 
+const PRELOADER_LOCK_SCRIPT = `(function(){try{var p=location.pathname||'';var cms=p==='/cms'||p.indexOf('/cms/')===0;if(cms){if(localStorage.getItem('bladefin_cms_token'))return;if(sessionStorage.getItem('bladefin-cms-preloader-seen')==='1')return;}else if(sessionStorage.getItem('bladefin-preloader-seen')==='1'){return;}document.documentElement.classList.add('is-scroll-locked');}catch(e){}})();`
+
 export default function RootLayout({ children }) {
   return (
     // suppressHydrationWarning: browser extensions (e.g. ColorZilla's
     // cz-shortcut-listen) and Lenis may mutate <html>/<body> before hydrate.
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PRELOADER_LOCK_SCRIPT }} />
+      </head>
       <body suppressHydrationWarning>{children}</body>
     </html>
   )

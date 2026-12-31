@@ -99,7 +99,7 @@ export default function Work() {
 
   return (
     <AppParticlesProvider>
-      <div className="home-page work-page">
+      <div className="home-page work-page" aria-busy={status !== 'succeeded' && status !== 'failed'}>
         <Navbar />
         {sections.map(({ sectionId, Component }) => (
           <div key={sectionId} className="work-page__section">
