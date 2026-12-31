@@ -14,6 +14,7 @@ import {
   selectSiteLogo,
   selectSiteName,
 } from '../../store/slices/siteSettingsSlice'
+import { lockPageScroll, unlockPageScroll } from '../../lib/scrollLock'
 import '../styles/CmsPreloader.css'
 
 const SESSION_KEY = 'bladefin-cms-preloader-seen'
@@ -265,22 +266,18 @@ export default function CmsPreloader({ children }) {
   }, [active, mounted, skip, visible])
 
   useEffect(() => {
-    const locking = !mounted || (visible && !skip)
+    if (skip) {
+      unlockPageScroll({ force: true })
+      return undefined
+    }
+
+    const locking = !mounted || visible
     if (!locking) return undefined
 
-    const html = document.documentElement
-    const body = document.body
-    const prevHtmlOverflow = html.style.overflow
-    const prevBodyOverflow = body.style.overflow
-
-    html.style.overflow = 'hidden'
-    body.style.overflow = 'hidden'
-    window.scrollTo(0, 0)
+    lockPageScroll()
 
     return () => {
-      html.style.overflow = prevHtmlOverflow
-      body.style.overflow = prevBodyOverflow
-      window.scrollTo(0, 0)
+      unlockPageScroll()
     }
   }, [mounted, visible, skip])
 

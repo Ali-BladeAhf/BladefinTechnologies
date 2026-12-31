@@ -61,7 +61,7 @@ export default function About() {
 
   return (
     <AppParticlesProvider>
-      <div className="home-page about-page">
+      <div className="home-page about-page" aria-busy={status !== 'succeeded' && status !== 'failed'}>
         <Navbar />
         {sections.map(({ sectionId, Component }) => (
           <div key={sectionId} className="about-page__section">

@@ -44,7 +44,7 @@ export default function Industries() {
 
   return (
     <AppParticlesProvider>
-      <div className="home-page industries-page">
+      <div className="home-page industries-page" aria-busy={status !== 'succeeded' && status !== 'failed'}>
         <Navbar />
         {sections.map(({ sectionId, Component }) => (
           <div key={sectionId} className="industries-page__section">

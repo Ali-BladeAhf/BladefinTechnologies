@@ -50,27 +50,26 @@ export async function createLead(req, res, next) {
 
     const lead = await Lead.create(payload)
 
+    let emailDelivered = false
     try {
       await sendContactEnquiryEmail(payload)
       lead.emailedAt = new Date()
       lead.emailError = undefined
       await lead.save()
+      emailDelivered = true
     } catch (mailErr) {
       lead.emailError = mailErr.message || 'Failed to send enquiry email'
       await lead.save()
       console.error('[mailer] contact enquiry failed:', mailErr.message)
-      return res.status(502).json({
-        success: false,
-        message:
-          'Your message was saved, but we could not email the team. Please try again shortly or write to hr@bladefintechnologies.com.',
-        data: { id: lead._id },
-      })
     }
 
+    // Persistence succeeded — do not fail the public form just because SMTP is down.
     res.status(201).json({
       success: true,
-      message: 'Thank you — your message has been sent to our team.',
-      data: { id: lead._id },
+      message: emailDelivered
+        ? 'Thank you — your message has been sent to our team.'
+        : 'Thank you — your message has been received. Our team will follow up shortly.',
+      data: { id: lead._id, emailDelivered },
     })
   } catch (err) {
     next(err)

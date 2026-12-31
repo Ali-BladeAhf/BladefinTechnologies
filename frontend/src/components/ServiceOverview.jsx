@@ -4,13 +4,24 @@ import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { resolveMediaUrl } from '../lib/mediaUrl'
+import { imagesFromGallery } from '../lib/serviceGalleries'
 import { CLIP_PATHS, CLIP_PATHS_ALT } from '../content/clipPaths'
 import '../styles/ServiceOverview.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
-function resolveShots(block) {
-  return (block?.images || [])
+function resolveShots(block, fallbackKey = 'd365') {
+  const fromImages = (block?.images || [])
+    .map((img) => ({
+      src: resolveMediaUrl(img?.src),
+      alt: img?.alt || '',
+    }))
+    .filter((img) => img.src)
+    .slice(0, 2)
+
+  if (fromImages.length) return fromImages
+
+  return imagesFromGallery(block?.gallery, fallbackKey)
     .map((img) => ({
       src: resolveMediaUrl(img?.src),
       alt: img?.alt || '',
@@ -124,8 +135,8 @@ export default function ServiceOverview({ service }) {
   const sectionRef = useRef(null)
   const overview = service?.overview
   const delivery = service?.delivery
-  const overviewShots = resolveShots(overview)
-  const deliveryShots = resolveShots(delivery)
+  const overviewShots = resolveShots(overview, 'd365')
+  const deliveryShots = resolveShots(delivery, 'power')
 
   useEffect(() => {
     const section = sectionRef.current

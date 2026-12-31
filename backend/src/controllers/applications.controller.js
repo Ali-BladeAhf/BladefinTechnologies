@@ -54,6 +54,7 @@ export async function createApplication(req, res, next) {
       },
     })
 
+    let emailDelivered = false
     try {
       const storedFile = await readStoredFile(stored.url)
       await sendCareersApplicationEmail(payload, {
@@ -64,22 +65,20 @@ export async function createApplication(req, res, next) {
       application.emailedAt = new Date()
       application.emailError = undefined
       await application.save()
+      emailDelivered = true
     } catch (mailErr) {
       application.emailError = mailErr.message || 'Failed to send application email'
       await application.save()
       console.error('[mailer] careers application failed:', mailErr.message)
-      return res.status(502).json({
-        success: false,
-        message:
-          'Your application was saved, but we could not email HR. Please try again shortly or write to hr@bladefintechnologies.com.',
-        data: { id: application._id },
-      })
     }
 
+    // Persistence succeeded — do not fail the public form just because SMTP is down.
     res.status(201).json({
       success: true,
-      message: 'Thank you — your application has been sent to our hiring team.',
-      data: { id: application._id },
+      message: emailDelivered
+        ? 'Thank you — your application has been sent to our hiring team.'
+        : 'Thank you — your application has been received. Our hiring team will follow up shortly.',
+      data: { id: application._id, emailDelivered },
     })
   } catch (err) {
     next(err)

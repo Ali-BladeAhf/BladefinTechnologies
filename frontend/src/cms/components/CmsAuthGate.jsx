@@ -1025,7 +1025,7 @@ export default function CmsAuthGate({ children }) {
   }
 
   if (!ready) {
-    return null
+    return <div className="cms-auth" aria-busy="true" aria-hidden="true" />
   }
 
   // Authenticated change-password: reuse login shell, hide sign-in form.
