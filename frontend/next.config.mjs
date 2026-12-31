@@ -13,6 +13,12 @@ const securityHeaders = [
   },
 ]
 
+function getApiProxyOrigin() {
+  return String(process.env.API_PROXY_ORIGIN || '')
+    .trim()
+    .replace(/\/$/, '')
+}
+
 const nextConfig = {
   reactStrictMode: true,
   // Required for lean production Docker images
@@ -25,6 +31,16 @@ const nextConfig = {
       { protocol: 'https', hostname: 'api.iconify.design' },
       { protocol: 'https', hostname: 'res.cloudinary.com' },
     ],
+  },
+  async rewrites() {
+    const origin = getApiProxyOrigin()
+    if (!origin) return []
+
+    return [
+      { source: '/api', destination: `${origin}/api` },
+      { source: '/api/:path*', destination: `${origin}/api/:path*` },
+      { source: '/uploads/:path*', destination: `${origin}/uploads/:path*` },
+    ]
   },
   async headers() {
     return [
