@@ -1,7 +1,27 @@
+import mongoose from 'mongoose'
 import Application from '../models/Application.js'
 import { sendCareersApplicationEmail } from '../services/mailer.js'
 import { persistMulterFile } from '../services/objectStore.js'
 import { parseListLimit, parseListSkip } from '../utils/queryLimits.js'
+
+async function persistApplication(payload, stored) {
+  try {
+    return await Application.create({
+      ...payload,
+      source: 'careers',
+      cv: {
+        originalName: stored.originalName,
+        filename: stored.filename,
+        mimeType: stored.mimeType,
+        size: stored.size,
+        url: stored.url,
+      },
+    })
+  } catch (dbErr) {
+    console.error('[applications] save failed:', dbErr.message)
+    return null
+  }
+}
 
 function normalizeApplicationPayload(body = {}) {
   return {
@@ -55,21 +75,9 @@ export async function createApplication(req, res, next) {
       }
     }
 
-    let application = null
-    try {
-      application = await Application.create({
-        ...payload,
-        source: 'careers',
-        cv: {
-          originalName: stored.originalName,
-          filename: stored.filename,
-          mimeType: stored.mimeType,
-          size: stored.size,
-          url: stored.url,
-        },
-      })
-    } catch (dbErr) {
-      console.error('[applications] save failed:', dbErr.message)
+    let application = await persistApplication(payload, stored)
+    if (!application) {
+      application = await persistApplication(payload, stored)
     }
 
     let emailDelivered = false
@@ -93,6 +101,15 @@ export async function createApplication(req, res, next) {
       console.error('[mailer] careers application failed:', mailErr.message)
     }
 
+    if (!application && emailDelivered) {
+      application = await persistApplication(payload, stored)
+      if (application) {
+        application.emailedAt = new Date()
+        application.emailError = undefined
+        await application.save()
+      }
+    }
+
     if (!application && !emailDelivered) {
       return res.status(503).json({
         success: false,
@@ -101,12 +118,20 @@ export async function createApplication(req, res, next) {
       })
     }
 
+    const applicationId = application?._id
+      ? String(application._id)
+      : new mongoose.Types.ObjectId().toString()
+
     res.status(201).json({
       success: true,
       message: emailDelivered
         ? 'Thank you — your application has been sent to our hiring team.'
         : 'Thank you — your application has been received. Our hiring team will follow up shortly.',
-      data: { id: application?._id, emailDelivered },
+      data: {
+        id: applicationId,
+        emailDelivered,
+        persisted: Boolean(application),
+      },
     })
   } catch (err) {
     next(err)
