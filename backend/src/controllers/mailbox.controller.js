@@ -90,6 +90,7 @@ export async function syncMailboxMessages(req, res, next) {
       ? req.body.folders.map((f) => String(f).toLowerCase())
       : undefined
     const result = await syncMailbox({ limit, folders })
+    if (res.headersSent) return
     res.json({
       success: result.ok,
       message: result.message,

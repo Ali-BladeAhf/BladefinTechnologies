@@ -489,6 +489,24 @@ async function syncFolder(client, folder, availablePaths, meta, limit = 50) {
 function friendlyImapError(err) {
   const raw = String(err?.message || err || '').trim()
   const lower = raw.toLowerCase()
+  const responseText = String(err?.responseText || err?.response || '').trim()
+  const responseLower = responseText.toLowerCase()
+  const serverCode = String(err?.serverResponseCode || '').trim().toLowerCase()
+  const combined = `${lower} ${responseLower} ${serverCode}`
+
+  // ImapFlow often surfaces Gmail auth failures as message "Command failed"
+  // while authenticationFailed / AUTHENTICATIONFAILED carry the real cause.
+  if (
+    err?.authenticationFailed ||
+    combined.includes('authenticationfailed') ||
+    combined.includes('authentication failed') ||
+    combined.includes('invalid credentials') ||
+    combined.includes('invalid login') ||
+    combined.includes('username and password not accepted') ||
+    combined.includes('application-specific password')
+  ) {
+    return 'Mailbox authentication failed. Verify IMAP_USER and IMAP_PASS (app password for Gmail).'
+  }
   if (!raw || lower === 'command failed') {
     return 'Could not reach the mailbox provider. Check IMAP credentials or try Sync again shortly.'
   }
@@ -575,6 +593,11 @@ export async function syncMailbox({ limit = 40, folders } = {}) {
         }
       })
     } catch (err) {
+      console.error(
+        '[mailbox] sync failed:',
+        err?.serverResponseCode || '',
+        err?.responseText || err?.message || err,
+      )
       return {
         ok: false,
         connected: true,
@@ -624,6 +647,11 @@ export async function getMailboxConnectionStatus({ liveProbe = false } = {}) {
       meta,
     }
   } catch (err) {
+    console.error(
+      '[mailbox] live probe failed:',
+      err?.serverResponseCode || '',
+      err?.responseText || err?.message || err,
+    )
     return {
       ok: false,
       connected: true,
