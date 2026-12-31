@@ -26,6 +26,16 @@ function resolveMongoUri() {
   return localUri
 }
 
+function readSecret(value) {
+  return String(value || '')
+    .trim()
+    .replace(/\s+/g, '')
+}
+
+function readAddress(value) {
+  return String(value || '').trim()
+}
+
 const smtpPort = Number(process.env.SMTP_PORT) || 587
 
 function looksLikeGmail(value = '') {
@@ -177,19 +187,19 @@ const env = {
       process.env.SMTP_SECURE != null
         ? String(process.env.SMTP_SECURE).toLowerCase() === 'true'
         : smtpPort === 465,
-    user: process.env.SMTP_USER || '',
-    pass: process.env.SMTP_PASS || '',
-    from: process.env.SMTP_FROM || process.env.SMTP_USER || '',
-    fromName: process.env.SMTP_FROM_NAME || 'Bladefin Technologies',
-    to: process.env.SMTP_TO || process.env.SMTP_USER || '',
+    user: readAddress(process.env.SMTP_USER),
+    pass: readSecret(process.env.SMTP_PASS),
+    from: readAddress(process.env.SMTP_FROM || process.env.SMTP_USER),
+    fromName: readAddress(process.env.SMTP_FROM_NAME) || 'Bladefin Technologies',
+    to: readAddress(process.env.SMTP_TO || process.env.SMTP_USER),
   },
   mailbox: {
     provider: process.env.MAILBOX_PROVIDER || '',
     address:
-      process.env.MAILBOX_ADDRESS ||
-      process.env.SMTP_USER ||
+      readAddress(process.env.MAILBOX_ADDRESS) ||
+      readAddress(process.env.SMTP_USER) ||
       'hr@bladefintechnologies.com',
-    owner: process.env.MAILBOX_OWNER || 'HR',
+    owner: readAddress(process.env.MAILBOX_OWNER) || 'HR',
     imap: {
       host: resolveImapHost(),
       port: Number(process.env.IMAP_PORT) || 993,
@@ -197,8 +207,8 @@ const env = {
         process.env.IMAP_SECURE != null
           ? String(process.env.IMAP_SECURE).toLowerCase() === 'true'
           : true,
-      user: process.env.IMAP_USER || process.env.SMTP_USER || '',
-      pass: process.env.IMAP_PASS || process.env.SMTP_PASS || '',
+      user: readAddress(process.env.IMAP_USER || process.env.SMTP_USER),
+      pass: readSecret(process.env.IMAP_PASS || process.env.SMTP_PASS),
     },
   },
 }

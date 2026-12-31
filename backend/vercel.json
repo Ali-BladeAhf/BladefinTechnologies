@@ -5,7 +5,7 @@
   "regions": ["iad1"],
   "functions": {
     "src/server.js": {
-      "maxDuration": 30
+      "maxDuration": 60
     }
   }
 }
