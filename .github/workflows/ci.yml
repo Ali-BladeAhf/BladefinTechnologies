@@ -1,21 +1,31 @@
-# Continuous integration for the Bladefin monorepo.
-# Vercel Git integration owns deployments for every environment.
-# This workflow only verifies that each change can lint, type-check via Next,
-# and boot-check the API before a Vercel deployment is trusted.
+# CI/CD for the Bladefin monorepo.
+# GitHub Actions verifies the website and API, then deploys the matching
+# Vercel environment after a push or a manual Run workflow on that stage.
 
-name: CI
+name: CI/CD
 
 on:
   pull_request:
   push:
     branches: [dev, staging, preprod, main]
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Stage to deploy
+        required: true
+        type: choice
+        options: [dev, staging, preprod, prod]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: cicd-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event.inputs.stage || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event.inputs.stage != 'prod' }}
+
+env:
+  VERCEL_ORG_ID: team_uVPrI0UHSRuQphJz9bsxDl0I
+  VERCEL_SCOPE: bladefin-technologies
 
 jobs:
   website:
@@ -28,6 +38,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.stage == 'prod' && 'main' || github.event.inputs.stage) || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -46,7 +58,8 @@ jobs:
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
-          NEXT_PUBLIC_API_URL: https://api.bladefintechnologies.com/api
+          NEXT_PUBLIC_API_URL: https://bladefintechnologies.com/api
+          API_PROXY_ORIGIN: https://api.bladefintechnologies.com
           NEXT_PUBLIC_CMS_API_KEY: ci-build-placeholder
           NEXT_PUBLIC_ANALYTICS_ID: ""
 
@@ -60,6 +73,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.stage == 'prod' && 'main' || github.event.inputs.stage) || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -88,3 +103,168 @@ jobs:
           JWT_REFRESH_SECRET: ci-refresh-secret-not-for-production
           CLIENT_URL: http://localhost:3000
           CMS_API_KEY: ci-cms-key
+
+  deploy:
+    name: Deploy ${{ github.event.inputs.stage || github.ref_name }}
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: [website, api]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.stage == 'prod' && 'main' || github.event.inputs.stage) || github.ref }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Require Vercel token
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VERCEL_TOKEN}" ]; then
+            echo "Missing GitHub Actions secret VERCEL_TOKEN."
+            exit 1
+          fi
+
+      - name: Resolve stage
+        id: stage
+        run: |
+          set -euo pipefail
+          STAGE="${{ github.event.inputs.stage || github.ref_name }}"
+          if [ "$STAGE" = "prod" ] || [ "$STAGE" = "main" ]; then STAGE=main; fi
+          case "$STAGE" in
+            main)
+              echo "name=production" >> "$GITHUB_OUTPUT"
+              echo "deploy_flags=--prod --environment production" >> "$GITHUB_OUTPUT"
+              echo "api_env_flags=--env APP_ENV=production" >> "$GITHUB_OUTPUT"
+              echo "api_url=https://bladefintechnologies.com/api" >> "$GITHUB_OUTPUT"
+              echo "api_proxy_origin=https://api.bladefintechnologies.com" >> "$GITHUB_OUTPUT"
+              echo "web_alias=" >> "$GITHUB_OUTPUT"
+              echo "api_alias=" >> "$GITHUB_OUTPUT"
+              echo "web_check=https://bladefintechnologies.com" >> "$GITHUB_OUTPUT"
+              echo "api_check=https://bladefintechnologies.com/api/health" >> "$GITHUB_OUTPUT"
+              ;;
+            preprod)
+              echo "name=preproduction" >> "$GITHUB_OUTPUT"
+              echo "deploy_flags=--environment preproduction" >> "$GITHUB_OUTPUT"
+              echo "api_env_flags=--env APP_ENV=preproduction" >> "$GITHUB_OUTPUT"
+              echo "api_url=https://bladefin-api-env-preproduction-bladefin-technologies.vercel.app/api" >> "$GITHUB_OUTPUT"
+              echo "api_proxy_origin=" >> "$GITHUB_OUTPUT"
+              echo "web_alias=bladefin-web-env-preproduction-bladefin-technologies.vercel.app" >> "$GITHUB_OUTPUT"
+              echo "api_alias=bladefin-api-env-preproduction-bladefin-technologies.vercel.app" >> "$GITHUB_OUTPUT"
+              echo "web_check=https://bladefin-web-env-preproduction-bladefin-technologies.vercel.app" >> "$GITHUB_OUTPUT"
+              echo "api_check=https://bladefin-api-env-preproduction-bladefin-technologies.vercel.app/api/health" >> "$GITHUB_OUTPUT"
+              ;;
+            staging)
+              echo "name=staging" >> "$GITHUB_OUTPUT"
+              echo "deploy_flags=--environment preview" >> "$GITHUB_OUTPUT"
+              echo "api_env_flags=--env APP_ENV=staging" >> "$GITHUB_OUTPUT"
+              echo "api_url=https://bladefin-api-staging.vercel.app/api" >> "$GITHUB_OUTPUT"
+              echo "api_proxy_origin=" >> "$GITHUB_OUTPUT"
+              echo "web_alias=bladefin-web-staging.vercel.app" >> "$GITHUB_OUTPUT"
+              echo "api_alias=bladefin-api-staging.vercel.app" >> "$GITHUB_OUTPUT"
+              echo "web_check=https://bladefin-web-staging.vercel.app" >> "$GITHUB_OUTPUT"
+              echo "api_check=https://bladefin-api-staging.vercel.app/api/health" >> "$GITHUB_OUTPUT"
+              ;;
+            dev)
+              echo "name=development" >> "$GITHUB_OUTPUT"
+              echo "deploy_flags=--environment preview" >> "$GITHUB_OUTPUT"
+              echo "api_env_flags=--env APP_ENV=development" >> "$GITHUB_OUTPUT"
+              echo "api_url=https://bladefin-api-dev.vercel.app/api" >> "$GITHUB_OUTPUT"
+              echo "api_proxy_origin=" >> "$GITHUB_OUTPUT"
+              echo "web_alias=bladefin-web-dev.vercel.app" >> "$GITHUB_OUTPUT"
+              echo "api_alias=bladefin-api-dev.vercel.app" >> "$GITHUB_OUTPUT"
+              echo "web_check=https://bladefin-web-dev.vercel.app" >> "$GITHUB_OUTPUT"
+              echo "api_check=https://bladefin-api-dev.vercel.app/api/health" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Unsupported stage: $STAGE"
+              exit 1
+              ;;
+          esac
+
+      - name: Deploy API
+        id: api
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: prj_afhWHqpxqNfNu8t8eQnM9wFz7uWt
+        run: |
+          set -euo pipefail
+          vercel deploy --yes --json --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE" --project bladefin-api ${{ steps.stage.outputs.deploy_flags }} ${{ steps.stage.outputs.api_env_flags }} > /tmp/api-deploy.json
+          URL="$(python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("/tmp/api-deploy.json").read_text())
+          url = data.get("url") or data.get("deployment", {}).get("url") or ""
+          if url and not url.startswith("http"):
+              url = "https://" + url
+          if not url:
+              raise SystemExit("API deploy did not return a URL")
+          print(url)
+          PY
+          )"
+          echo "url=${URL}" >> "$GITHUB_OUTPUT"
+          echo "API deployment: ${URL}"
+
+      - name: Alias API
+        if: steps.stage.outputs.api_alias != ''
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          vercel alias set "${{ steps.api.outputs.url }}" "${{ steps.stage.outputs.api_alias }}" --scope "$VERCEL_SCOPE" --token "$VERCEL_TOKEN"
+
+      - name: Deploy website
+        id: web
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: prj_HxhYVRpvhcEUIGdNGMlUqEceDV0C
+        run: |
+          set -euo pipefail
+          BUILD_ENV=(--build-env "NEXT_PUBLIC_API_URL=${{ steps.stage.outputs.api_url }}")
+          if [ -n "${{ steps.stage.outputs.api_proxy_origin }}" ]; then
+            BUILD_ENV+=(--build-env "API_PROXY_ORIGIN=${{ steps.stage.outputs.api_proxy_origin }}")
+          fi
+          vercel deploy --yes --json --token "$VERCEL_TOKEN" --scope "$VERCEL_SCOPE" --project bladefin-web ${{ steps.stage.outputs.deploy_flags }} "${BUILD_ENV[@]}" > /tmp/web-deploy.json
+          URL="$(python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("/tmp/web-deploy.json").read_text())
+          url = data.get("url") or data.get("deployment", {}).get("url") or ""
+          if url and not url.startswith("http"):
+              url = "https://" + url
+          if not url:
+              raise SystemExit("Website deploy did not return a URL")
+          print(url)
+          PY
+          )"
+          echo "url=${URL}" >> "$GITHUB_OUTPUT"
+          echo "Website deployment: ${URL}"
+
+      - name: Alias website
+        if: steps.stage.outputs.web_alias != ''
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          vercel alias set "${{ steps.web.outputs.url }}" "${{ steps.stage.outputs.web_alias }}" --scope "$VERCEL_SCOPE" --token "$VERCEL_TOKEN"
+
+      - name: Verify stage
+        run: |
+          set -euo pipefail
+          echo "Checking ${{ steps.stage.outputs.api_check }}"
+          curl -fsS --retry 8 --retry-delay 5 --retry-all-errors "${{ steps.stage.outputs.api_check }}"
+          echo
+          echo "Checking ${{ steps.stage.outputs.web_check }}"
+          curl -fsSI --retry 8 --retry-delay 5 --retry-all-errors "${{ steps.stage.outputs.web_check }}" | head -n 1
+          echo "Stage ${{ steps.stage.outputs.name }} is deployed."
+          echo "Website: ${{ steps.stage.outputs.web_check }}"
+          echo "API: ${{ steps.stage.outputs.api_check }}"
