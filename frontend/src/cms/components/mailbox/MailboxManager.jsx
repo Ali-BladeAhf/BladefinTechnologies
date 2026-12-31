@@ -1610,7 +1610,7 @@ export default function MailboxManager() {
           <table className="cms-mailbox__table">
             <thead>
               <tr>
-                <th>Date</th>
+                <th className="cms-mailbox__col-date">Date</th>
                 <th>From</th>
                 <th>Mailbox</th>
                 <th>Mailbox owner</th>
@@ -1657,7 +1657,7 @@ export default function MailboxManager() {
                       }
                     }}
                   >
-                    <td>{formatDate(row.date)}</td>
+                    <td className="cms-mailbox__col-date">{formatDate(row.date)}</td>
                     <td>
                       <div>{fromLabel(row.from)}</div>
                       <div style={{ color: '#6b7c7e', fontSize: '0.75rem' }}>
