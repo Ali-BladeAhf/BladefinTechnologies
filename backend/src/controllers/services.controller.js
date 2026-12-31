@@ -1,4 +1,5 @@
 import Service from '../models/Service.js'
+import { withSectionImages } from '../data/serviceGalleries.js'
 import { parseListLimit, parseListSkip } from '../utils/queryLimits.js'
 
 function mapService(doc) {
@@ -6,6 +7,8 @@ function mapService(doc) {
   return {
     ...o,
     id: o.legacyId || String(o._id),
+    overview: withSectionImages(o.overview || {}, 'd365'),
+    delivery: withSectionImages(o.delivery || {}, 'power'),
   }
 }
 

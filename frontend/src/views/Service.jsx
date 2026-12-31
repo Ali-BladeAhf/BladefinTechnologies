@@ -8,31 +8,36 @@ import ServiceOverview from '../components/ServiceOverview'
 import ServiceApproach from '../components/ServiceApproach'
 import { AppParticlesProvider } from '../components/ParticlesBackground'
 import { useAppDispatch, useAppSelector } from '../store/hooks'
-import {
-  clearCurrentService,
-  fetchServiceBySlug,
-} from '../store/slices/servicesSlice'
+import { fetchServiceBySlug } from '../store/slices/servicesSlice'
 
 export default function Service({ slug }) {
   const dispatch = useAppDispatch()
-  const service = useAppSelector((s) => s.services.current)
-  const status = useAppSelector((s) => s.services.currentStatus)
+  const listStatus = useAppSelector((s) => s.services.status)
+  const fromList = useAppSelector((s) =>
+    (s.services.items || []).find((item) => item?.slug === slug),
+  )
+  const current = useAppSelector((s) => s.services.current)
+  const currentSlug = useAppSelector((s) => s.services.currentSlug)
+  const currentStatus = useAppSelector((s) => s.services.currentStatus)
+  const service =
+    fromList || (currentSlug === slug && current?.slug === slug ? current : null)
 
   useEffect(() => {
-    if (!slug) return undefined
+    if (!slug || fromList) return undefined
+    if (listStatus === 'idle' || listStatus === 'loading') return undefined
     dispatch(fetchServiceBySlug(slug))
-    return () => {
-      dispatch(clearCurrentService())
-    }
-  }, [dispatch, slug])
+    return undefined
+  }, [dispatch, slug, fromList, listStatus])
 
   useEffect(() => {
-    if (status === 'failed') {
+    if (service) return
+    if (listStatus !== 'succeeded' && listStatus !== 'failed') return
+    if (currentStatus === 'failed' && currentSlug === slug) {
       navigateWithTransition('/', { replace: true })
     }
-  }, [status])
+  }, [service, listStatus, currentStatus, currentSlug, slug])
 
-  if (status === 'idle' || status === 'loading' || !service) {
+  if (!service) {
     return <div style={{ minHeight: '100vh' }} aria-busy="true" />
   }
 
