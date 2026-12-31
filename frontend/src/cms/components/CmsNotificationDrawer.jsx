@@ -17,6 +17,8 @@ import {
   pruneLegacySyncNotifications,
 } from '../lib/cmsNotifications'
 import cmsAxios from '../../store/api/cmsAxios'
+import { CmsContentAreaLoader } from './CmsLoader'
+import { CMS_CONTENT_LOADER_MS } from '../hooks/useCmsContentLoader'
 import '../styles/CmsNotifications.css'
 import '../styles/CmsHome.css'
 import '../../styles/DialogCloseButton.css'
@@ -71,8 +73,27 @@ export default function CmsNotificationDrawer({ onClose }) {
   const pathname = usePathname()
   const [notifications, setNotifications] = useState(() => getNotifications())
   const [tab, setTab] = useState('all')
+  const [tabLoading, setTabLoading] = useState(false)
   const [mounted, setMounted] = useState(false)
   const drawerRef = useRef(null)
+  const tabTimerRef = useRef(null)
+
+  const selectNotifTab = useCallback((nextId) => {
+    if (nextId === tab || tabLoading) return
+    setTab(nextId)
+    setTabLoading(true)
+    if (tabTimerRef.current) window.clearTimeout(tabTimerRef.current)
+    tabTimerRef.current = window.setTimeout(() => {
+      setTabLoading(false)
+      tabTimerRef.current = null
+    }, CMS_CONTENT_LOADER_MS)
+  }, [tab, tabLoading])
+
+  useEffect(() => {
+    return () => {
+      if (tabTimerRef.current) window.clearTimeout(tabTimerRef.current)
+    }
+  }, [])
 
   const refresh = useCallback(() => {
     setNotifications(getNotifications())
@@ -285,7 +306,7 @@ export default function CmsNotificationDrawer({ onClose }) {
                 role="tab"
                 aria-selected={tab === t.id}
                 className={`cms-notif-drawer__tab${tab === t.id ? ' is-active' : ''}`}
-                onClick={() => setTab(t.id)}
+                onClick={() => selectNotifTab(t.id)}
               >
                 {t.label}
                 {count > 0 ? (
@@ -296,8 +317,13 @@ export default function CmsNotificationDrawer({ onClose }) {
           })}
         </div>
 
-        <div className="cms-notif-drawer__list" role="tabpanel">
-          {filtered.length === 0 ? (
+        <div
+          className={`cms-notif-drawer__list${tabLoading ? ' is-loading' : ''}`}
+          role="tabpanel"
+        >
+          {tabLoading ? (
+            <CmsContentAreaLoader label="Loading notifications" />
+          ) : filtered.length === 0 ? (
             <div className="cms-notif-drawer__empty">
               <div className="cms-notif-drawer__empty-icon">
                 <AppIcon icon="lucide:bell" size={22} />
@@ -340,8 +366,10 @@ export default function CmsNotificationDrawer({ onClose }) {
                   </span>
                   <span className="cms-notif-drawer__item-body">
                     <span className="cms-notif-drawer__item-top">
-                      <span className="cms-notif-drawer__item-title">
-                        {n.title}
+                      <span className="cms-notif-drawer__item-title" title={n.title}>
+                        <span className="cms-notif-drawer__item-title-text">
+                          {n.title}
+                        </span>
                         {url ? (
                           <AppIcon
                             icon="lucide:link-2"

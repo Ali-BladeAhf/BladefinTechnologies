@@ -23,3 +23,16 @@ export const applicationUpload = multer({
     cb(new Error('Unsupported CV file type. Use PDF, DOC, DOCX, JPG, or PNG.'))
   },
 })
+
+export function uploadApplicationCv(req, res, next) {
+  applicationUpload.single('cv')(req, res, (err) => {
+    if (!err) return next()
+    err.statusCode = 400
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      err.message = `CV must be ${env.maxFileSizeMb} MB or smaller.`
+    } else if (!err.message) {
+      err.message = 'Could not upload the CV. Please try a PDF under 10 MB.'
+    }
+    next(err)
+  })
+}

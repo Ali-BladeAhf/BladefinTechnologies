@@ -1,3 +1,32 @@
+.cms-leads__table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid rgba(0, 58, 62, 0.1);
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.cms-leads__table-wrap.is-menu-open {
+  overflow: visible;
+}
+
+.cms-leads__table {
+  min-width: 58rem;
+}
+
+.cms-leads__table th:first-child,
+.cms-leads__table td:first-child {
+  white-space: nowrap;
+  min-width: 11.5rem;
+}
+
+.cms-leads__table tr.is-unread td {
+  font-weight: 650;
+  color: #003a3e;
+}
+
 .cms-leads-detail {
   display: flex;
   flex-direction: column;

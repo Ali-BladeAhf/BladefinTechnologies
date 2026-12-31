@@ -8,7 +8,13 @@ export function notFound(req, res, next) {
 export function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err)
 
-  const status = err.statusCode || err.status || 500
+  const parseFailed =
+    err?.type === 'entity.parse.failed' ||
+    err?.type === 'entity.too.large' ||
+    (err instanceof SyntaxError && Number(err.status) === 400)
+  const status = parseFailed
+    ? 400
+    : err.statusCode || err.status || 500
 
   // Client errors (413, 400, CORS) must not dump stacks — log floods are a DoS vector.
   if (status >= 500) {

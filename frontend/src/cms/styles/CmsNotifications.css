@@ -319,6 +319,18 @@
   scrollbar-color: rgba(0, 58, 62, 0.22) transparent;
 }
 
+.cms-notif-drawer__list.is-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.cms-notif-drawer__list.is-loading .cms-home__tabpanel--loading {
+  width: 100%;
+  min-height: min(22rem, 55vh);
+}
+
 .cms-notif-drawer__list::-webkit-scrollbar {
   width: 6px;
 }
@@ -470,12 +482,17 @@
   color: var(--color-brand, #003a3e);
   line-height: 1.3;
   min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.cms-notif-drawer__item-title-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
 }
 
 .cms-notif-drawer__item-link-icon {

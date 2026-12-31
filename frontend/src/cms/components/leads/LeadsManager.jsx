@@ -738,8 +738,12 @@ export default function LeadsManager() {
       {contentLoading ? (
         <CmsContentAreaLoader label="Loading leads" />
       ) : (
-        <div className="cms-rbac__table-wrap">
-          <table className="cms-rbac__table">
+        <div
+          className={`cms-rbac__table-wrap cms-leads__table-wrap${
+            menuId ? ' is-menu-open' : ''
+          }`}
+        >
+          <table className="cms-rbac__table cms-leads__table">
             <thead>
               <tr>
                 <th>Date</th>
@@ -765,8 +769,9 @@ export default function LeadsManager() {
               ) : (
                 paged.map((lead) => {
                   const id = String(lead._id || lead.id)
+                  const unread = String(lead.status || 'new') === 'new'
                   return (
-                    <tr key={id}>
+                    <tr key={id} className={unread ? 'is-unread' : undefined}>
                       <td>{formatDate(lead.createdAt)}</td>
                       <td>{lead.name || '—'}</td>
                       <td>{lead.email || '—'}</td>
