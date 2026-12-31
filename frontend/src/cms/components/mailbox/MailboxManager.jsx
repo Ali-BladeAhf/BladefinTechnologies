@@ -609,10 +609,30 @@ export default function MailboxManager() {
     return () => clearTimeout(timer)
   }, [query])
 
-  const { contentLoading } = useCmsContentLoader({
+  const {
+    contentLoading,
+    selectTab,
+    setActiveId,
+    tabLoading,
+    pageLoading,
+  } = useCmsContentLoader({
     hasData: !loading || messages.length > 0 || Boolean(error) || status != null,
     loadStatus: loading ? 'loading' : error ? 'failed' : 'succeeded',
+    initialTabId: 'inbox',
   })
+
+  useEffect(() => {
+    setActiveId(folder)
+  }, [folder, setActiveId])
+
+  function changeFolder(nextFolder) {
+    if (!nextFolder || nextFolder === folder) return
+    if (pageLoading || tabLoading) return
+    selectTab(nextFolder)
+    setMenuId(null)
+    setFolder(nextFolder)
+    setPage(1)
+  }
 
   const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
   const rangeEnd = Math.min(total, page * pageSize)
@@ -1565,11 +1585,8 @@ export default function MailboxManager() {
               className={`cms-mailbox__folder${
                 folder === item.id ? ' is-active' : ''
               }`}
-              onClick={() => {
-                setMenuId(null)
-                setFolder(item.id)
-                setPage(1)
-              }}
+              onClick={() => changeFolder(item.id)}
+              disabled={pageLoading || (tabLoading && folder !== item.id)}
             >
               <AppIcon icon={item.icon} size={15} />
               <span>{item.label}</span>
@@ -1615,7 +1632,7 @@ export default function MailboxManager() {
                 <th>Mailbox</th>
                 <th>Mailbox owner</th>
                 <th>Provider</th>
-                <th>Subject</th>
+                <th className="cms-mailbox__col-subject">Subject</th>
                 <th>Direction</th>
                 <th>Actions</th>
               </tr>
@@ -1676,7 +1693,14 @@ export default function MailboxManager() {
                         {providerLabel(row.provider)}
                       </span>
                     </td>
-                    <td>{row.subject || '(no subject)'}</td>
+                    <td
+                      className="cms-mailbox__col-subject"
+                      title={row.subject || '(no subject)'}
+                    >
+                      <span className="cms-mailbox__subject-text">
+                        {row.subject || '(no subject)'}
+                      </span>
+                    </td>
                     <td style={{ textTransform: 'capitalize' }}>
                       {row.direction || '—'}
                     </td>

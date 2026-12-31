@@ -204,7 +204,26 @@
 .cms-mailbox__table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 1080px;
+  min-width: 1180px;
+}
+
+.cms-mailbox__table th.cms-mailbox__col-subject,
+.cms-mailbox__table td.cms-mailbox__col-subject {
+  min-width: 22rem;
+  width: 28%;
+  max-width: 28rem;
+}
+
+.cms-mailbox__table td.cms-mailbox__col-subject {
+  overflow: hidden;
+}
+
+.cms-mailbox__subject-text {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cms-mailbox__table th.cms-mailbox__col-date,

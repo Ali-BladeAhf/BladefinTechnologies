@@ -769,8 +769,9 @@ export default function LeadsManager() {
               ) : (
                 paged.map((lead) => {
                   const id = String(lead._id || lead.id)
+                  const unread = String(lead.status || 'new') === 'new'
                   return (
-                    <tr key={id}>
+                    <tr key={id} className={unread ? 'is-unread' : undefined}>
                       <td>{formatDate(lead.createdAt)}</td>
                       <td>{lead.name || '—'}</td>
                       <td>{lead.email || '—'}</td>

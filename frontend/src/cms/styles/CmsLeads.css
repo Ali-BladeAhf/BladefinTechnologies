@@ -22,6 +22,11 @@
   min-width: 11.5rem;
 }
 
+.cms-leads__table tr.is-unread td {
+  font-weight: 650;
+  color: #003a3e;
+}
+
 .cms-leads-detail {
   display: flex;
   flex-direction: column;
