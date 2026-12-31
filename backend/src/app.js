@@ -46,7 +46,11 @@ app.use(
 )
 app.use(compression({ threshold: 1024 }))
 app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'))
-app.use(express.json({ limit: '1mb' }))
+app.use((req, res, next) => {
+  const type = String(req.headers['content-type'] || '')
+  if (type.includes('multipart/form-data')) return next()
+  return express.json({ limit: '1mb' })(req, res, next)
+})
 app.use(express.urlencoded({ extended: true, limit: '1mb' }))
 app.use(sanitizeRequest)
 app.use(requestTimeout(env.requestTimeoutMs))

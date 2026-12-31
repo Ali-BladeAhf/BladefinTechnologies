@@ -1,6 +1,6 @@
 import Application from '../models/Application.js'
 import { sendCareersApplicationEmail } from '../services/mailer.js'
-import { persistMulterFile, readStoredFile } from '../services/objectStore.js'
+import { persistMulterFile } from '../services/objectStore.js'
 import { parseListLimit, parseListSkip } from '../utils/queryLimits.js'
 
 function normalizeApplicationPayload(body = {}) {
@@ -41,7 +41,20 @@ export async function createApplication(req, res, next) {
       })
     }
 
-    const stored = await persistMulterFile(req.file, 'applications')
+    let stored
+    try {
+      stored = await persistMulterFile(req.file, 'applications')
+    } catch (storeErr) {
+      console.error('[applications] cv persist failed:', storeErr.message)
+      stored = {
+        originalName: req.file.originalname,
+        filename: String(req.file.originalname || 'cv').replace(/[^\w.-]+/g, '_'),
+        mimeType: req.file.mimetype,
+        size: req.file.size,
+        url: '',
+      }
+    }
+
     const application = await Application.create({
       ...payload,
       source: 'careers',
@@ -56,10 +69,9 @@ export async function createApplication(req, res, next) {
 
     let emailDelivered = false
     try {
-      const storedFile = await readStoredFile(stored.url)
       await sendCareersApplicationEmail(payload, {
         filename: stored.originalName,
-        content: storedFile?.buffer || req.file.buffer,
+        content: req.file.buffer,
         contentType: stored.mimeType,
       })
       application.emailedAt = new Date()

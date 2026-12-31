@@ -16,6 +16,16 @@ const publicAxios = axios.create({
 
 publicAxios.interceptors.request.use((config) => {
   config.baseURL = getApiBaseUrl()
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    const headers = config.headers
+    if (headers && typeof headers.delete === 'function') {
+      headers.delete('Content-Type')
+      headers.delete('content-type')
+    } else if (headers) {
+      delete headers['Content-Type']
+      delete headers['content-type']
+    }
+  }
   return config
 })
 
