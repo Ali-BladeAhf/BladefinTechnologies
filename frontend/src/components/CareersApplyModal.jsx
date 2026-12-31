@@ -742,9 +742,11 @@ export default function CareersApplyModal({ open, roleTitle, roleLocation, onClo
       toast.success(ok, 'Application sent')
       window.setTimeout(() => closeWithMotionRef.current(), 900)
     } catch (err) {
+      const raw = String(err.message || '')
       const msg =
-        err.message ||
-        'We could not send your application. Please try again or email hr@bladefintechnologies.com.'
+        !raw || /internal server error/i.test(raw)
+          ? 'We could not send your application. Please try again or email hr@bladefintechnologies.com.'
+          : raw
       setStatusError(true)
       setStatus(msg)
       toast.error(msg)

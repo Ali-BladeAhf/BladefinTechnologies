@@ -9,7 +9,9 @@ export function requestTimeout(ms = 30_000) {
     const timeoutMs =
       req.method === 'POST' && path.startsWith('/api/mailbox/sync')
         ? Math.max(ms, 90_000)
-        : ms
+        : req.method === 'POST' && path.startsWith('/api/applications')
+          ? Math.max(ms, 60_000)
+          : ms
 
     const timer = setTimeout(() => {
       if (res.headersSent) return

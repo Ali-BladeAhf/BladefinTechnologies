@@ -55,17 +55,22 @@ export async function createApplication(req, res, next) {
       }
     }
 
-    const application = await Application.create({
-      ...payload,
-      source: 'careers',
-      cv: {
-        originalName: stored.originalName,
-        filename: stored.filename,
-        mimeType: stored.mimeType,
-        size: stored.size,
-        url: stored.url,
-      },
-    })
+    let application = null
+    try {
+      application = await Application.create({
+        ...payload,
+        source: 'careers',
+        cv: {
+          originalName: stored.originalName,
+          filename: stored.filename,
+          mimeType: stored.mimeType,
+          size: stored.size,
+          url: stored.url,
+        },
+      })
+    } catch (dbErr) {
+      console.error('[applications] save failed:', dbErr.message)
+    }
 
     let emailDelivered = false
     try {
@@ -74,23 +79,34 @@ export async function createApplication(req, res, next) {
         content: req.file.buffer,
         contentType: stored.mimeType,
       })
-      application.emailedAt = new Date()
-      application.emailError = undefined
-      await application.save()
       emailDelivered = true
+      if (application) {
+        application.emailedAt = new Date()
+        application.emailError = undefined
+        await application.save()
+      }
     } catch (mailErr) {
-      application.emailError = mailErr.message || 'Failed to send application email'
-      await application.save()
+      if (application) {
+        application.emailError = mailErr.message || 'Failed to send application email'
+        await application.save()
+      }
       console.error('[mailer] careers application failed:', mailErr.message)
     }
 
-    // Persistence succeeded — do not fail the public form just because SMTP is down.
+    if (!application && !emailDelivered) {
+      return res.status(503).json({
+        success: false,
+        message:
+          'We could not receive your application just now. Please try again or email hr@bladefintechnologies.com.',
+      })
+    }
+
     res.status(201).json({
       success: true,
       message: emailDelivered
         ? 'Thank you — your application has been sent to our hiring team.'
         : 'Thank you — your application has been received. Our hiring team will follow up shortly.',
-      data: { id: application._id, emailDelivered },
+      data: { id: application?._id, emailDelivered },
     })
   } catch (err) {
     next(err)
