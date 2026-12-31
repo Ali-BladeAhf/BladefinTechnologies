@@ -27,9 +27,13 @@ function resolveMongoUri() {
 }
 
 function readSecret(value) {
-  return String(value || '')
-    .trim()
-    .replace(/\s+/g, '')
+  const trimmed = String(value || '').trim()
+  // Gmail App Passwords are shown as four groups of four and may be pasted
+  // with those display spaces. Other mailbox passwords can contain spaces.
+  if (/^[A-Za-z0-9]{4}(?:\s+[A-Za-z0-9]{4}){3}$/.test(trimmed)) {
+    return trimmed.replace(/\s+/g, '')
+  }
+  return trimmed
 }
 
 function readAddress(value) {
