@@ -15,6 +15,58 @@ function formatBytes(bytes) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`
 }
 
+const CP1252_BYTES = {
+  0x20ac: 0x80,
+  0x201a: 0x82,
+  0x0192: 0x83,
+  0x201e: 0x84,
+  0x2026: 0x85,
+  0x2020: 0x86,
+  0x2021: 0x87,
+  0x02c6: 0x88,
+  0x2030: 0x89,
+  0x0160: 0x8a,
+  0x2039: 0x8b,
+  0x0152: 0x8c,
+  0x017d: 0x8e,
+  0x2018: 0x91,
+  0x2019: 0x92,
+  0x201c: 0x93,
+  0x201d: 0x94,
+  0x2022: 0x95,
+  0x2013: 0x96,
+  0x2014: 0x97,
+  0x02dc: 0x98,
+  0x2122: 0x99,
+  0x0161: 0x9a,
+  0x203a: 0x9b,
+  0x0153: 0x9c,
+  0x017e: 0x9e,
+  0x0178: 0x9f,
+}
+
+function displayFilename(name) {
+  const raw = String(name || 'attachment')
+  if (!/[ÃÂâ]/.test(raw)) return raw
+  try {
+    const bytes = Uint8Array.from([...raw], (ch) => {
+      const code = ch.charCodeAt(0)
+      if (code <= 0xff) return code
+      return CP1252_BYTES[code] ?? 0x3f
+    })
+    const decoded = new TextDecoder('utf-8').decode(bytes)
+    if (decoded && !decoded.includes('\uFFFD') && decoded !== raw) return decoded
+  } catch {
+    // Keep the stored name if it is not recoverable UTF-8 mojibake.
+  }
+  return raw
+    .replace(/â€“/g, '–')
+    .replace(/â€”/g, '—')
+    .replace(/â€™/g, '’')
+    .replace(/â€œ/g, '“')
+    .replace(/â€/g, '”')
+}
+
 function fileKind(file = {}) {
   const type = String(file.contentType || '').toLowerCase()
   const name = String(file.filename || '').toLowerCase()
@@ -34,18 +86,17 @@ function fileKind(file = {}) {
   return 'file'
 }
 
-function truncateName(name, max = 22) {
-  const value = String(name || 'attachment')
-  if (value.length <= max) return value
-  const extMatch = value.match(/(\.[a-z0-9]{1,8})$/i)
-  const ext = extMatch ? extMatch[1] : ''
-  const base = value.slice(0, Math.max(8, max - ext.length - 1))
-  return `${base}…${ext}`
+function kindLabel(kind) {
+  if (kind === 'pdf') return 'PDF'
+  if (kind === 'word') return 'Word'
+  if (kind === 'image') return 'Image'
+  return 'File'
 }
 
 function AttachmentViewer({ file, onClose }) {
   const href = file?.url ? resolveMediaUrl(file.url) : ''
   const kind = fileKind(file)
+  const filename = displayFilename(file?.filename)
   const [html, setHtml] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(kind === 'word')
@@ -94,7 +145,7 @@ function AttachmentViewer({ file, onClose }) {
   if (!file || typeof document === 'undefined') return null
 
   return createPortal(
-    <div className="cms-mailbox__viewer" role="dialog" aria-modal="true" aria-label={file.filename || 'Attachment preview'}>
+    <div className="cms-mailbox__viewer" role="dialog" aria-modal="true" aria-label={filename || 'Attachment preview'}>
       <button
         type="button"
         className="cms-mailbox__viewer-backdrop"
@@ -105,7 +156,7 @@ function AttachmentViewer({ file, onClose }) {
         <header className="cms-mailbox__viewer-head">
           <div>
             <p className="cms-mailbox__viewer-kicker">Attachment</p>
-            <h2>{file.filename || 'Attachment'}</h2>
+            <h2>{filename || 'Attachment'}</h2>
           </div>
           <div className="cms-mailbox__viewer-actions">
             {href ? (
@@ -118,11 +169,11 @@ function AttachmentViewer({ file, onClose }) {
         </header>
         <div className="cms-mailbox__viewer-body">
           {kind === 'pdf' && href ? (
-            <iframe title={file.filename} src={href} />
+            <iframe title={filename} src={href} />
           ) : null}
           {kind === 'image' && href ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={href} alt={file.filename || 'Attachment'} />
+            <img src={href} alt={filename || 'Attachment'} />
           ) : null}
           {kind === 'word' ? (
             loading ? (
@@ -130,7 +181,7 @@ function AttachmentViewer({ file, onClose }) {
             ) : error ? (
               <p className="cms-mailbox__viewer-status">{error}</p>
             ) : (
-              <iframe title={file.filename} srcDoc={html} />
+              <iframe title={filename} srcDoc={html} />
             )
           ) : null}
           {kind === 'file' ? (
@@ -146,7 +197,7 @@ function AttachmentViewer({ file, onClose }) {
 }
 
 /**
- * Gmail-style attachment cards for mailbox message detail.
+ * Compact attachment rows for mailbox message detail.
  */
 export default function MailboxAttachmentCards({ attachments = [] }) {
   const [viewer, setViewer] = useState(null)
@@ -158,7 +209,7 @@ export default function MailboxAttachmentCards({ attachments = [] }) {
 
   attachments.forEach((file, index) => {
     const kind = fileKind(file)
-    const item = { ...file, index, kind }
+    const item = { ...file, index, kind, displayName: displayFilename(file.filename) }
     if (kind === 'ics') links.push(item)
     else cards.push(item)
   })
@@ -182,133 +233,81 @@ export default function MailboxAttachmentCards({ attachments = [] }) {
           {cards.map((file) => {
             const href = file.url ? resolveMediaUrl(file.url) : ''
             const sizeLabel = formatBytes(file.size)
-            const label = truncateName(file.filename)
             const canPreview = Boolean(href) && ['pdf', 'image', 'word'].includes(file.kind)
+            const meta = [kindLabel(file.kind), sizeLabel].filter(Boolean).join(' · ')
 
-            if ((file.kind === 'pdf' || file.kind === 'image') && href) {
-              return (
-                <article
-                  key={`${file.filename}-${file.index}`}
-                  className={`cms-mailbox__attach-card ${
-                    file.kind === 'pdf' ? 'is-pdf' : 'is-image'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    className="cms-mailbox__attach-preview"
-                    onClick={(event) => openViewer(file, event)}
-                    aria-label={`View ${file.filename}`}
-                  >
-                    {file.kind === 'pdf' ? (
-                      <iframe
-                        className="cms-mailbox__attach-pdf"
-                        title={file.filename}
-                        src={`${href}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
-                      />
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={href} alt={file.filename || 'Attachment'} />
-                    )}
-                  </button>
-                  <div className="cms-mailbox__attach-footer">
-                    <span
-                      className={`cms-mailbox__attach-badge ${
-                        file.kind === 'pdf' ? 'is-pdf' : 'is-image'
-                      }`}
-                      aria-hidden="true"
-                    >
-                      {file.kind === 'pdf' ? 'PDF' : 'IMG'}
-                    </span>
-                    <span className="cms-mailbox__attach-filename" title={file.filename}>
-                      {label}
-                    </span>
-                    <div className="cms-mailbox__attach-actions">
-                      <a
-                        className="cms-mailbox__attach-action"
-                        href={href}
-                        target="_blank"
-                        rel="noreferrer"
-                        download={file.filename}
-                        aria-label={`Download ${file.filename}`}
-                        title="Download"
-                      >
-                        <AppIcon icon="lucide:download" size={15} />
-                      </a>
-                      <button
-                        type="button"
-                        className="cms-mailbox__attach-action"
-                        onClick={(event) => openViewer(file, event)}
-                        aria-label={`View ${file.filename}`}
-                        title="View"
-                      >
-                        <AppIcon icon="lucide:external-link" size={15} />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              )
-            }
-
-            const isWord = file.kind === 'word'
             return (
               <article
                 key={`${file.filename}-${file.index}`}
-                className={`cms-mailbox__attach-card is-doc${
-                  isWord ? ' is-word' : ''
-                }`}
+                className={`cms-mailbox__attach-card is-${file.kind}`}
               >
                 <button
                   type="button"
-                  className="cms-mailbox__attach-doc"
+                  className="cms-mailbox__attach-main"
                   onClick={(event) => canPreview && openViewer(file, event)}
                   disabled={!canPreview}
+                  aria-label={
+                    canPreview
+                      ? `View ${file.displayName}`
+                      : file.displayName
+                  }
                 >
-                  <div
-                    className={`cms-mailbox__attach-doc-icon${
-                      isWord ? ' is-word' : ''
-                    }`}
+                  <span
+                    className={`cms-mailbox__attach-thumb is-${file.kind}`}
                     aria-hidden="true"
                   >
-                    <AppIcon
-                      icon={isWord ? 'lucide:file-type' : 'lucide:file'}
-                      size={28}
-                    />
-                  </div>
-                  <div className="cms-mailbox__attach-doc-meta">
-                    <p className="cms-mailbox__attach-doc-name" title={file.filename}>
-                      {file.filename || 'Attachment'}
-                    </p>
-                    {sizeLabel ? (
-                      <p className="cms-mailbox__attach-doc-size">{sizeLabel}</p>
+                    {file.kind === 'image' && href ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={href} alt="" />
+                    ) : (
+                      <>
+                        <AppIcon
+                          icon={
+                            file.kind === 'pdf'
+                              ? 'lucide:file-text'
+                              : file.kind === 'word'
+                                ? 'lucide:file-type'
+                                : file.kind === 'image'
+                                  ? 'lucide:image'
+                                  : 'lucide:file'
+                          }
+                          size={18}
+                        />
+                        <span>{kindLabel(file.kind)}</span>
+                      </>
+                    )}
+                  </span>
+                  <span className="cms-mailbox__attach-copy">
+                    <span className="cms-mailbox__attach-name" title={file.displayName}>
+                      {file.displayName}
+                    </span>
+                    {meta ? (
+                      <span className="cms-mailbox__attach-meta">{meta}</span>
                     ) : null}
-                  </div>
+                  </span>
                 </button>
-                <div className="cms-mailbox__attach-doc-actions">
+                <div className="cms-mailbox__attach-actions">
+                  {canPreview ? (
+                    <button
+                      type="button"
+                      className="cms-mailbox__attach-btn"
+                      onClick={(event) => openViewer(file, event)}
+                    >
+                      <AppIcon icon="lucide:eye" size={14} />
+                      View
+                    </button>
+                  ) : null}
                   {href ? (
-                    <>
-                      {canPreview ? (
-                        <button
-                          type="button"
-                          className="cms-mailbox__attach-action"
-                          onClick={(event) => openViewer(file, event)}
-                          aria-label={`View ${file.filename}`}
-                          title="View"
-                        >
-                          <AppIcon icon="lucide:eye" size={15} />
-                        </button>
-                      ) : null}
-                      <a
-                        className="cms-mailbox__attach-action"
-                        href={href}
-                        target="_blank"
-                        rel="noreferrer"
-                        download={file.filename}
-                        aria-label={`Download ${file.filename}`}
-                        title="Download"
-                      >
-                        <AppIcon icon="lucide:download" size={15} />
-                      </a>
-                    </>
+                    <a
+                      className="cms-mailbox__attach-btn"
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      download={file.filename}
+                    >
+                      <AppIcon icon="lucide:download" size={14} />
+                      Download
+                    </a>
                   ) : null}
                 </div>
               </article>
@@ -324,7 +323,7 @@ export default function MailboxAttachmentCards({ attachments = [] }) {
             return (
               <li key={`${file.filename}-${file.index}`}>
                 <AppIcon icon="lucide:calendar" size={15} />
-                <span>{file.filename || 'invite.ics'}</span>
+                <span>{file.displayName || 'invite.ics'}</span>
                 {href ? (
                   <a href={href} download={file.filename} target="_blank" rel="noreferrer">
                     Download
