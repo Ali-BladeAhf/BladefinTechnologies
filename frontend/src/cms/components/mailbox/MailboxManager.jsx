@@ -19,6 +19,8 @@ import MailboxAttachmentCards from './MailboxAttachmentCards'
 import MailboxMessageBody from './MailboxMessageBody'
 import {
   ensureMailboxNotifications,
+  markMailboxNotificationRead,
+  markMailboxNotificationUnread,
   notifyNewMailboxMessages,
 } from '../../lib/cmsNotifications'
 import { resolveMediaUrl } from '../../utils/mediaUrl'
@@ -706,6 +708,7 @@ export default function MailboxManager() {
     setRecipientDetailsOpen(false)
     setSelected(row)
     setMessageLoading(!row.html && !row.text)
+    markMailboxNotificationRead(row.id)
     setMessages((prev) =>
       prev.map((item) =>
         item.id === row.id ? { ...item, seen: true } : item,
@@ -923,6 +926,8 @@ export default function MailboxManager() {
         'Success',
       )
       setSelected(data?.data || { ...message, seen })
+      if (seen) markMailboxNotificationRead(message.id)
+      else markMailboxNotificationUnread(message.id)
       setMessages((prev) =>
         prev.map((item) =>
           item.id === message.id ? { ...item, seen } : item,
@@ -1209,6 +1214,7 @@ export default function MailboxManager() {
                     setSelected((prev) =>
                       prev ? { ...prev, seen: false } : prev,
                     )
+                    markMailboxNotificationUnread(selected.id)
                     toast.success(
                       'The message was marked as unread.',
                       'Success',
@@ -1332,13 +1338,13 @@ export default function MailboxManager() {
             </div>
 
             <div className="cms-mailbox__gmail-content">
-              {!messageLoading ? (
-                <MailboxAttachmentCards attachments={selected.attachments} />
-              ) : null}
               <MailboxMessageBody
                 message={selected}
                 loading={messageLoading}
               />
+              {!messageLoading ? (
+                <MailboxAttachmentCards attachments={selected.attachments} />
+              ) : null}
             </div>
 
             {inlineReply ? (

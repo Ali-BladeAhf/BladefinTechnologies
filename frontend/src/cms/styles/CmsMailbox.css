@@ -839,10 +839,18 @@
 }
 
 .cms-mailbox__attachments {
-  margin: 0 0 1rem;
-  padding: 0;
+  margin: 1.15rem 0 0;
+  padding: 1rem 0 0.15rem;
   background: transparent;
   border: 0;
+  border-top: 1px solid #e8eaed;
+}
+
+.cms-mailbox__attach-count {
+  margin: 0 0 0.75rem;
+  color: #5f6368;
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
 .cms-mailbox__attach-cards {
@@ -867,8 +875,11 @@
 .cms-mailbox__attach-preview {
   flex: 1;
   min-height: 6.25rem;
+  padding: 0;
+  border: 0;
   background: #f1f3f4;
   overflow: hidden;
+  cursor: pointer;
 }
 
 .cms-mailbox__attach-pdf {
@@ -948,9 +959,13 @@
   justify-content: center;
   width: 1.7rem;
   height: 1.7rem;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
+  background: transparent;
   color: #5f6368;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .cms-mailbox__attach-action:hover {
@@ -969,6 +984,16 @@
   align-items: flex-start;
   gap: 0.65rem;
   flex: 1;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cms-mailbox__attach-doc:disabled {
+  cursor: default;
 }
 
 .cms-mailbox__attach-doc-icon {
@@ -1270,4 +1295,94 @@
     width: 100%;
     flex-basis: 100%;
   }
+}
+
+.cms-mailbox__viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+
+.cms-mailbox__viewer-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(12, 24, 28, 0.55);
+  cursor: pointer;
+}
+
+.cms-mailbox__viewer-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(920px, 100%);
+  height: min(86vh, 820px);
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 20, 24, 0.28);
+}
+
+.cms-mailbox__viewer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid #e8eaed;
+}
+
+.cms-mailbox__viewer-kicker {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b7c7e;
+}
+
+.cms-mailbox__viewer-head h2 {
+  margin: 0.15rem 0 0;
+  font-size: 1rem;
+  color: #202124;
+}
+
+.cms-mailbox__viewer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.cms-mailbox__viewer-actions a {
+  color: #0b6b70;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cms-mailbox__viewer-body {
+  flex: 1;
+  min-height: 0;
+  background: #f4f6f7;
+}
+
+.cms-mailbox__viewer-body iframe,
+.cms-mailbox__viewer-body img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+  background: #fff;
+}
+
+.cms-mailbox__viewer-status {
+  margin: 0;
+  padding: 1.5rem;
+  color: #3c4043;
 }

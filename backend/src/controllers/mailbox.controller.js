@@ -13,6 +13,7 @@ import {
   syncMailbox,
 } from '../services/mailbox.js'
 import { upgradeLegacyNotificationEmail } from '../services/mailer.js'
+import { buildStoredFilePreview } from '../services/filePreview.js'
 
 function serializeMessage(doc, { includeBody = true } = {}) {
   if (!doc) return null
@@ -182,6 +183,31 @@ export async function getMailboxMessage(req, res, next) {
       })
     }
     res.json({ success: true, data: serializeMessage(doc) })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function previewMailboxFile(req, res, next) {
+  try {
+    const url = String(req.query.url || '').trim()
+    const filename = String(req.query.filename || '').trim()
+    if (!url.startsWith('/uploads/') || url.includes('..')) {
+      return res.status(400).json({
+        success: false,
+        message: 'A stored upload path is required.',
+      })
+    }
+
+    const preview = await buildStoredFilePreview({ url, filename })
+    if (!preview) {
+      return res.status(404).json({
+        success: false,
+        message: 'File not found',
+      })
+    }
+
+    res.json({ success: true, data: preview })
   } catch (err) {
     next(err)
   }

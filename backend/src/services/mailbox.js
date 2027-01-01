@@ -9,7 +9,7 @@ import {
   stripNotificationCmsLinks,
   upgradeLegacyNotificationEmail,
 } from './mailer.js'
-import { readStoredFile, saveBuffer } from './objectStore.js'
+import { mimeFromName, readStoredFile, saveBuffer } from './objectStore.js'
 
 function safeFilePart(value) {
   return String(value || 'file')
@@ -39,11 +39,17 @@ async function persistParsedAttachments(messageKey, parsedAttachments = []) {
       folder: `mailbox-${safeFilePart(messageKey)}`.slice(0, 60),
       originalName: filename,
       buffer,
-      mimeType: item.contentType || 'application/octet-stream',
+      mimeType: mimeFromName(
+        item.filename || filename,
+        item.contentType || 'application/octet-stream',
+      ),
     })
     saved.push({
       filename: item.filename || filename,
-      contentType: item.contentType || 'application/octet-stream',
+      contentType: mimeFromName(
+        item.filename || filename,
+        item.contentType || 'application/octet-stream',
+      ),
       size: buffer.length,
       url: stored.url,
       source: 'imap',

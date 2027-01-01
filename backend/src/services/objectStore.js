@@ -29,6 +29,30 @@ function keyFromUrl(url) {
   return cleaned
 }
 
+export function mimeFromName(name = '', fallback = 'application/octet-stream') {
+  const value = String(name || '').toLowerCase().split('?')[0]
+  if (value.endsWith('.pdf')) return 'application/pdf'
+  if (value.endsWith('.png')) return 'image/png'
+  if (value.endsWith('.jpg') || value.endsWith('.jpeg')) return 'image/jpeg'
+  if (value.endsWith('.gif')) return 'image/gif'
+  if (value.endsWith('.webp')) return 'image/webp'
+  if (value.endsWith('.svg')) return 'image/svg+xml'
+  if (value.endsWith('.docx')) {
+    return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  }
+  if (value.endsWith('.doc')) return 'application/msword'
+  if (value.endsWith('.ics')) return 'text/calendar'
+  return fallback
+}
+
+export function resolveStoredMime(url, storedMime) {
+  const fallback =
+    storedMime && storedMime !== 'application/octet-stream'
+      ? storedMime
+      : 'application/octet-stream'
+  return mimeFromName(url, fallback)
+}
+
 function diskPathFromUrl(url) {
   const key = keyFromUrl(url)
   if (!key) return null
@@ -145,7 +169,12 @@ export async function readStoredFile(url) {
   if (!key) return null
 
   if (usesRemoteStore()) {
-    return readFromGridFs(key)
+    const stored = await readFromGridFs(key)
+    if (!stored) return null
+    return {
+      ...stored,
+      mimeType: resolveStoredMime(url, stored.mimeType),
+    }
   }
 
   const diskPath = diskPathFromUrl(url)
@@ -153,7 +182,7 @@ export async function readStoredFile(url) {
   const buffer = fs.readFileSync(diskPath)
   return {
     buffer,
-    mimeType: 'application/octet-stream',
+    mimeType: resolveStoredMime(url),
     size: buffer.length,
   }
 }
@@ -210,7 +239,7 @@ export async function serveStoredUpload(req, res, next) {
     }
     res.removeHeader('X-Frame-Options')
     res.setHeader('Content-Security-Policy', `frame-ancestors ${uploadFrameAncestors()}`)
-    res.setHeader('Content-Type', stored.mimeType || 'application/octet-stream')
+    res.setHeader('Content-Type', resolveStoredMime(url, stored.mimeType))
     res.setHeader('Content-Disposition', 'inline')
     res.setHeader('Cache-Control', env.nodeEnv === 'production' ? 'public, max-age=86400' : 'no-store')
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')

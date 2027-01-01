@@ -207,6 +207,8 @@ export function ensureMailboxNotifications(messages = [], { limit = 25 } = {}) {
   const picked = (unread.length ? unread : inbox).slice(0, limit)
   if (!picked.length) return 0
 
+  syncMailboxNotificationReadState(inbox)
+
   const current = getNotifications()
   const existingKeys = new Set(
     current.map((n) => n.dedupeKey).filter(Boolean),
@@ -295,6 +297,7 @@ export function notifyNewLeads(leads = [], { read = false } = {}) {
  */
 export function ensureLeadNotifications(leads = [], { limit = 20 } = {}) {
   if (!Array.isArray(leads) || !leads.length) return 0
+  syncLeadNotificationReadState(leads)
   const fresh = leads
     .filter((lead) => String(lead?.status || 'new') === 'new')
     .slice(0, limit)
@@ -341,6 +344,98 @@ export function ensureLeadNotifications(leads = [], { limit = 20 } = {}) {
   persist([...additions, ...current])
   emit()
   return additions.length
+}
+
+function setNotificationReadByKeys(keys, read) {
+  const keySet = new Set((keys || []).map((key) => String(key || '')).filter(Boolean))
+  if (!keySet.size) return false
+
+  let changed = false
+  const updated = getNotifications().map((item) => {
+    if (!keySet.has(String(item.dedupeKey || ''))) return item
+    if (Boolean(item.read) === Boolean(read)) return item
+    changed = true
+    return { ...item, read: Boolean(read) }
+  })
+  if (!changed) return false
+  persist(updated)
+  emit()
+  return true
+}
+
+/** Mark the mailbox notification for this message as read. */
+export function markMailboxNotificationRead(id) {
+  const value = String(id || '').trim()
+  if (!value) return false
+  return setNotificationReadByKeys([`mail:${value}`, `lead-mail:${value}`], true)
+}
+
+/** Restore unread on the matching mailbox notification. */
+export function markMailboxNotificationUnread(id) {
+  const value = String(id || '').trim()
+  if (!value) return false
+  return setNotificationReadByKeys([`mail:${value}`, `lead-mail:${value}`], false)
+}
+
+/** Mark the lead notification for this enquiry as read. */
+export function markLeadNotificationRead(id) {
+  const value = String(id || '').trim()
+  if (!value) return false
+  return setNotificationReadByKeys([`lead:${value}`], true)
+}
+
+/** If inbox mail is already seen, mark the matching notification read. */
+export function syncMailboxNotificationReadState(messages = []) {
+  if (!Array.isArray(messages) || !messages.length) return false
+  const seenIds = new Set()
+  for (const message of messages) {
+    if (!message?.seen) continue
+    const id = String(message.id || message._id || '')
+    if (id) seenIds.add(id)
+  }
+  if (!seenIds.size) return false
+
+  let changed = false
+  const updated = getNotifications().map((item) => {
+    if (item.read) return item
+    const resource = resourceIdFromNotification(item)
+    if (resource.kind === 'mail' && seenIds.has(resource.id)) {
+      changed = true
+      return { ...item, read: true }
+    }
+    return item
+  })
+  if (!changed) return false
+  persist(updated)
+  emit()
+  return true
+}
+
+/** If a lead is no longer New, mark the matching notification read. */
+export function syncLeadNotificationReadState(leads = []) {
+  if (!Array.isArray(leads) || !leads.length) return false
+  const readIds = new Set()
+  for (const lead of leads) {
+    if (String(lead?.status || 'new') === 'new') continue
+    const id = String(lead._id || lead.id || '')
+    if (id) readIds.add(id)
+  }
+  if (!readIds.size) return false
+
+  let changed = false
+  const updated = getNotifications().map((item) => {
+    if (item.read) return item
+    const resource = resourceIdFromNotification(item)
+    if (resource.kind === 'lead' && readIds.has(resource.id)) {
+      changed = true
+      return { ...item, read: true }
+    }
+    return item
+  })
+  if (!changed) return false
+  persist(updated)
+  emit()
+  return true
 }
 
 export function markRead(id) {

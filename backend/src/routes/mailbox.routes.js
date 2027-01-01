@@ -6,6 +6,7 @@ import {
   getMailboxStatus,
   getReplyDraft,
   listMailboxMessages,
+  previewMailboxFile,
   replyMailboxMessage,
   syncMailboxMessages,
   updateMailboxMessage,
@@ -22,6 +23,7 @@ router.use(noStore)
 router.get('/status', ...canRead, getMailboxStatus)
 router.post('/sync', heavyCmsLimiter, ...canWrite, syncMailboxMessages)
 router.get('/messages', ...canRead, listMailboxMessages)
+router.get('/preview-file', ...canRead, previewMailboxFile)
 router.get('/messages/:id', ...canRead, getMailboxMessage)
 router.get('/messages/:id/reply-draft', ...canRead, getReplyDraft)
 router.post('/messages', ...canWrite, composeMailboxMessage)

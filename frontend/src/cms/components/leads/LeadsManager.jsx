@@ -13,6 +13,7 @@ import CmsEmptyState from '../CmsEmptyState'
 import CmsPagination from '../CmsPagination'
 import {
   ensureLeadNotifications,
+  markLeadNotificationRead,
   notifyNewLeads,
 } from '../../lib/cmsNotifications'
 import { toastIfInvalid } from '../../../lib/formToast'
@@ -74,6 +75,7 @@ export default function LeadsManager() {
   const replyInputRef = useRef(null)
   const prevLeadIdsRef = useRef(null)
   const leadsRef = useRef([])
+  const openLeadRef = useRef(async () => {})
 
   useEffect(() => {
     leadsRef.current = leads
@@ -115,12 +117,8 @@ export default function LeadsManager() {
         (lead) => String(lead._id || lead.id) === id,
       )
       if (!match) return
-      setReplyOpen(false)
-      setReplyText('')
-      setReplyCollapsed(false)
-      setMenuId(null)
-      setSelected(match)
       scrollCmsTop()
+      void openLeadRef.current(match)
     }
     window.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('cms:open-leads', onOpenLeads)
@@ -143,10 +141,7 @@ export default function LeadsManager() {
     if (!leadId || loading) return
     const match = leads.find((lead) => String(lead._id || lead.id) === leadId)
     if (!match) return
-    setSelected(match)
-    setReplyOpen(false)
-    setReplyText('')
-    setReplyCollapsed(false)
+    void openLeadRef.current(match)
     router.replace('/cms/leads', { scroll: false })
   }, [leads, loading, router, searchParams])
 
@@ -233,6 +228,39 @@ export default function LeadsManager() {
     loadStatus: loading ? 'loading' : error ? 'failed' : 'succeeded',
   })
 
+  async function openLead(lead) {
+    if (!lead) return
+    const id = String(lead._id || lead.id || '')
+    setReplyOpen(false)
+    setReplyText('')
+    setReplyCollapsed(false)
+    setMenuId(null)
+    setSelected(lead)
+    if (id) markLeadNotificationRead(id)
+
+    if (!id || String(lead.status || 'new') !== 'new') return
+    try {
+      const { data } = await cmsAxios.put(`/leads/${id}`, { status: 'reviewed' })
+      const updated = data?.data || { ...lead, status: 'reviewed' }
+      setLeads((prev) =>
+        prev.map((row) =>
+          String(row._id || row.id) === id
+            ? { ...row, ...updated, status: 'reviewed' }
+            : row,
+        ),
+      )
+      setSelected((prev) =>
+        prev && String(prev._id || prev.id) === id
+          ? { ...prev, ...updated, status: 'reviewed' }
+          : prev,
+      )
+    } catch {
+      // Keep the enquiry New if this account cannot update leads.
+    }
+  }
+
+  openLeadRef.current = openLead
+
   async function updateStatus(lead, status) {
     setBusy(true)
     try {
@@ -244,6 +272,9 @@ export default function LeadsManager() {
         'Lead updated',
       )
       await load()
+      if (status !== 'new') {
+        markLeadNotificationRead(lead._id || lead.id)
+      }
       if (selected && (selected._id || selected.id) === (lead._id || lead.id)) {
         setSelected({ ...selected, status })
       }
@@ -771,7 +802,20 @@ export default function LeadsManager() {
                   const id = String(lead._id || lead.id)
                   const unread = String(lead.status || 'new') === 'new'
                   return (
-                    <tr key={id} className={unread ? 'is-unread' : undefined}>
+                    <tr
+                      key={id}
+                      className={unread ? 'is-unread' : undefined}
+                      tabIndex={0}
+                      onClick={() => {
+                        void openLead(lead)
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          void openLead(lead)
+                        }
+                      }}
+                    >
                       <td>{formatDate(lead.createdAt)}</td>
                       <td>{lead.name || '—'}</td>
                       <td>{lead.email || '—'}</td>
@@ -780,7 +824,10 @@ export default function LeadsManager() {
                       <td style={{ textTransform: 'capitalize' }}>
                         {lead.status || 'new'}
                       </td>
-                      <td className="cms-rbac__col-actions">
+                      <td
+                        className="cms-rbac__col-actions"
+                        onClick={(event) => event.stopPropagation()}
+                      >
                         <div
                           className="cms-rbac__menu"
                           ref={menuId === id ? menuRef : null}
@@ -805,11 +852,7 @@ export default function LeadsManager() {
                                 className="cms-rbac__menu-item"
                                 role="menuitem"
                                 onClick={() => {
-                                  setMenuId(null)
-                                  setReplyOpen(false)
-                                  setReplyText('')
-                                  setReplyCollapsed(false)
-                                  setSelected(lead)
+                                  void openLead(lead)
                                 }}
                                 >
                                   <AppIcon icon="lucide:eye" size={15} />
