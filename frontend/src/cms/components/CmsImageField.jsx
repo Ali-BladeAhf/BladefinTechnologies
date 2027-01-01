@@ -21,7 +21,12 @@ const MAX_BYTES = 10 * 1024 * 1024
 
 function detectMode(value) {
   if (!value) return 'url'
-  if (String(value).startsWith('/uploads/')) return 'upload'
+  if (
+    String(value).startsWith('/uploads/') ||
+    /res\.cloudinary\.com/i.test(String(value))
+  ) {
+    return 'upload'
+  }
   return 'url'
 }
 

@@ -1,6 +1,6 @@
 # Deployment runbook
 
-Bladefin frontend and API are hosted on the **Bladefin Technologies** Vercel team. GitHub is the source of truth. GoDaddy remains DNS only.
+Bladefin frontend and API are hosted on the **Bladefin Technologies** Vercel team. GitHub is the source of truth. GoDaddy remains DNS only. MongoDB Atlas is the database for local development and every Vercel environment.
 
 ## Projects
 
@@ -11,37 +11,111 @@ Bladefin frontend and API are hosted on the **Bladefin Technologies** Vercel tea
 
 Production branch for both projects: `main`.
 
-## Current URLs
+Node.js: `engines.node` is `>=26`, so Vercel uses the latest supported 26.x runtime. GitHub Actions uses `lts/*` and the Node 24 action majors (`checkout@v7`, `setup-node@v7`).
+
+## Client URLs
+
+These are the intended public hostnames after the GoDaddy domain is attached to the client Vercel team.
 
 | Environment | Website | API |
 |---|---|---|
-| Production | https://bladefin-web.vercel.app | https://bladefin-api.vercel.app |
-| Preview (`dev` / `staging`) | https://bladefin-web-preview.vercel.app | https://bladefin-api-preview.vercel.app |
-| Pre-production | https://bladefin-web-env-preproduction-bladefin-technologies.vercel.app | https://bladefin-api-env-preproduction-bladefin-technologies.vercel.app |
+| Local | http://localhost:3000 | http://localhost:5000/api |
+| Development | https://dev.bladefintechnologies.com | https://api-dev.bladefintechnologies.com/api |
+| Staging | https://staging.bladefintechnologies.com | https://api-staging.bladefintechnologies.com/api |
+| Pre-production | https://preprod.bladefintechnologies.com | https://api-preprod.bladefintechnologies.com/api |
+| Production | https://bladefintechnologies.com | https://api.bladefintechnologies.com/api |
 
-Preview and pre-production website URLs require a Vercel login on the Bladefin Technologies team. The matching API URLs are public so the websites can load CMS data.
+Until those hostnames are added in Vercel and GoDaddy, use the current Vercel URLs:
 
-`bladefintechnologies.com` is still attached to the previous Vercel account. After that domain is moved to `bladefin-web`, production traffic can use the custom domain.
+| Environment | Website | API |
+|---|---|---|
+| Development | https://bladefin-web-dev.vercel.app | https://bladefin-api-dev.vercel.app/api |
+| Staging | https://bladefin-web-staging.vercel.app | https://bladefin-api-staging.vercel.app/api |
+| Pre-production | https://bladefin-web-env-preproduction-bladefin-technologies.vercel.app | https://bladefin-api-env-preproduction-bladefin-technologies.vercel.app/api |
+| Production | https://bladefin-web.vercel.app | https://bladefin-api.vercel.app/api |
+
+Preview and pre-production website URLs require a Vercel login on the Bladefin Technologies team.
+
+`bladefintechnologies.com` is still attached to the previous Vercel account. After it is moved, production can use the custom domain.
+
+## How CI/CD works
+
+1. A developer opens a pull request into `dev`.
+2. GitHub Actions runs website lint + production build, and an API syntax/boot check.
+3. After CI is green, the pull request is merged.
+4. A push to `dev`, `staging`, `preprod`, or `main` runs the same checks, then deploys that branch to Vercel.
+5. The same commit is promoted `dev` → `staging` → `preprod` → `main`.
+
+You can also open **Actions → CI/CD → Run workflow** and choose `dev`, `staging`, `preprod`, or `prod`.
+
+GitHub Actions owns deploys. Vercel builds and hosts the deployment for that stage. Pull requests run checks only.
+
+Required GitHub secret: `VERCEL_TOKEN`, created at [https://vercel.com/account/tokens](https://vercel.com/account/tokens) by a member of the `bladefin-technologies` team.
 
 ## Branch → environment
 
 | Branch | Vercel environment | Purpose |
 |---|---|---|
-| pull requests | Preview | Review a change before it lands on `dev` |
-| `dev` | Preview (branch-scoped variables) | Daily integration |
-| `staging` | Preview (branch-scoped variables) | QA against production-like settings |
+| pull requests | Checks only | Review a change before it lands on `dev` |
+| `dev` | Preview, aliased to `*-dev.vercel.app` | Daily integration |
+| `staging` | Preview, aliased to `*-staging.vercel.app` | QA against production-like settings |
 | `preprod` | Custom environment `preproduction` | Final release candidate |
 | `main` | Production | Live site |
 
-Vercel Pro includes Production, Preview, Development, and **one** custom environment per project. Pre-production uses that custom environment. Development and staging use persistent Preview deployments with branch-specific variables and aliases.
+Vercel Pro includes Production, Preview, Development, and **one** custom environment per project. Pre-production uses that custom environment. Development and staging both deploy as Preview, then Actions assigns a stable alias for each stage.
 
-## Release flow
+## Run each environment
 
-1. Branch from `dev`.
-2. Open a PR into `dev`. GitHub Actions **CI** must pass.
-3. Merge to `dev`. Vercel deploys the development URLs.
-4. Merge `dev` into `staging`, then `preprod`, then `main`.
-5. Confirm `/api/health` on the API deployment and the matching website.
+### Local
+
+```bash
+# Terminal 1 — API, Atlas + Cloudinary
+cd backend
+cp .env.example .env   # first time only
+# set MONGO_TARGET=atlas, MONGODB_URI_ATLAS, and Cloudinary keys
+npm install
+npm run dev            # http://localhost:5000
+
+# Terminal 2 — website
+cd frontend
+cp .env.example .env   # first time only
+# NEXT_PUBLIC_API_URL=http://localhost:5000/api
+npm install
+npm run dev            # http://localhost:3000
+```
+
+Open http://localhost:3000 and http://localhost:5000/api/health.
+
+### Development
+
+1. Create a branch from `dev`.
+2. Open a pull request into `dev`.
+3. Wait for CI to pass, then merge.
+4. Wait for the **Deploy development** job to finish.
+5. Check https://bladefin-api-dev.vercel.app/api/health
+6. Check https://bladefin-web-dev.vercel.app
+
+### Staging
+
+1. Merge `dev` into `staging`.
+2. Wait for CI and the **Deploy staging** job.
+3. Check https://bladefin-api-staging.vercel.app/api/health
+4. Check https://bladefin-web-staging.vercel.app
+
+### Pre-production
+
+1. Merge `staging` into `preprod`.
+2. Wait for CI and the **Deploy preproduction** job.
+3. Check https://bladefin-api-env-preproduction-bladefin-technologies.vercel.app/api/health
+4. Check https://bladefin-web-env-preproduction-bladefin-technologies.vercel.app
+
+### Production
+
+1. Merge `preprod` into `main`.
+2. Wait for CI and the **Deploy production** job.
+3. Check https://bladefin-api.vercel.app/api/health
+4. Check https://bladefin-web.vercel.app
+5. After the custom domain is attached, use https://bladefintechnologies.com and https://api.bladefintechnologies.com/api
 
 Never push application changes straight to `main` unless it is a documented hotfix, and still promote the same commit back through `dev`.
 
@@ -50,17 +124,19 @@ Never push application changes straight to `main` unless it is a documented hotf
 ### API (`bladefin-api`)
 
 - `NODE_ENV=production`
-- `APP_ENV` = `development` \| `staging` \| `preproduction` \| `production`
+- `APP_ENV` = `development` | `staging` | `preproduction` | `production`
 - `MONGO_TARGET=atlas`
 - `MONGODB_URI_ATLAS`
 - `JWT_SECRET`, `JWT_REFRESH_SECRET`
 - `CLIENT_URL`, `CLIENT_URLS`
 - `CMS_API_KEY`
-- `STORAGE_DRIVER=gridfs`
+- `STORAGE_DRIVER=cloudinary`
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+- `CLOUDINARY_FOLDER=bladefin`
 - SMTP / IMAP mail variables
 - `EMAIL_WEBHOOK_SECRET`
 
-Uploads on Vercel are stored in MongoDB GridFS because the serverless filesystem is ephemeral.
+Multer still accepts the upload. The file is then stored in Cloudinary. Older `/uploads/...` files remain readable from disk locally and GridFS on Vercel.
 
 ### Website (`bladefin-web`)
 
@@ -69,6 +145,27 @@ Uploads on Vercel are stored in MongoDB GridFS because the serverless filesystem
 - `NEXT_PUBLIC_ANALYTICS_ID` on production
 - SMTP variables used by `/api/internal/send-email`
 
+## Cloudinary setup
+
+1. Create an account at [https://cloudinary.com/users/register/free](https://cloudinary.com/users/register/free).
+2. Open the console: [https://cloudinary.com/console](https://cloudinary.com/console).
+3. Go to **Settings → API Keys**.
+4. Copy **Cloud name**, **API Key**, and **API Secret**.
+5. Put those values in `backend/.env` locally:
+
+```bash
+STORAGE_DRIVER=cloudinary
+CLOUDINARY_CLOUD_NAME=your-cloud-name
+CLOUDINARY_API_KEY=your-api-key
+CLOUDINARY_API_SECRET=your-api-secret
+CLOUDINARY_FOLDER=bladefin
+```
+
+6. Add the same four Cloudinary variables to Vercel project `bladefin-api` for Production, Preview, Development, and preproduction.
+7. Redeploy the API after saving the variables.
+
+Do not put the API secret in the frontend or in Git.
+
 ## DNS (GoDaddy)
 
 Leave mail records unchanged:
@@ -76,17 +173,12 @@ Leave mail records unchanged:
 - MX for Google Workspace
 - SPF / DKIM / DMARC TXT records
 
-The domain currently remains on the previous Vercel account. After it is moved to `bladefin-web`, point only the website records at Vercel:
+After the domain is moved to the client Vercel team, add:
 
-- Apex `bladefintechnologies.com` → Vercel
-- `www` → Vercel
-
-Optional later records, after the client confirms:
-
-- `dev.bladefintechnologies.com`
-- `staging.bladefintechnologies.com`
-- `preprod.bladefintechnologies.com`
-- `api.bladefintechnologies.com` and matching API hostnames
+- Apex `bladefintechnologies.com` → `bladefin-web`
+- `www` → `bladefin-web`
+- `api.bladefintechnologies.com` → `bladefin-api`
+- optional later: `dev`, `staging`, `preprod`, and matching `api-*` hostnames
 
 ## GitHub Actions
 
@@ -95,18 +187,17 @@ Workflow: `.github/workflows/ci.yml`
 | Event | What runs |
 |---|---|
 | Pull request | Website lint + production build, API syntax check |
-| Push to `dev`, `staging`, `preprod`, `main` | Same checks |
+| Push to `dev`, `staging`, `preprod`, `main` | Same checks, then Vercel deploy for that stage |
+| **Run workflow** | Checks and deploy for the selected stage |
 
-Vercel Git integration performs the actual deploy after the commit is on GitHub. Connect both `bladefin-web` and `bladefin-api` to `Ali-BladeAhf/BladefinTechnologies` from the Vercel dashboard after installing the Vercel GitHub app on the `Ali-BladeAhf` GitHub account:
+Add the deploy token once:
 
-1. Open [Vercel GitHub app](https://github.com/apps/vercel) while signed in as `Ali-BladeAhf`.
-2. Install it on `Ali-BladeAhf/BladefinTechnologies`.
-3. In each Vercel project, Settings → Git → connect that repository.
-
-Until that connection exists, deploys are made with the Vercel CLI.
-
-Do not add a second Vercel CLI deploy job in GitHub Actions after Git integration is connected.
+1. Sign in to Vercel as a member of `bladefin-technologies`.
+2. Create a token at [https://vercel.com/account/tokens](https://vercel.com/account/tokens).
+3. In GitHub, open `Ali-BladeAhf/BladefinTechnologies` → **Settings** → **Secrets and variables** → **Actions**.
+4. Add secret `VERCEL_TOKEN` with that value.
+5. Push this workflow to GitHub, or run **Actions → CI/CD**.
 
 ## Atlas
 
-Allow Vercel to reach the cluster (network access `0.0.0.0/0`, or Atlas Vercel integration). Production uses database `bladefin_cms`.
+Use the same Atlas cluster locally and on Vercel. Allow Vercel to reach the cluster (network access `0.0.0.0/0`, or Atlas Vercel integration). The database name is `bladefin_cms`.

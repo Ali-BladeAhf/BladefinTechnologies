@@ -2,7 +2,8 @@ import { getApiOrigin } from './apiBase'
 
 /**
  * Resolve CMS/media paths for <img src>.
- * Uploaded files are served from the API host under /uploads/...
+ * Cloudinary and other absolute URLs are returned as-is.
+ * Legacy uploaded files are served from the API host under /uploads/...
  */
 export function resolveMediaUrl(path) {
   if (!path) return ''

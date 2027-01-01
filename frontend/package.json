@@ -9,7 +9,7 @@
     "lint": "next lint"
   },
   "engines": {
-    "node": "26.x"
+    "node": ">=26"
   },
   "dependencies": {
     "@iconify/react": "^6.0.4",
