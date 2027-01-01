@@ -89,7 +89,7 @@ export async function saveBuffer({
   buffer,
   mimeType,
 }) {
-  const cleanFolder = String(folder || 'general').replace(/[^a-z0-9-_]/gi, '') || 'general'
+  const cleanFolder = String(folder || 'general').replace(/[^a-zA-Z0-9_-]/g, '') || 'general'
   const filename = safeFilename(originalName)
   const url = publicUrl(cleanFolder, filename)
   const key = keyFromUrl(url)
@@ -135,6 +135,11 @@ export async function persistMulterFile(file, folder) {
   })
 }
 
+export async function storedFileExists(url) {
+  const stored = await readStoredFile(url)
+  return Boolean(stored?.buffer?.length)
+}
+
 export async function readStoredFile(url) {
   const key = keyFromUrl(url)
   if (!key) return null
@@ -168,9 +173,33 @@ export async function deleteStoredFile(url) {
   }
 }
 
+function uploadFrameAncestors() {
+  const ancestors = new Set([
+    "'self'",
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'http://localhost:3100',
+    'https://bladefintechnologies.com',
+    'https://www.bladefintechnologies.com',
+    'https://*.vercel.app',
+  ])
+  for (const value of [env.clientUrl, ...(env.clientUrls || [])]) {
+    const origin = String(value || '').replace(/\/$/, '')
+    if (origin) ancestors.add(origin)
+  }
+  return [...ancestors].join(' ')
+}
+
+/** CMS pages run on a different origin than the API, so uploads must be embeddable. */
+export function allowUploadEmbedding(_req, res, next) {
+  res.removeHeader('X-Frame-Options')
+  res.setHeader('Content-Security-Policy', `frame-ancestors ${uploadFrameAncestors()}`)
+  next()
+}
+
 export async function serveStoredUpload(req, res, next) {
   try {
-    const raw = String(req.path || req.url || '').split('?')[0]
+    const raw = decodeURIComponent(String(req.path || req.url || '').split('?')[0])
     const relative = raw
       .replace(new RegExp(`^/?${env.uploadDir}/?`), '')
       .replace(/^\/+/, '')
@@ -179,7 +208,10 @@ export async function serveStoredUpload(req, res, next) {
     if (!stored) {
       return res.status(404).json({ success: false, message: 'File not found' })
     }
-    res.setHeader('Content-Type', stored.mimeType)
+    res.removeHeader('X-Frame-Options')
+    res.setHeader('Content-Security-Policy', `frame-ancestors ${uploadFrameAncestors()}`)
+    res.setHeader('Content-Type', stored.mimeType || 'application/octet-stream')
+    res.setHeader('Content-Disposition', 'inline')
     res.setHeader('Cache-Control', env.nodeEnv === 'production' ? 'public, max-age=86400' : 'no-store')
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
     return res.send(stored.buffer)

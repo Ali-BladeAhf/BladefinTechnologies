@@ -12,7 +12,11 @@ import { sanitizeRequest } from './middleware/sanitize.js'
 import { globalApiLimiter } from './middleware/rateLimit.js'
 import { requestTimeout } from './middleware/requestTimeout.js'
 import { ensureReady } from './boot.js'
-import { serveStoredUpload, usesRemoteStore } from './services/objectStore.js'
+import {
+  allowUploadEmbedding,
+  serveStoredUpload,
+  usesRemoteStore,
+} from './services/objectStore.js'
 
 const app = express()
 
@@ -75,6 +79,8 @@ app.use(async (req, res, next) => {
   }
 })
 
+app.use(`/${env.uploadDir}`, allowUploadEmbedding)
+
 if (usesRemoteStore()) {
   app.use(`/${env.uploadDir}`, serveStoredUpload)
 } else {
@@ -83,6 +89,10 @@ if (usesRemoteStore()) {
     express.static(path.resolve(process.cwd(), env.uploadDir), {
       maxAge: env.nodeEnv === 'production' ? '1d' : 0,
       fallthrough: true,
+      setHeaders(res) {
+        res.setHeader('Content-Disposition', 'inline')
+        res.removeHeader('X-Frame-Options')
+      },
     }),
   )
 }

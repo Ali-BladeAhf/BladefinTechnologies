@@ -402,6 +402,26 @@
   line-height: 1.45;
 }
 
+.cms-auth__alert {
+  margin: 0 0 0.85rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.55rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.cms-auth__alert--error {
+  color: #9f1239;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+}
+
+.cms-auth__alert--info {
+  color: #0f3d40;
+  background: #eef7f7;
+  border: 1px solid #c5e0e1;
+}
+
 .cms-auth__field-meta {
   display: flex;
   justify-content: flex-end;

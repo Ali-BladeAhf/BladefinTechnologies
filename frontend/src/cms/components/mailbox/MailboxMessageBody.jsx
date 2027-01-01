@@ -9,6 +9,8 @@ function parseFieldLines(text = '') {
     const value = match[2].trim()
     if (!label || !value) continue
     if (/^bladefin/i.test(label)) continue
+    if (/^(open mailbox|view leads)$/i.test(label)) continue
+    if (/\/cms\/(inbox|leads)\/?$/i.test(value)) continue
     fields.push([label, value])
   }
   return fields

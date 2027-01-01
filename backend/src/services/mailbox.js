@@ -6,9 +6,10 @@ import Application from '../models/Application.js'
 import {
   isMailConfigured,
   sendMail,
+  stripNotificationCmsLinks,
   upgradeLegacyNotificationEmail,
 } from './mailer.js'
-import { saveBuffer } from './objectStore.js'
+import { readStoredFile, saveBuffer } from './objectStore.js'
 
 function safeFilePart(value) {
   return String(value || 'file')
@@ -73,6 +74,7 @@ async function resolveCareersCvAttachment(doc) {
     .sort({ createdAt: -1 })
     .lean()
   if (!application?.cv?.url) return null
+  if (!(await readStoredFile(application.cv.url))) return null
 
   return {
     filename: application.cv.originalName || application.cv.filename || 'CV',
@@ -83,25 +85,98 @@ async function resolveCareersCvAttachment(doc) {
   }
 }
 
+async function attachmentsAreReadable(attachments = []) {
+  if (!Array.isArray(attachments) || !attachments.length) return false
+  for (const item of attachments) {
+    if (!item?.url) return false
+    // eslint-disable-next-line no-await-in-loop
+    if (!(await readStoredFile(item.url))) return false
+  }
+  return true
+}
+
+async function persistAttachmentsOnDoc(doc, attachments) {
+  doc.attachments = attachments
+  if (typeof doc.save === 'function') {
+    await doc.save()
+  } else if (doc._id) {
+    await MailboxMessage.updateOne(
+      { _id: doc._id },
+      { $set: { attachments } },
+    )
+  }
+}
+
+async function rehydrateAttachmentsFromImap(doc) {
+  if (!doc?.uid || isCmsOnlyMessage(doc)) return []
+  if (!getMailboxMeta().configured) return []
+
+  try {
+    return await withTimeout(
+      withImap(async (client) => {
+        const mailboxPath = String(doc.mailboxPath || '').trim() || 'INBOX'
+        const lock = await client.getMailboxLock(mailboxPath)
+        try {
+          const msg = await client.fetchOne(
+            String(doc.uid),
+            { source: true, uid: true },
+            { uid: true },
+          )
+          if (!msg?.source) return []
+          const parsed = await simpleParser(msg.source)
+          return persistParsedAttachments(
+            doc.messageId || `${doc.folder}-${doc.uid}`,
+            parsed.attachments,
+          )
+        } finally {
+          lock.release()
+        }
+      }),
+      25_000,
+      'Attachment repair',
+    )
+  } catch (err) {
+    console.error('[mailbox] attachment repair failed:', err?.message || err)
+    return []
+  }
+}
+
 export async function ensureMessageAttachments(doc) {
   if (!doc) return []
   let attachments = Array.isArray(doc.attachments) ? [...doc.attachments] : []
-  if (attachments.length) return attachments
+  if (await attachmentsAreReadable(attachments)) return attachments
+
+  const repaired = await rehydrateAttachmentsFromImap(doc)
+  if (await attachmentsAreReadable(repaired)) {
+    await persistAttachmentsOnDoc(doc, repaired)
+    return repaired
+  }
 
   const careersCv = await resolveCareersCvAttachment(doc)
   if (careersCv) {
     attachments = [careersCv]
-    doc.attachments = attachments
-    if (typeof doc.save === 'function') {
-      await doc.save()
-    } else {
-      await MailboxMessage.updateOne(
-        { _id: doc._id },
-        { $set: { attachments } },
-      )
-    }
+    await persistAttachmentsOnDoc(doc, attachments)
+    return attachments
   }
+
   return attachments
+}
+
+export async function stripStoredNotificationLinks(doc) {
+  if (!doc) return doc
+  const stripped = stripNotificationCmsLinks({
+    html: doc.html,
+    text: doc.text,
+  })
+  if (!stripped) return doc
+  doc.html = stripped.html
+  doc.text = stripped.text
+  doc.snippet = String(stripped.text || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 180)
+  if (typeof doc.save === 'function') await doc.save()
+  return doc
 }
 
 const FOLDER_ALIASES = {
@@ -405,7 +480,7 @@ async function syncFolder(client, folder, availablePaths, meta, limit = 50) {
 
     // Pass 1 — light metadata only (fast). Collect UIDs we still need bodies for.
     const existing = await MailboxMessage.find({ folder })
-      .select('uid seen flags text html')
+      .select('uid seen flags text html attachments subject mailboxPath messageId folder')
       .lean()
     const byUid = new Map(existing.map((row) => [row.uid, row]))
     const needBody = []
@@ -428,7 +503,12 @@ async function syncFolder(client, folder, availablePaths, meta, limit = 50) {
           )
           updated += 1
         }
-        continue
+        const storedAttachments = Array.isArray(prev.attachments) ? prev.attachments : []
+        const filesOk = storedAttachments.length
+          ? await attachmentsAreReadable(storedAttachments)
+          : false
+        const looksLikeCareers = /career|application/i.test(String(prev.subject || ''))
+        if (filesOk || (!storedAttachments.length && !looksLikeCareers)) continue
       }
       needBody.push(msg.uid)
     }

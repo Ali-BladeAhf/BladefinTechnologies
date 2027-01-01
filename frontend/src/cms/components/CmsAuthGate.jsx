@@ -289,6 +289,8 @@ function AuthShell({
   formText,
   formIcon,
   onBack,
+  error,
+  info,
   children,
 }) {
   const siteName = useAppSelector(selectSiteName)
@@ -388,6 +390,16 @@ function AuthShell({
                   ) : null}
                 </div>
               </div>
+              {error ? (
+                <p className="cms-auth__alert cms-auth__alert--error" role="alert">
+                  {error}
+                </p>
+              ) : null}
+              {info ? (
+                <p className="cms-auth__alert cms-auth__alert--info" role="status">
+                  {info}
+                </p>
+              ) : null}
               {children}
             </div>
           </div>
@@ -1039,6 +1051,8 @@ export default function CmsAuthGate({ children }) {
         formText="Enter your current password and choose a new one."
         formIcon="lucide:key-round"
         onBack={goDashboard}
+        error={error}
+        info={info}
       >
         <form className="cms-auth__form" noValidate onSubmit={handleChangePassword}>
           <PasswordField
@@ -1101,6 +1115,8 @@ export default function CmsAuthGate({ children }) {
                 ? `Enter the 6-digit code sent to ${email || 'your email'}`
                 : 'Enter and confirm your new password to finish.'
           }
+          error={error}
+          info={info}
         >
           <AuthSteps steps={FORGOT_STEPS} activeIndex={forgotStep} />
 
@@ -1267,6 +1283,8 @@ export default function CmsAuthGate({ children }) {
               : 'Choose a password (min 8 characters) to finish activation and open the dashboard.'
           }
           onBack={activateStep === 0 ? goLogin : () => setActivateStep(0)}
+          error={error}
+          info={info}
         >
           <AuthSteps steps={ACTIVATE_STEPS} activeIndex={activateStep} />
 
@@ -1388,6 +1406,8 @@ export default function CmsAuthGate({ children }) {
         introTitleAccent="In"
         caption="Human-led delivery for Dynamics, Salesforce, Power Platform, and cloud roles."
         formText="Enter your email and password to continue."
+        error={error}
+        info={info}
       >
         <form className="cms-auth__form" noValidate onSubmit={handleLogin}>
           <label

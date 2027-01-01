@@ -9,6 +9,7 @@ import {
   moveMessage,
   permanentlyDeleteMessage,
   setMessageSeen,
+  stripStoredNotificationLinks,
   syncMailbox,
 } from '../services/mailbox.js'
 import { upgradeLegacyNotificationEmail } from '../services/mailer.js'
@@ -164,7 +165,9 @@ export async function getMailboxMessage(req, res, next) {
       await doc.save()
     }
 
-    // Link careers CV from Applications when the message has no attachments yet
+    await stripStoredNotificationLinks(doc)
+
+    // Repair missing mailbox files from IMAP or the careers application CV
     await ensureMessageAttachments(doc)
 
     // Never block "View" on IMAP — mark read locally, sync provider in background

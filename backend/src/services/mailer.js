@@ -630,12 +630,52 @@ function isLegacyNotificationEmail({ html = '', text = '', subject = '' } = {}) 
   return isContact || isCareers
 }
 
-function notificationLinks() {
-  const base = String(env.clientUrl || 'http://localhost:3000').replace(/\/$/, '')
-  return [
-    { label: 'Open mailbox', href: `${base}/cms/inbox` },
-    { label: 'View leads', href: `${base}/cms/leads` },
-  ]
+const CMS_LINK_LINE =
+  /^(open mailbox|view leads)\s*:?\s*\S*$/i
+const CMS_LINK_URL = /https?:\/\/[^\s"'<>]+\/cms\/(inbox|leads)\/?/i
+const CMS_LINK_URL_G = /https?:\/\/[^\s"'<>]+\/cms\/(inbox|leads)\/?/gi
+
+/**
+ * Remove unused CMS shortcut links from stored notification emails.
+ * Staff already work inside the CMS, and localhost URLs must not appear in mail.
+ */
+export function stripNotificationCmsLinks({ html = '', text = '' } = {}) {
+  const originalHtml = String(html || '')
+  const originalText = String(text || '')
+  if (
+    !CMS_LINK_URL.test(originalHtml) &&
+    !CMS_LINK_URL.test(originalText) &&
+    !/open mailbox|view leads/i.test(`${originalHtml}\n${originalText}`)
+  ) {
+    return null
+  }
+
+  const nextHtml = originalHtml
+    .replace(
+      /<a\b[^>]*href=["'][^"']*\/cms\/(?:inbox|leads)\/?["'][^>]*>[\s\S]*?<\/a>/gi,
+      '',
+    )
+    .replace(/<span[^>]*>\s*·\s*<\/span>/gi, '')
+    .replace(/Open mailbox|View leads/gi, '')
+    .replace(CMS_LINK_URL_G, '')
+
+  const nextText = originalText
+    .split(/\r?\n/)
+    .filter((line) => {
+      const trimmed = line.trim()
+      if (!trimmed) return true
+      if (CMS_LINK_LINE.test(trimmed)) return false
+      if (/^(open mailbox|view leads)$/i.test(trimmed)) return false
+      if (CMS_LINK_URL.test(trimmed) && /\/cms\/(inbox|leads)/i.test(trimmed)) {
+        return false
+      }
+      return true
+    })
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+
+  if (nextHtml === originalHtml && nextText === originalText) return null
+  return { html: nextHtml, text: nextText }
 }
 
 /**
@@ -683,7 +723,6 @@ export function upgradeLegacyNotificationEmail({
         cvName && cvName !== 'Not attached'
           ? `The CV is attached to this email (${cvName}). You can also download it from Mailbox.`
           : 'No CV was attached with this application.',
-      links: notificationLinks(),
     })
   }
 
@@ -700,7 +739,6 @@ export function upgradeLegacyNotificationEmail({
       ['Message', fields.message],
       ['Submitted', submitted],
     ],
-    links: notificationLinks(),
   })
 }
 
@@ -733,7 +771,26 @@ export async function upgradeStoredNotificationEmails() {
 
   let upgraded = 0
   for (const doc of candidates) {
-    if (String(doc.html || '').includes('bf-notify-v5')) continue
+    const stripped = stripNotificationCmsLinks({
+      html: doc.html,
+      text: doc.text,
+    })
+    if (stripped) {
+      doc.html = stripped.html
+      doc.text = stripped.text
+    }
+    if (String(doc.html || '').includes('bf-notify-v5')) {
+      if (stripped) {
+        doc.snippet = String(doc.text || '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 180)
+        // eslint-disable-next-line no-await-in-loop
+        await doc.save()
+        upgraded += 1
+      }
+      continue
+    }
     const next = upgradeLegacyNotificationEmail({
       html: doc.html,
       text: doc.text,
@@ -809,7 +866,6 @@ export async function sendContactEnquiryEmail(payload) {
       ['Message', payload.message],
       ['Submitted', submitted],
     ],
-    links: notificationLinks(),
   })
 
   return sendMail({
@@ -843,7 +899,6 @@ export async function sendCareersApplicationEmail(payload, attachment) {
     cvNote: hasCv
       ? `The CV is attached to this email (${attachment.filename}).`
       : 'No CV was attached with this application.',
-    links: notificationLinks(),
   })
 
   const attachments = hasCv
